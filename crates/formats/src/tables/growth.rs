@@ -92,6 +92,11 @@ impl<'a> DamageTable<'a> {
             read_u16_le(self.data, base + 6).ok()?,
         ])
     }
+
+    pub fn formula_index(&self, index: usize) -> Option<u8> {
+        let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
+        self.data.get(base).copied()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

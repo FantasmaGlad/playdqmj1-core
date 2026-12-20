@@ -9,6 +9,7 @@ Core Rust library for PlayDQMJ1, a modern reimplementation of Dragon Quest Monst
 | `playdqmj1-nds` | Nintendo DS ROM, NitroFS, overlays, and archives |
 | `playdqmj1-formats` | Game tables, text, 3D, 2D, and audio formats |
 | `playdqmj1-save` | Nintendo DS save image reader and writer |
+| `playdqmj1-sim` | Deterministic `no_std` battle PRNG, damage formulas, and turn engine |
 | `playdqmj1-core` | Unified facade crate for core game modules |
 
 ## Related

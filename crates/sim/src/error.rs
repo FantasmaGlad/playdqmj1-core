@@ -1,0 +1,52 @@
+use core::fmt;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SimError {
+    InvalidSlot {
+        slot: u8,
+    },
+    InactiveSlot {
+        slot: u8,
+    },
+    InvalidTokugi {
+        tokugi_id: u8,
+    },
+    UnsupportedFormula {
+        tokugi_id: u8,
+        formula: u8,
+    },
+    InsufficientMp {
+        slot: u8,
+        required: u16,
+        available: u16,
+    },
+    EventBufferFull {
+        capacity: usize,
+    },
+}
+
+impl fmt::Display for SimError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            Self::InvalidSlot { slot } => write!(f, "invalid combatant slot {slot}"),
+            Self::InactiveSlot { slot } => write!(f, "inactive combatant slot {slot}"),
+            Self::InvalidTokugi { tokugi_id } => write!(f, "unknown tokugi id {tokugi_id}"),
+            Self::UnsupportedFormula { tokugi_id, formula } => {
+                write!(f, "unsupported formula {formula} for tokugi {tokugi_id}")
+            }
+            Self::InsufficientMp {
+                slot,
+                required,
+                available,
+            } => write!(
+                f,
+                "slot {slot} lacks mp: required {required}, available {available}"
+            ),
+            Self::EventBufferFull { capacity } => {
+                write!(f, "turn event buffer exceeded capacity {capacity}")
+            }
+        }
+    }
+}
+
+impl core::error::Error for SimError {}

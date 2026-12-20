@@ -1,4 +1,4 @@
-use crate::error::{FormatError, read_u16_le};
+use crate::error::{FormatError, read_u16_le, read_u32_le};
 use crate::tables::MagicTable;
 
 pub const SKILL_MAGIC: [u8; 4] = *b"SKIL";
@@ -72,6 +72,58 @@ impl<'a> TokugiEntry<'a> {
 
     pub fn max_power(&self) -> u16 {
         read_u16_le(self.raw, 10).unwrap_or(0)
+    }
+
+    pub fn solo_enemy_min_power(&self) -> i16 {
+        i16::from_le_bytes([self.raw[8], self.raw[9]])
+    }
+
+    pub fn solo_enemy_max_power(&self) -> i16 {
+        i16::from_le_bytes([self.raw[10], self.raw[11]])
+    }
+
+    pub fn player_min_power(&self) -> i16 {
+        i16::from_le_bytes([self.raw[12], self.raw[13]])
+    }
+
+    pub fn player_max_power(&self) -> i16 {
+        i16::from_le_bytes([self.raw[14], self.raw[15]])
+    }
+
+    pub fn min_wisdom(&self) -> i16 {
+        i16::from_le_bytes([self.raw[16], self.raw[17]])
+    }
+
+    pub fn max_wisdom(&self) -> i16 {
+        i16::from_le_bytes([self.raw[18], self.raw[19]])
+    }
+
+    pub fn variance(&self) -> i16 {
+        i16::from_le_bytes([self.raw[20], self.raw[21]])
+    }
+
+    pub fn element(&self) -> u8 {
+        self.raw[22]
+    }
+
+    pub fn resist_category_primary(&self) -> u8 {
+        self.raw[23]
+    }
+
+    pub fn resist_category_secondary(&self) -> u8 {
+        self.raw[24]
+    }
+
+    pub fn flags(&self) -> u32 {
+        read_u32_le(self.raw, 28).unwrap_or(0)
+    }
+
+    pub fn damage_cap(&self) -> u16 {
+        read_u16_le(self.raw, 32).unwrap_or(0xFFFF)
+    }
+
+    pub fn tension_flags(&self) -> u16 {
+        read_u16_le(self.raw, 34).unwrap_or(0)
     }
 }
 

@@ -9,6 +9,7 @@ repository.workspace = true
 playdqmj1-nds = { version = "0.1.0", path = "../nds" }
 playdqmj1-formats = { version = "0.1.0", path = "../formats" }
 playdqmj1-save = { version = "0.1.0", path = "../save" }
+playdqmj1-sim = { version = "0.1.0", path = "../sim" }
 
 [lints]
 workspace = true

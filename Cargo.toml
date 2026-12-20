@@ -4,6 +4,7 @@ members = [
     "crates/nds",
     "crates/formats",
     "crates/save",
+    "crates/sim",
     "crates/core",
 ]
 exclude = ["fuzz"]
