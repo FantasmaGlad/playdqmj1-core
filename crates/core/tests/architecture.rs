@@ -1,11 +1,30 @@
 use std::path::Path;
 
-#[test]
-fn nds_crate_has_zero_dependencies() {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nds/Cargo.toml");
+fn read_manifest(rel: &str) -> String {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join(rel);
     let content = std::fs::read_to_string(&manifest);
     assert!(content.is_ok());
-    if let Ok(text) = content {
-        assert!(!text.contains("[dependencies]"));
-    }
+    content.unwrap_or_default()
+}
+
+#[test]
+fn nds_crate_has_zero_dependencies() {
+    let text = read_manifest("../nds/Cargo.toml");
+    assert!(!text.contains("[dependencies]"));
+}
+
+#[test]
+fn formats_depends_only_on_nds() {
+    let text = read_manifest("../formats/Cargo.toml");
+    assert!(text.contains("playdqmj1-nds"));
+    assert!(!text.contains("playdqmj1-save"));
+    assert!(!text.contains("playdqmj1-sim"));
+}
+
+#[test]
+fn save_depends_only_on_formats() {
+    let text = read_manifest("../save/Cargo.toml");
+    assert!(text.contains("playdqmj1-formats"));
+    assert!(!text.contains("playdqmj1-sim"));
+    assert!(!text.contains("playdqmj1-proto"));
 }

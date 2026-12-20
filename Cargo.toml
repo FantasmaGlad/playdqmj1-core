@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "crates/nds",
+    "crates/formats",
+    "crates/save",
     "crates/core",
 ]
 
