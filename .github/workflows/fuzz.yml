@@ -17,7 +17,7 @@ concurrency:
 jobs:
   fuzz-smoke:
     name: fuzz-smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -33,10 +33,18 @@ jobs:
       - name: install cargo-fuzz
         run: |
           set -euo pipefail
-          cargo +stable install --locked cargo-fuzz --version 0.13.1
-      - name: run fuzz targets
+          cargo install --locked cargo-fuzz --version 0.13.2
+      - name: Run every declared target
         run: |
           set -euo pipefail
-          for target in nds_rom game_tables media_formats save_slot; do
-            cargo fuzz run "$target" -- -max_total_time=10 -rss_limit_mb=1024
-          done
+          cargo metadata --manifest-path fuzz/Cargo.toml --locked --format-version 1 > "$RUNNER_TEMP/metadata.json"
+          cargo fuzz list > "$RUNNER_TEMP/targets"
+          test -s "$RUNNER_TEMP/targets"
+          seconds=10
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            seconds=90
+          fi
+          while IFS= read -r target; do
+            cargo fuzz run "$target" -- -max_total_time="$seconds" -rss_limit_mb=1024
+          done < "$RUNNER_TEMP/targets"
+          git diff --exit-code -- fuzz/Cargo.lock
