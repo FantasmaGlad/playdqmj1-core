@@ -6,6 +6,7 @@ members = [
     "crates/save",
     "crates/core",
 ]
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"

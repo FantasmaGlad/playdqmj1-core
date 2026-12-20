@@ -1,0 +1,40 @@
+[package]
+name = "playdqmj1-core-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+playdqmj1-core = { path = "../crates/core" }
+
+[[bin]]
+name = "nds_rom"
+path = "fuzz_targets/nds_rom.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "game_tables"
+path = "fuzz_targets/game_tables.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "media_formats"
+path = "fuzz_targets/media_formats.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "save_slot"
+path = "fuzz_targets/save_slot.rs"
+test = false
+doc = false
+bench = false
