@@ -9,7 +9,7 @@ version = 2
 allow = ["MIT"]
 confidence-threshold = 0.9
 exceptions = [
-    { crate = "libfuzzer-sys@=0.4.13", allow = ["NCSA"] },
+    { crate = "libfuzzer-sys@0.4.13", allow = ["NCSA"] },
 ]
 
 [bans]
