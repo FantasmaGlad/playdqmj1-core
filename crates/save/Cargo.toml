@@ -1,0 +1,12 @@
+[package]
+name = "playdqmj1-save"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+playdqmj1-formats = { version = "0.1.0", path = "../formats" }
+
+[lints]
+workspace = true

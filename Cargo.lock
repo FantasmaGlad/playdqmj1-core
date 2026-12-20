@@ -6,9 +6,25 @@ version = 4
 name = "playdqmj1-core"
 version = "0.1.0"
 dependencies = [
+ "playdqmj1-formats",
+ "playdqmj1-nds",
+ "playdqmj1-save",
+]
+
+[[package]]
+name = "playdqmj1-formats"
+version = "0.1.0"
+dependencies = [
  "playdqmj1-nds",
 ]
 
 [[package]]
 name = "playdqmj1-nds"
 version = "0.1.0"
+
+[[package]]
+name = "playdqmj1-save"
+version = "0.1.0"
+dependencies = [
+ "playdqmj1-formats",
+]

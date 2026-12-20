@@ -1,0 +1,164 @@
+use playdqmj1_formats::tables::ai::AiTables;
+use playdqmj1_formats::tables::encounter::EncounterTable;
+use playdqmj1_formats::tables::growth::{
+    AbilityCurveTable, DamageItemTable, DamageTable, ExperienceTable,
+};
+use playdqmj1_formats::tables::item::ItemTable;
+use playdqmj1_formats::tables::monster::{
+    BattleEnemyTable, BattleMasterTable, FieldEnemyTable, FieldMasterTable, MonsterSpeciesTable,
+};
+use playdqmj1_formats::tables::skill::{SkillPointTable, SkillSetTable, TokugiTable};
+use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
+use playdqmj1_formats::{FormatError, MessageTable, decode_string, encode_string};
+use playdqmj1_nds::Rom;
+
+#[test]
+fn round_trips_multi5_dqmj1_text() {
+    let sample = "Banque Dépôt! 123-abc";
+    let encoded = encode_string(sample);
+    assert!(encoded.is_some());
+    if let Some(bytes) = encoded {
+        assert_eq!(decode_string(&bytes), sample);
+    }
+
+    let table_bytes = [
+        0x11, 0x33, 0x30, 0x28, 0xFF, 0x0C, 0x25, 0x32, 0x35, 0x39, 0x29, 0xFF,
+    ];
+    let parsed = MessageTable::parse(&table_bytes);
+    assert!(parsed.is_ok());
+    if let Ok(tbl) = parsed {
+        assert_eq!(tbl.len(), 2);
+        assert_eq!(tbl.decode(0).as_deref(), Some("Gold"));
+        assert_eq!(tbl.decode(1).as_deref(), Some("Banque"));
+    }
+}
+
+#[test]
+fn rejects_malformed_tables_without_panicking() {
+    assert!(matches!(
+        MonsterSpeciesTable::parse(b"BAD!"),
+        Err(FormatError::InvalidMagic { .. })
+    ));
+    assert!(matches!(
+        SkillPointTable::parse(&[0u8; 10]),
+        Err(FormatError::InvalidLength { .. })
+    ));
+    assert!(matches!(
+        AbilityCurveTable::parse(&[0u8; 12]),
+        Err(FormatError::InvalidLength { .. })
+    ));
+    assert!(matches!(
+        ExperienceTable::parse(&[0u8; 12]),
+        Err(FormatError::InvalidLength { .. })
+    ));
+    assert!(matches!(
+        TokugiTable::parse(&[0u8; 7]),
+        Err(FormatError::InvalidAlignment { .. })
+    ));
+    assert!(matches!(
+        ItemTable::parse(b"ITEM\x01\x00\x00\x00\x00"),
+        Err(FormatError::InvalidLength { .. })
+    ));
+}
+
+#[test]
+fn parses_all_real_eur_game_tables_when_present() -> Result<(), Box<dyn std::error::Error>> {
+    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
+    if !rom_path.is_file() {
+        return Ok(());
+    }
+    let bytes = std::fs::read(rom_path)?;
+    let rom = Rom::parse(&bytes)?;
+    let fs = rom.nitrofs();
+    let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {
+        let Some(res) = fs.file_by_path(name) else {
+            return Err(format!("missing {name}").into());
+        };
+        Ok(res?)
+    };
+
+    let species = MonsterSpeciesTable::parse(get("EnmyKindTbl.bin")?)?;
+    assert_eq!(species.len(), 352);
+    let slime = species.get(1);
+    assert!(slime.is_some());
+    if let Some(s) = slime {
+        let stats = s.max_stats();
+        assert_eq!(stats.hp, 910);
+        assert_eq!(stats.mp, 600);
+        assert_eq!(stats.attack, 820);
+        assert_eq!(stats.defense, 900);
+        assert_eq!(stats.agility, 800);
+        assert_eq!(stats.wisdom, 840);
+    }
+
+    assert_eq!(BattleEnemyTable::parse(get("BtlEnmyPrm.bin")?)?.len(), 880);
+    assert_eq!(FieldEnemyTable::parse(get("FldEnmyPrm.bin")?)?.len(), 880);
+    assert_eq!(BattleMasterTable::parse(get("BtlMstrPrm.bin")?)?.len(), 256);
+    assert_eq!(FieldMasterTable::parse(get("FldMstrPrm.bin")?)?.len(), 256);
+
+    let skills = SkillSetTable::parse(get("SkillTbl.bin")?)?;
+    assert_eq!(skills.len(), 194);
+    assert_eq!(skills.get(1).map(|s| s.max_points()), Some(50));
+
+    let tokugi = TokugiTable::parse(get("TokugiDataTbl.bin")?)?;
+    assert_eq!(tokugi.len(), 256);
+    assert_eq!(tokugi.get(1).map(|t| t.mp_cost()), Some(2));
+    assert_eq!(tokugi.get(2).map(|t| t.mp_cost()), Some(4));
+
+    let sp = SkillPointTable::parse(get("SkillPointTbl.bin")?)?;
+    assert_eq!(sp.points_at_level(5), Some(7));
+    assert_eq!(sp.points_at_level(8), Some(11));
+
+    assert_eq!(ItemTable::parse(get("ItemTbl.bin")?)?.len(), 174);
+    assert_eq!(
+        AbilityCurveTable::parse(get("AbilityTbl.bin")?)?.delta(2, 3),
+        Some(1)
+    );
+    assert_eq!(
+        ExperienceTable::parse(get("ExperienceTbl.bin")?)?.exp_for_level(1, 2),
+        Some(3)
+    );
+    assert_eq!(DamageTable::parse(get("DamageTbl.bin")?)?.len(), 256);
+    assert_eq!(
+        DamageItemTable::parse(get("DamageItemTbl.bin")?)?.len(),
+        160
+    );
+
+    let ai = AiTables::parse(
+        get("AI_ActionTBL.bin")?,
+        get("AI_CorrectTbl.bin")?,
+        get("AI_IntelTBL.bin")?,
+        get("AI_PatternTbl.bin")?,
+        get("AI_TargetSelectAllyTbl.bin")?,
+        get("AI_TargetSelectEnemyTbl.bin")?,
+        get("AI_TargetSelectItemTbl.bin")?,
+    )?;
+    assert_eq!(ai.pattern_count(), 1_965);
+
+    assert_eq!(ChgMnstrTable::parse(get("ChgMnstrTbl.bin")?)?.len(), 51);
+    assert_eq!(
+        ChgContentTable::parse(get("ChgContentTbl.bin")?)?.len(),
+        200
+    );
+    assert_eq!(OmiaiTable::parse(get("omiaitbl.bin")?)?.len(), 61);
+
+    let mut enct_count = 0usize;
+    for entry in fs.entries() {
+        if std::path::Path::new(&entry.path)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("enct"))
+        {
+            let tbl = EncounterTable::parse(fs.file_by_id(usize::from(entry.file_id))?)?;
+            assert!(!tbl.is_empty());
+            enct_count += 1;
+        }
+    }
+    assert_eq!(enct_count, 66);
+
+    let bank_en = MessageTable::parse(get("mes_bank.binE")?)?;
+    assert_eq!(bank_en.decode(0).as_deref(), Some("Gold Bank"));
+    let bank_fr = MessageTable::parse(get("mes_bank.binF")?)?;
+    assert_eq!(bank_fr.decode(0).as_deref(), Some("Banque"));
+    assert_eq!(bank_fr.decode(1).as_deref(), Some("Dépôt"));
+    Ok(())
+}
