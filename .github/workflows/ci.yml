@@ -112,10 +112,5 @@ jobs:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: |
           set -euo pipefail
-          echo "$RESULTS"
-          if echo "$RESULTS" | grep -vq '"success"'; then
-            exit 1
-          fi
-          if echo "$RESULTS" | grep -qE '"failure"|"cancelled"|"skipped"'; then
-            exit 1
-          fi
+          printf '%s\n' "$RESULTS"
+          printf '%s\n' "$RESULTS" | jq -e 'length > 0 and all(. == "success")' >/dev/null
