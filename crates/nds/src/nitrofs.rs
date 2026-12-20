@@ -1,0 +1,274 @@
+use alloc::collections::BTreeMap;
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
+
+use crate::error::{NdsError, read_u16_le, read_u32_le, slice_range};
+use crate::header::TableRange;
+
+pub const FAT_ENTRY_SIZE: usize = 8;
+pub const FNT_MAIN_ENTRY_SIZE: usize = 8;
+pub const MAX_FAT_ENTRIES: usize = 65_536;
+pub const MAX_FNT_DIRS: usize = 4_096;
+pub const MAX_DIR_DEPTH: usize = 32;
+pub const ROOT_DIR_ID: u16 = 0xF000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FatEntry {
+    pub start: u32,
+    pub end: u32,
+}
+
+impl FatEntry {
+    pub fn len(&self) -> usize {
+        self.end.saturating_sub(self.start) as usize
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.start >= self.end
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NitroEntry {
+    pub file_id: u16,
+    pub path: String,
+    pub fat: FatEntry,
+}
+
+#[derive(Debug, Clone)]
+struct FntDirEntry {
+    subtable_offset: u32,
+    first_file_id: u16,
+}
+
+#[derive(Debug, Clone)]
+pub struct NitroFs<'a> {
+    rom: &'a [u8],
+    fat: Vec<FatEntry>,
+    entries: Vec<NitroEntry>,
+    by_path: BTreeMap<String, usize>,
+}
+
+impl<'a> NitroFs<'a> {
+    pub fn parse(
+        rom: &'a [u8],
+        name_table: TableRange,
+        alloc_table: TableRange,
+    ) -> Result<Self, NdsError> {
+        let fat = parse_fat(rom, alloc_table)?;
+        let fnt = slice_range(
+            rom,
+            "fnt",
+            name_table.offset as usize,
+            name_table.size as usize,
+        )?;
+        let dirs = parse_fnt_main(fnt)?;
+        let mut visited = vec![false; dirs.len()];
+        let mut entries = Vec::new();
+        let mut walker = FntWalker {
+            fnt,
+            fat: &fat,
+            dirs: &dirs,
+            visited: &mut visited,
+            entries: &mut entries,
+        };
+        walker.walk(ROOT_DIR_ID, "", 0)?;
+        let mut by_path = BTreeMap::new();
+        for (idx, entry) in entries.iter().enumerate() {
+            by_path.insert(entry.path.clone(), idx);
+        }
+        Ok(Self {
+            rom,
+            fat,
+            entries,
+            by_path,
+        })
+    }
+
+    pub fn fat(&self) -> &[FatEntry] {
+        &self.fat
+    }
+
+    pub fn entries(&self) -> &[NitroEntry] {
+        &self.entries
+    }
+
+    pub fn file_by_id(&self, file_id: usize) -> Result<&'a [u8], NdsError> {
+        let entry = self.fat.get(file_id).ok_or(NdsError::InvalidFileId {
+            file_id,
+            fat_count: self.fat.len(),
+        })?;
+        slice_range(self.rom, "fat_file", entry.start as usize, entry.len())
+    }
+
+    pub fn entry_by_path(&self, path: &str) -> Option<&NitroEntry> {
+        let idx = *self.by_path.get(path)?;
+        self.entries.get(idx)
+    }
+
+    pub fn file_by_path(&self, path: &str) -> Option<Result<&'a [u8], NdsError>> {
+        let entry = self.entry_by_path(path)?;
+        Some(self.file_by_id(usize::from(entry.file_id)))
+    }
+}
+
+fn parse_fat(rom: &[u8], range: TableRange) -> Result<Vec<FatEntry>, NdsError> {
+    let size = range.size as usize;
+    if !size.is_multiple_of(FAT_ENTRY_SIZE) {
+        return Err(NdsError::InvalidTableAlignment {
+            section: "fat",
+            size,
+            stride: FAT_ENTRY_SIZE,
+        });
+    }
+    let count = size / FAT_ENTRY_SIZE;
+    if count > MAX_FAT_ENTRIES {
+        return Err(NdsError::TooManyEntries {
+            section: "fat",
+            count,
+            max: MAX_FAT_ENTRIES,
+        });
+    }
+    let table = slice_range(rom, "fat", range.offset as usize, size)?;
+    let mut entries = Vec::with_capacity(count);
+    for idx in 0..count {
+        let base = idx * FAT_ENTRY_SIZE;
+        let start = read_u32_le(table, base)?;
+        let end = read_u32_le(table, base + 4)?;
+        if end < start || (end as usize) > rom.len() {
+            return Err(NdsError::EntryOutOfBounds {
+                index: idx,
+                offset: start as usize,
+                size: end.saturating_sub(start) as usize,
+            });
+        }
+        entries.push(FatEntry { start, end });
+    }
+    Ok(entries)
+}
+
+fn parse_fnt_main(fnt: &[u8]) -> Result<Vec<FntDirEntry>, NdsError> {
+    if fnt.len() < FNT_MAIN_ENTRY_SIZE {
+        return Err(NdsError::Truncated {
+            expected: FNT_MAIN_ENTRY_SIZE,
+            actual: fnt.len(),
+        });
+    }
+    let dir_count = usize::from(read_u16_le(fnt, 6)?);
+    if dir_count == 0 {
+        return Err(NdsError::InvalidDirectoryId(ROOT_DIR_ID));
+    }
+    if dir_count > MAX_FNT_DIRS {
+        return Err(NdsError::TooManyEntries {
+            section: "fnt_dirs",
+            count: dir_count,
+            max: MAX_FNT_DIRS,
+        });
+    }
+    let table_len = dir_count
+        .checked_mul(FNT_MAIN_ENTRY_SIZE)
+        .ok_or(NdsError::TooManyEntries {
+            section: "fnt_dirs",
+            count: dir_count,
+            max: MAX_FNT_DIRS,
+        })?;
+    if fnt.len() < table_len {
+        return Err(NdsError::Truncated {
+            expected: table_len,
+            actual: fnt.len(),
+        });
+    }
+    let mut dirs = Vec::with_capacity(dir_count);
+    for idx in 0..dir_count {
+        let base = idx * FNT_MAIN_ENTRY_SIZE;
+        dirs.push(FntDirEntry {
+            subtable_offset: read_u32_le(fnt, base)?,
+            first_file_id: read_u16_le(fnt, base + 4)?,
+        });
+    }
+    Ok(dirs)
+}
+
+struct FntWalker<'a> {
+    fnt: &'a [u8],
+    fat: &'a [FatEntry],
+    dirs: &'a [FntDirEntry],
+    visited: &'a mut [bool],
+    entries: &'a mut Vec<NitroEntry>,
+}
+
+impl FntWalker<'_> {
+    fn walk(&mut self, dir_id: u16, prefix: &str, depth: usize) -> Result<(), NdsError> {
+        if depth > MAX_DIR_DEPTH {
+            return Err(NdsError::DirectoryDepthExceeded(MAX_DIR_DEPTH));
+        }
+        let Some(idx) = dir_id.checked_sub(ROOT_DIR_ID).map(usize::from) else {
+            return Err(NdsError::InvalidDirectoryId(dir_id));
+        };
+        let dir = self
+            .dirs
+            .get(idx)
+            .ok_or(NdsError::InvalidDirectoryId(dir_id))?;
+        if self.visited[idx] {
+            return Err(NdsError::DirectoryCycle(dir_id));
+        }
+        self.visited[idx] = true;
+        let mut pos = dir.subtable_offset as usize;
+        let mut file_id = dir.first_file_id;
+        loop {
+            let ctrl = *self.fnt.get(pos).ok_or(NdsError::Truncated {
+                expected: pos + 1,
+                actual: self.fnt.len(),
+            })?;
+            pos += 1;
+            if ctrl == 0 {
+                break;
+            }
+            let is_dir = (ctrl & 0x80) != 0;
+            let name_len = usize::from(ctrl & 0x7F);
+            let name_end = pos.checked_add(name_len).ok_or(NdsError::InvalidFileName)?;
+            let name_bytes = self.fnt.get(pos..name_end).ok_or(NdsError::Truncated {
+                expected: name_end,
+                actual: self.fnt.len(),
+            })?;
+            let name = core::str::from_utf8(name_bytes).map_err(|_| NdsError::InvalidFileName)?;
+            if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains('\0') {
+                return Err(NdsError::InvalidFileName);
+            }
+            pos = name_end;
+            if is_dir {
+                let child_id = read_u16_le(self.fnt, pos)?;
+                pos += 2;
+                let mut child_prefix = String::with_capacity(prefix.len() + name.len() + 1);
+                child_prefix.push_str(prefix);
+                child_prefix.push_str(name);
+                child_prefix.push('/');
+                self.walk(child_id, &child_prefix, depth + 1)?;
+            } else {
+                let fat_entry =
+                    *self
+                        .fat
+                        .get(usize::from(file_id))
+                        .ok_or(NdsError::InvalidFileId {
+                            file_id: usize::from(file_id),
+                            fat_count: self.fat.len(),
+                        })?;
+                let mut full_path = String::with_capacity(prefix.len() + name.len());
+                full_path.push_str(prefix);
+                full_path.push_str(name);
+                self.entries.push(NitroEntry {
+                    file_id,
+                    path: full_path,
+                    fat: fat_entry,
+                });
+                file_id = file_id.checked_add(1).ok_or(NdsError::TooManyEntries {
+                    section: "fnt_files",
+                    count: MAX_FAT_ENTRIES + 1,
+                    max: MAX_FAT_ENTRIES,
+                })?;
+            }
+        }
+        Ok(())
+    }
+}
