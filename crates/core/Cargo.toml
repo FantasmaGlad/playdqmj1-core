@@ -1,0 +1,12 @@
+[package]
+name = "playdqmj1-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+playdqmj1-nds = { version = "0.1.0", path = "../nds" }
+
+[lints]
+workspace = true

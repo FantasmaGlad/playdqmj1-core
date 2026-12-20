@@ -1,0 +1,251 @@
+use playdqmj1_nds::{
+    Banner, FpkArchive, Header, Language, NdsError, NitroFs, Region, RegionProfile, Rom, SubPack,
+    TableRange, nds_crc16,
+};
+
+fn build_synthetic_rom(game_code: [u8; 4]) -> Vec<u8> {
+    let mut rom = vec![0u8; 0x3000];
+    rom[0x000..0x009].copy_from_slice(b"DQM:JOKER");
+    rom[0x00C..0x010].copy_from_slice(&game_code);
+    rom[0x010..0x012].copy_from_slice(b"GD");
+    rom[0x014] = 0x0A;
+
+    rom[0x020..0x024].copy_from_slice(&0x0400u32.to_le_bytes());
+    rom[0x024..0x028].copy_from_slice(&0x0200_0800u32.to_le_bytes());
+    rom[0x028..0x02C].copy_from_slice(&0x0200_0000u32.to_le_bytes());
+    rom[0x02C..0x030].copy_from_slice(&0x0100u32.to_le_bytes());
+
+    rom[0x030..0x034].copy_from_slice(&0x0500u32.to_le_bytes());
+    rom[0x034..0x038].copy_from_slice(&0x0238_0000u32.to_le_bytes());
+    rom[0x038..0x03C].copy_from_slice(&0x0238_0000u32.to_le_bytes());
+    rom[0x03C..0x040].copy_from_slice(&0x0100u32.to_le_bytes());
+
+    rom[0x040..0x044].copy_from_slice(&0x0600u32.to_le_bytes());
+    rom[0x044..0x048].copy_from_slice(&0x0080u32.to_le_bytes());
+
+    rom[0x048..0x04C].copy_from_slice(&0x0700u32.to_le_bytes());
+    rom[0x04C..0x050].copy_from_slice(&0x0018u32.to_le_bytes());
+
+    rom[0x050..0x054].copy_from_slice(&0x0800u32.to_le_bytes());
+    rom[0x054..0x058].copy_from_slice(&0x0020u32.to_le_bytes());
+
+    rom[0x068..0x06C].copy_from_slice(&0x1000u32.to_le_bytes());
+    rom[0x080..0x084].copy_from_slice(&0x3000u32.to_le_bytes());
+    rom[0x084..0x088].copy_from_slice(&0x0200u32.to_le_bytes());
+
+    let logo_crc = nds_crc16(&rom[0x0C0..0x15C]);
+    rom[0x15C..0x15E].copy_from_slice(&logo_crc.to_le_bytes());
+    let header_crc = nds_crc16(&rom[0x000..0x15E]);
+    rom[0x15E..0x160].copy_from_slice(&header_crc.to_le_bytes());
+
+    rom[0x0600..0x0604].copy_from_slice(&16u32.to_le_bytes());
+    rom[0x0604..0x0606].copy_from_slice(&1u16.to_le_bytes());
+    rom[0x0606..0x0608].copy_from_slice(&2u16.to_le_bytes());
+    rom[0x0608..0x060C].copy_from_slice(&32u32.to_le_bytes());
+    rom[0x060C..0x060E].copy_from_slice(&2u16.to_le_bytes());
+    rom[0x060E..0x0610].copy_from_slice(&0xF000u16.to_le_bytes());
+
+    let root_sub = &mut rom[0x0610..0x0620];
+    root_sub[0] = 5;
+    root_sub[1..6].copy_from_slice(b"a.bin");
+    root_sub[6] = 0x80 | 3;
+    root_sub[7..10].copy_from_slice(b"dwc");
+    root_sub[10..12].copy_from_slice(&0xF001u16.to_le_bytes());
+    root_sub[12] = 0;
+
+    let dwc_sub = &mut rom[0x0620..0x0630];
+    dwc_sub[0] = 5;
+    dwc_sub[1..6].copy_from_slice(b"u.bin");
+    dwc_sub[6] = 0;
+
+    rom[0x0700..0x0704].copy_from_slice(&0x0900u32.to_le_bytes());
+    rom[0x0704..0x0708].copy_from_slice(&0x0910u32.to_le_bytes());
+    rom[0x0708..0x070C].copy_from_slice(&0x0920u32.to_le_bytes());
+    rom[0x070C..0x0710].copy_from_slice(&0x0928u32.to_le_bytes());
+    rom[0x0710..0x0714].copy_from_slice(&0x0930u32.to_le_bytes());
+    rom[0x0714..0x0718].copy_from_slice(&0x0934u32.to_le_bytes());
+
+    rom[0x0920..0x0928].copy_from_slice(b"PAYLOAD1");
+    rom[0x0930..0x0934].copy_from_slice(b"DWC!");
+
+    rom[0x0800..0x0804].copy_from_slice(&0u32.to_le_bytes());
+    rom[0x0804..0x0808].copy_from_slice(&0x0218_4B40u32.to_le_bytes());
+    rom[0x0808..0x080C].copy_from_slice(&0x10u32.to_le_bytes());
+    rom[0x0818..0x081C].copy_from_slice(&0u32.to_le_bytes());
+
+    rom[0x1000..0x1002].copy_from_slice(&1u16.to_le_bytes());
+    let title_utf16: Vec<u8> = "DQMJ1".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    rom[0x1240..0x1240 + title_utf16.len()].copy_from_slice(&title_utf16);
+    let banner_crc = nds_crc16(&rom[0x1020..0x1840]);
+    rom[0x1002..0x1004].copy_from_slice(&banner_crc.to_le_bytes());
+
+    rom
+}
+
+#[test]
+fn parses_valid_synthetic_rom() -> Result<(), NdsError> {
+    let bytes = build_synthetic_rom(*b"AJRP");
+    let rom = Rom::parse(&bytes)?;
+    assert_eq!(rom.header().title_str(), "DQM:JOKER");
+    assert_eq!(rom.header().game_code_str(), "AJRP");
+    assert_eq!(rom.profile().region, Region::Eur);
+    assert_eq!(rom.profile().languages.len(), 5);
+    assert_eq!(rom.arm9()?.len(), 0x100);
+    assert_eq!(rom.arm7()?.len(), 0x100);
+    assert_eq!(rom.arm9_overlays().len(), 1);
+    assert_eq!(rom.overlay_bytes(&rom.arm9_overlays()[0])?.len(), 0x10);
+    assert_eq!(rom.nitrofs().entries().len(), 2);
+    assert_eq!(
+        rom.nitrofs().file_by_path("a.bin").transpose()?,
+        Some(b"PAYLOAD1".as_slice())
+    );
+    assert_eq!(
+        rom.nitrofs().file_by_path("dwc/u.bin").transpose()?,
+        Some(b"DWC!".as_slice())
+    );
+    let banner = rom.banner()?;
+    assert!(matches!(banner, Some(Banner { version: 1, .. })));
+    if let Some(b) = banner {
+        assert_eq!(b.titles[0], "DQMJ1");
+    }
+    Ok(())
+}
+
+#[test]
+fn rejects_corrupt_header_and_unknown_region() {
+    assert!(matches!(
+        Header::parse(&[0u8; 10]),
+        Err(NdsError::Truncated { .. })
+    ));
+
+    let mut bad_crc = build_synthetic_rom(*b"AJRP");
+    bad_crc[0x000] ^= 0xFF;
+    assert!(matches!(
+        Header::parse(&bad_crc),
+        Err(NdsError::InvalidHeaderCrc { .. })
+    ));
+
+    let mut bad_logo = build_synthetic_rom(*b"AJRP");
+    bad_logo[0x0C0] ^= 0xFF;
+    let hdr_crc = nds_crc16(&bad_logo[0x000..0x15E]);
+    bad_logo[0x15E..0x160].copy_from_slice(&hdr_crc.to_le_bytes());
+    assert!(matches!(
+        Header::parse(&bad_logo),
+        Err(NdsError::InvalidLogoCrc { .. })
+    ));
+
+    let unknown = build_synthetic_rom(*b"XXXX");
+    assert!(matches!(
+        Rom::parse(&unknown),
+        Err(NdsError::UnsupportedRegion(_))
+    ));
+}
+
+#[test]
+fn detects_fnt_directory_cycle() {
+    let mut rom = build_synthetic_rom(*b"AJRP");
+    rom[0x0620] = 0x80 | 4;
+    rom[0x0621..0x0625].copy_from_slice(b"loop");
+    rom[0x0625..0x0627].copy_from_slice(&0xF000u16.to_le_bytes());
+    rom[0x0627] = 0;
+
+    let res = NitroFs::parse(
+        &rom,
+        TableRange {
+            offset: 0x0600,
+            size: 0x0080,
+        },
+        TableRange {
+            offset: 0x0700,
+            size: 0x0018,
+        },
+    );
+    assert!(matches!(res, Err(NdsError::DirectoryCycle(0xF000))));
+}
+
+#[test]
+fn parses_and_validates_fpk_and_subpack() -> Result<(), NdsError> {
+    let mut fpk = Vec::new();
+    fpk.extend_from_slice(b"FPK\0");
+    fpk.extend_from_slice(&1u32.to_le_bytes());
+    let mut name = [0u8; 32];
+    name[..9].copy_from_slice(b"test.bmd0");
+    fpk.extend_from_slice(&name);
+    fpk.extend_from_slice(&48u32.to_le_bytes());
+    fpk.extend_from_slice(&4u32.to_le_bytes());
+    fpk.extend_from_slice(b"BMD0");
+
+    let archive = FpkArchive::parse(&fpk)?;
+    assert_eq!(archive.entries().len(), 1);
+    assert_eq!(
+        archive.get("test.bmd0").map(|e| e.data),
+        Some(b"BMD0".as_slice())
+    );
+
+    let mut bad_fpk = fpk.clone();
+    bad_fpk[0] = b'X';
+    assert!(matches!(
+        FpkArchive::parse(&bad_fpk),
+        Err(NdsError::InvalidMagic { .. })
+    ));
+
+    let mut pack = Vec::new();
+    pack.extend_from_slice(&2u32.to_le_bytes());
+    pack.extend_from_slice(&0u32.to_le_bytes());
+    pack.extend_from_slice(&3u32.to_le_bytes());
+    pack.extend_from_slice(&3u32.to_le_bytes());
+    pack.extend_from_slice(&2u32.to_le_bytes());
+    pack.extend_from_slice(b"ABCDE");
+
+    let sub = SubPack::parse(&pack)?;
+    assert_eq!(sub.entries(), &[b"ABC".as_slice(), b"DE".as_slice()]);
+    assert!(matches!(
+        SubPack::parse(&[0u8; 4]),
+        Err(NdsError::TooManyEntries { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn region_profiles_cover_eur_usa_jpn() -> Result<(), NdsError> {
+    assert_eq!(RegionProfile::from_game_code(*b"AJRP")?.region, Region::Eur);
+    assert_eq!(RegionProfile::from_game_code(*b"AJRE")?.region, Region::Usa);
+    assert_eq!(RegionProfile::from_game_code(*b"AJRJ")?.region, Region::Jpn);
+    assert_eq!(RegionProfile::message_suffix(Language::French), "binF");
+    assert_eq!(RegionProfile::event_suffix(Language::English), "evt");
+    Ok(())
+}
+
+#[test]
+fn validates_real_eur_rom_when_present() -> Result<(), NdsError> {
+    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
+    if !rom_path.is_file() {
+        return Ok(());
+    }
+    let Ok(bytes) = std::fs::read(rom_path) else {
+        return Ok(());
+    };
+    let rom = Rom::parse(&bytes)?;
+    assert_eq!(rom.header().title_str(), "DQM:JOKER");
+    assert_eq!(rom.header().game_code_str(), "AJRP");
+    assert_eq!(rom.header().logo_crc16, 0xCF56);
+    assert_eq!(rom.header().header_crc16, 0x422F);
+    assert_eq!(rom.profile().region, Region::Eur);
+    assert_eq!(rom.nitrofs().fat().len(), 3_848);
+    assert_eq!(rom.nitrofs().entries().len(), 3_845);
+    assert_eq!(rom.arm9_overlays().len(), 3);
+    assert_eq!(rom.arm7_overlays().len(), 0);
+    assert!(rom.banner()?.is_some());
+
+    let mut fpk_count = 0usize;
+    for entry in rom.nitrofs().entries() {
+        let data = rom.nitrofs().file_by_id(usize::from(entry.file_id))?;
+        if data.starts_with(b"FPK\0") {
+            let archive = FpkArchive::parse(data)?;
+            assert_ne!(archive.entries(), []);
+            fpk_count += 1;
+        }
+    }
+    assert_eq!(fpk_count, 550);
+    Ok(())
+}
