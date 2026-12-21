@@ -65,16 +65,22 @@ impl<'a> GxStream<'a> {
         }
     }
 
-    fn next_opcode(&mut self) -> Option<u8> {
+    fn next_opcode(&mut self) -> Result<Option<u8>, FormatError> {
         if self.next_opcode == 4 {
-            let packed = self.bytes.get(self.cursor..self.cursor.checked_add(4)?)?;
-            self.opcodes.copy_from_slice(packed);
+            let tail = &self.bytes[self.cursor..];
+            if tail.is_empty() {
+                return Ok(None);
+            }
+            self.opcodes = *tail.first_chunk().ok_or(FormatError::Truncated {
+                expected: self.cursor + 4,
+                actual: self.bytes.len(),
+            })?;
             self.cursor += 4;
             self.next_opcode = 0;
         }
         let opcode = self.opcodes[self.next_opcode];
         self.next_opcode += 1;
-        Some(opcode)
+        Ok(Some(opcode))
     }
 
     fn read_command(&mut self, opcode: u8) -> Result<GxCommand<'a>, FormatError> {
@@ -102,18 +108,16 @@ impl<'a> Iterator for GxStream<'a> {
         if self.done {
             return None;
         }
-        loop {
-            let Some(opcode) = self.next_opcode() else {
-                self.done = true;
-                return None;
-            };
-            if opcode == 0x00 {
-                continue;
+        let command = loop {
+            match self.next_opcode() {
+                Ok(Some(0x00)) => {}
+                Ok(Some(opcode)) => break Some(self.read_command(opcode)),
+                Ok(None) => break None,
+                Err(err) => break Some(Err(err)),
             }
-            let command = self.read_command(opcode);
-            self.done = command.is_err();
-            return Some(command);
-        }
+        };
+        self.done = !matches!(command, Some(Ok(_)));
+        command
     }
 }
 

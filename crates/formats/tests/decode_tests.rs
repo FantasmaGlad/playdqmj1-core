@@ -87,7 +87,28 @@ fn gx_stream_stops_on_unknown_opcode_and_truncated_parameters() {
     let results: Vec<_> = GxStream::new(&truncated).collect();
     assert!(matches!(results[..], [Err(FormatError::Truncated { .. })]));
 
-    assert_eq!(GxStream::new(&[0x41, 0x00]).count(), 0);
+    let partial_word: Vec<_> = GxStream::new(&[0x41, 0x00]).collect();
+    assert_eq!(
+        partial_word,
+        [Err(FormatError::Truncated {
+            expected: 4,
+            actual: 2,
+        })]
+    );
+    let mut trailing = gx_bytes([0x41, 0x00, 0x00, 0x00], &[]);
+    trailing.push(0x41);
+    let results: Vec<_> = GxStream::new(&trailing).collect();
+    assert_eq!(
+        results,
+        [
+            Ok(GxCommand::End),
+            Err(FormatError::Truncated {
+                expected: 8,
+                actual: 5,
+            }),
+        ]
+    );
+    assert_eq!(GxStream::new(&[]).count(), 0);
 }
 
 fn patch_bytes(kind: u8, wave: u16, base_key: u8) -> [u8; 12] {
@@ -255,6 +276,27 @@ fn sbc_stream_rejects_unknown_and_truncated_commands_without_panicking() {
         Some(Err(FormatError::Truncated { .. }))
     ));
     assert!(matches!(RenderStream::new(&[0x07, 1]).next(), Some(Ok(_))));
+}
+
+#[test]
+fn sbc_stream_reports_a_missing_end() {
+    use playdqmj1_formats::g3d::sbc::{RenderCommand, RenderStream};
+    let truncated = |len: usize| FormatError::Truncated {
+        expected: len + 1,
+        actual: len,
+    };
+    let results: Vec<_> = RenderStream::new(&[0x04, 3]).collect();
+    assert_eq!(
+        results,
+        [
+            Ok(RenderCommand::Material { material: 3 }),
+            Err(truncated(2)),
+        ]
+    );
+    let empty: Vec<_> = RenderStream::new(&[]).collect();
+    assert_eq!(empty, [Err(truncated(0))]);
+    let ended: Vec<_> = RenderStream::new(&[0x01, 0x00]).collect();
+    assert_eq!(ended, [Ok(RenderCommand::End)]);
 }
 
 #[test]
