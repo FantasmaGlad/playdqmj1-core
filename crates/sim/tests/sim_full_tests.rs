@@ -235,6 +235,9 @@ fn items_and_stat_stages_work_deterministically() -> Result<(), String> {
     )));
 
     let mut prng = BattlePrng::new(PrngState::default(), PrngState::new(7, 0x1234_5678));
+    let fixed = eval_item_heal(30, 30, &mut prng, true);
+    assert_eq!(fixed, 30);
+    assert_eq!(prng.synced, PrngState::new(8, 0x94A9_BEDA));
     let h = eval_item_heal(30, 40, &mut prng, true);
     assert!((30..=40).contains(&h));
     tick_end_of_turn(&mut state, &mut ev).map_err(|e| format!("{e}"))?;

@@ -6,13 +6,14 @@ use crate::status::apply_status_cure;
 use crate::turn::{ActionOutcome, BattleEvent, EventBuffer};
 
 pub fn eval_item_heal(min_val: u8, max_val: u8, prng: &mut BattlePrng, synced: bool) -> u16 {
+    let raw = prng.next_u32(synced);
     let lo = i32::from(min_val);
     let hi = i32::from(max_val);
     let span = hi - lo + 1;
-    if span <= 1 {
+    if span <= 0 {
         return u16::from(min_val);
     }
-    let rem = prng.next_rem(synced, u32::try_from(span).unwrap_or(1));
+    let rem = raw % u32::try_from(span).unwrap_or(1);
     let total = lo + i32::try_from(rem).unwrap_or(0);
     u16::try_from(total).unwrap_or(0)
 }
