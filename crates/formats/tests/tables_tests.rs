@@ -14,7 +14,9 @@ use playdqmj1_formats::tables::monster::{
 };
 use playdqmj1_formats::tables::skill::{SkillPointTable, SkillSetTable, TokugiTable};
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
-use playdqmj1_formats::{FormatError, MessageTable, decode_string, encode_string};
+use playdqmj1_formats::{
+    FormatError, MessageTable, decode_char, decode_string, encode_char, encode_string,
+};
 use playdqmj1_nds::Rom;
 
 #[test]
@@ -36,6 +38,26 @@ fn round_trips_multi5_dqmj1_text() {
         assert_eq!(tbl.decode(0).as_deref(), Some("Gold"));
         assert_eq!(tbl.decode(1).as_deref(), Some("Banque"));
     }
+}
+
+#[test]
+fn glyph_codes_map_both_ways_and_unmapped_codes_stay_visible() {
+    let mapped: Vec<u8> = (0..=u8::MAX)
+        .filter(|&byte| decode_char(byte).is_some())
+        .collect();
+    let expected: Vec<u8> = (0x00..=0x6B)
+        .chain([0x9B, 0xAC, 0xCC, 0xCD, 0xFE])
+        .collect();
+    assert_eq!(mapped, expected);
+    for byte in mapped {
+        assert_eq!(decode_char(byte).and_then(encode_char), Some(byte));
+    }
+    assert_eq!(
+        decode_string(&[0x0A, 0x3E, 0x3F, 0x55, 0x6B, 0x9B, 0xAC, 0xCC, 0xCD, 0xFE]),
+        " zÀßü'.-!\n"
+    );
+    assert_eq!(decode_string(&[0x6C, 0xC9, 0xF5, 0xFF]), "{6c}{c9}{f5}");
+    assert_eq!(encode_char('{'), None);
 }
 
 #[test]
