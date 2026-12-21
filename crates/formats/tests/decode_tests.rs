@@ -182,3 +182,76 @@ fn sbnk_records_reject_unknown_kinds_and_short_tables() {
         Err(FormatError::InvalidBlock { .. })
     ));
 }
+
+#[test]
+fn sbc_stream_decodes_flagged_parameters_and_stops_at_end() -> Result<(), FormatError> {
+    use playdqmj1_formats::g3d::sbc::{BlendTerm, RenderCommand, RenderStream};
+    let bytes = [
+        0x06, 1, 0, 0, 0x66, 2, 1, 0, 5, 6, 0x24, 3, 0x05, 4, 0x09, 7, 2, 0, 1, 128, 1, 2, 128,
+        0x2B, 0x01, 0x05, 9,
+    ];
+    let commands: Vec<RenderCommand<'_>> = RenderStream::new(&bytes).collect::<Result<_, _>>()?;
+    assert_eq!(commands.len(), 7);
+    assert_eq!(
+        commands[0],
+        RenderCommand::Node {
+            node: 1,
+            parent: 0,
+            flags: 0,
+            store: None,
+            load: None
+        }
+    );
+    assert_eq!(
+        commands[1],
+        RenderCommand::Node {
+            node: 2,
+            parent: 1,
+            flags: 0,
+            store: Some(5),
+            load: Some(6)
+        }
+    );
+    assert_eq!(commands[2], RenderCommand::Material { material: 3 });
+    assert_eq!(commands[3], RenderCommand::Shape { polygon: 4 });
+    let terms: Vec<BlendTerm> = commands[4].blend_terms().collect();
+    assert_eq!(
+        terms,
+        [
+            BlendTerm {
+                stack: 0,
+                node: 1,
+                weight: 128
+            },
+            BlendTerm {
+                stack: 1,
+                node: 2,
+                weight: 128
+            }
+        ]
+    );
+    assert_eq!(commands[5], RenderCommand::PosScale { inverse: true });
+    assert_eq!(commands[6], RenderCommand::End);
+    Ok(())
+}
+
+#[test]
+fn sbc_stream_rejects_unknown_and_truncated_commands_without_panicking() {
+    use playdqmj1_formats::g3d::sbc::RenderStream;
+    assert!(matches!(
+        RenderStream::new(&[0x0A]).next(),
+        Some(Err(FormatError::UnknownRecord {
+            table: "SBC",
+            kind: 0x0A
+        }))
+    ));
+    assert!(matches!(
+        RenderStream::new(&[0x66, 1, 0, 0, 5]).next(),
+        Some(Err(FormatError::Truncated { .. }))
+    ));
+    assert!(matches!(
+        RenderStream::new(&[0x09, 0, 3, 0, 0]).next(),
+        Some(Err(FormatError::Truncated { .. }))
+    ));
+    assert!(matches!(RenderStream::new(&[0x07, 1]).next(), Some(Ok(_))));
+}

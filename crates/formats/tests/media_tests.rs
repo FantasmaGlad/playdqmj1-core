@@ -1,18 +1,20 @@
 use playdqmj1_formats::FormatError;
-use playdqmj1_formats::audio::Sdat;
 use playdqmj1_formats::audio::sbnk::Sbnk;
 use playdqmj1_formats::audio::sseq::Sseq;
 use playdqmj1_formats::audio::swar::Swar;
+use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat, SdatIndex};
 use playdqmj1_formats::g2d::bgr555_to_rgba;
 use playdqmj1_formats::g2d::ncgr::{Ncgr, RawTiles};
 use playdqmj1_formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
 use playdqmj1_formats::g2d::nscr::{Nscr, RawScreen};
 use playdqmj1_formats::g3d::NitroDict;
+use playdqmj1_formats::g3d::model::ModelInfo;
 use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
 use playdqmj1_formats::g3d::nsbta::Nsbta;
 use playdqmj1_formats::g3d::nsbtx::Nsbtx;
+use playdqmj1_formats::g3d::sbc::RenderCommand;
 use playdqmj1_nds::{FpkArchive, Rom};
 
 #[test]
@@ -168,11 +170,45 @@ fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
     ));
 }
 
+fn check_model_structure(info: &ModelInfo<'_>) -> Result<(), FormatError> {
+    let set = info.materials()?;
+    assert_eq!(set.materials.len(), usize::from(info.material_count));
+    let nodes = info.nodes()?;
+    assert_eq!(nodes.len(), usize::from(info.node_count));
+    for node in &nodes {
+        let r = node.rotation.map(|v| f64::from(v) / 4096.0);
+        let det = r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6])
+            + r[2] * (r[3] * r[7] - r[4] * r[6]);
+        assert!((det.abs() - 1.0).abs() < 0.001, "{}: det {det}", node.name);
+    }
+    let binds = info.inverse_binds()?;
+    assert!(binds.is_empty() || binds.len() == nodes.len());
+    let mut ended = false;
+    for command in info.render_commands()? {
+        match command? {
+            RenderCommand::Material { material } => {
+                assert!(usize::from(material) < set.materials.len());
+            }
+            RenderCommand::Shape { polygon } => {
+                assert!(polygon < info.polygon_count);
+            }
+            RenderCommand::Node { node, parent, .. } => {
+                assert!(node < info.node_count && parent < info.node_count);
+            }
+            RenderCommand::End => ended = true,
+            _ => {}
+        }
+    }
+    assert!(ended);
+    Ok(())
+}
+
 fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 5]) -> Result<(), FormatError> {
     if blob.starts_with(b"BMD0") {
         let model = Nsbmd::parse(blob)?;
         assert_ne!(model.models(), []);
         for info in model.models() {
+            check_model_structure(info)?;
             let polygons = info.polygons()?;
             assert_eq!(polygons.len(), usize::from(info.polygon_count));
             assert!(info.pos_scale()? > 0);
@@ -251,16 +287,22 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
     let Some(sdat_res) = fs.file_by_path("sound_data.sdat") else {
         return Err("missing sound_data.sdat".into());
     };
-    let sdat = Sdat::parse(sdat_res?)?;
+    let sdat_res = sdat_res.map_err(|err| err.to_string());
+    let sdat = Sdat::parse(sdat_res.clone()?)?;
     assert_eq!(sdat.fat().len(), 394);
     assert_eq!(sdat.sequences().len(), 181);
     assert_eq!(sdat.banks().len(), 31);
     assert_eq!(sdat.wave_archives().len(), 31);
     assert_eq!(sdat.streams().len(), 208);
-    let symbols = sdat.sequence_symbols()?;
+    let symbols = sdat.sequence_symbols();
     assert_eq!(symbols.len(), sdat.sequences().len());
     assert_eq!(symbols.iter().filter(|name| name.is_none()).count(), 1);
-    assert_eq!(symbols.get(1).copied().flatten(), Some("STOP_BGM"));
+    assert_eq!(symbols.get(1).and_then(Option::as_deref), Some("STOP_BGM"));
+    let sdat_bytes = sdat_res?;
+    let head_len = SdatIndex::head_len(&sdat_bytes[..SDAT_HEADER_LEN])?;
+    assert_eq!(head_len, 0x5D6C);
+    let index = SdatIndex::parse(&sdat_bytes[..head_len], sdat_bytes.len())?;
+    assert_eq!(&index, sdat.index());
 
     let mut parsed_seqs = 0usize;
     for seq in sdat.sequences().iter().flatten() {
