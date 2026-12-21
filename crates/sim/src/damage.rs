@@ -21,12 +21,6 @@ pub enum ResistanceOutcome {
     Absorbed(i16),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DamageEval {
-    pub raw_amount: i16,
-    pub outcome: ResistanceOutcome,
-}
-
 const fn trunc_i16(v: i32) -> i16 {
     let bytes = v.to_le_bytes();
     i16::from_le_bytes([bytes[0], bytes[1]])

@@ -15,7 +15,7 @@ pub mod turn;
 pub mod validate;
 
 pub use ai::{AiCandidate, MAX_AI_CANDIDATES, score_ai_candidate, select_ai_action};
-pub use damage::{DamageEval, ResistanceOutcome};
+pub use damage::ResistanceOutcome;
 pub use error::SimError;
 pub use initiative::{InitiativeEntry, compute_initiative_score, sort_turn_order};
 pub use item::{eval_item_heal, resolve_battle_item};
@@ -35,6 +35,6 @@ pub use status::{
 };
 pub use turn::{
     ActionKind, ActionOutcome, BattleEvent, EventBuffer, MAX_TURN_EVENTS, SlotAction, TurnSummary,
-    end_turn, resolve_action, resolve_ordered_turn, resolve_turn, tick_end_of_turn,
+    end_turn, resolve_action, resolve_ordered_turn, tick_end_of_turn,
 };
 pub use validate::validate_action;

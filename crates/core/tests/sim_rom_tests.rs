@@ -6,7 +6,7 @@ use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::{
     ActionKind, ActionOutcome, AiCandidate, BattleMode, BattlePrng, BattleRules, BattleState,
     Combatant, CombatantFlags, EventBuffer, PrngState, SlotAction, end_turn,
-    eval_scout_contribution_bp, resolve_action, resolve_turn, select_ai_action,
+    eval_scout_contribution_bp, resolve_action, resolve_ordered_turn, select_ai_action,
 };
 
 fn sample_unit(side: u8, hp: u16, atk: u16, def: u16, wis: u16) -> Combatant {
@@ -106,7 +106,7 @@ fn resolves_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>>
     state.combatants[4] = sample_unit(1, 35, 14, 10, 12);
 
     let mut events = EventBuffer::new();
-    let summary = resolve_turn(
+    let summary = resolve_ordered_turn(
         &mut state,
         &[
             SlotAction {

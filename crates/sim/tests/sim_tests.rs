@@ -4,7 +4,7 @@ use playdqmj1_sim::{
     ActionKind, ActionOutcome, AnsiLcg, BattleMode, BattlePrng, BattleRules, BattleState,
     Combatant, CombatantFlags, EventBuffer, PrngState, ResistanceOutcome, SimError, SlotAction,
     damage::{apply_resistance_and_guard, eval_critical_base, eval_physical_base, eval_spell_base},
-    resolve_turn,
+    resolve_ordered_turn,
 };
 
 fn synthetic_tables() -> (Vec<u8>, Vec<u8>) {
@@ -12,6 +12,7 @@ fn synthetic_tables() -> (Vec<u8>, Vec<u8>) {
     dmg[0] = 0;
     dmg[8] = 2;
     dmg[218 * 8] = 1;
+    dmg[220 * 8] = 177;
 
     let mut tok = vec![0u8; 256 * 40];
     let put_signed = |buf: &mut [u8], idx: usize, off: usize, v: i16| {
@@ -128,8 +129,8 @@ fn parallel_instances_stay_bit_identical_and_isolated() -> Result<(), Box<dyn st
     ];
     let mut ev_a = EventBuffer::new();
     let mut ev_b = EventBuffer::new();
-    let sum_a = resolve_turn(&mut a, &actions, &rules, &mut ev_a)?;
-    let sum_b = resolve_turn(&mut b, &actions, &rules, &mut ev_b)?;
+    let sum_a = resolve_ordered_turn(&mut a, &actions, &rules, &mut ev_a)?;
+    let sum_b = resolve_ordered_turn(&mut b, &actions, &rules, &mut ev_b)?;
     assert_eq!(sum_a, sum_b);
     assert_eq!(a, b);
     assert_eq!(ev_a, ev_b);
@@ -156,18 +157,26 @@ fn defend_halves_damage_and_resistance_tiers_apply() -> Result<(), Box<dyn std::
 
     let mut ev1 = EventBuffer::new();
     let mut ev2 = EventBuffer::new();
-    resolve_turn(
+    resolve_ordered_turn(
         &mut unguarded,
-        &[SlotAction {
-            actor: 0,
-            target: 4,
-            kind: ActionKind::Attack,
-            critical: false,
-        }],
+        &[
+            SlotAction {
+                actor: 4,
+                target: 4,
+                kind: ActionKind::PsycheUp,
+                critical: false,
+            },
+            SlotAction {
+                actor: 0,
+                target: 4,
+                kind: ActionKind::Attack,
+                critical: false,
+            },
+        ],
         &rules,
         &mut ev1,
     )?;
-    resolve_turn(
+    resolve_ordered_turn(
         &mut guarded,
         &[
             SlotAction {
@@ -203,7 +212,7 @@ fn defend_halves_damage_and_resistance_tiers_apply() -> Result<(), Box<dyn std::
     absorb_state.combatants[4] = target;
 
     let mut ev3 = EventBuffer::new();
-    resolve_turn(
+    resolve_ordered_turn(
         &mut absorb_state,
         &[SlotAction {
             actor: 0,
@@ -235,7 +244,7 @@ fn rejects_out_of_bounds_slots_and_low_mp_without_panicking()
     state.combatants[4] = sample_unit(1, 50, 30, 10, 30);
     let mut ev = EventBuffer::new();
 
-    let bad_slot = resolve_turn(
+    let bad_slot = resolve_ordered_turn(
         &mut state,
         &[SlotAction {
             actor: 9,
@@ -248,7 +257,7 @@ fn rejects_out_of_bounds_slots_and_low_mp_without_panicking()
     );
     assert_eq!(bad_slot, Err(SimError::InvalidSlot { slot: 9 }));
 
-    let low_mp = resolve_turn(
+    let low_mp = resolve_ordered_turn(
         &mut state,
         &[SlotAction {
             actor: 0,

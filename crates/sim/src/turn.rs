@@ -244,28 +244,6 @@ pub fn tick_end_of_turn(state: &mut BattleState, events: &mut EventBuffer) -> Re
     Ok(())
 }
 
-pub fn resolve_turn(
-    state: &mut BattleState,
-    actions: &[SlotAction],
-    rules: &BattleRules<'_>,
-    events: &mut EventBuffer,
-) -> Result<TurnSummary, SimError> {
-    events.clear();
-    let pre_digest = state.state_digest();
-    let pre_draws = state.prng.draws;
-    for &action in actions {
-        resolve_action(state, action, rules, events)?;
-    }
-    end_turn(state);
-    Ok(TurnSummary {
-        turn: state.turn,
-        pre_digest,
-        post_digest: state.state_digest(),
-        prng_draws: state.prng.draws.wrapping_sub(pre_draws),
-        events_written: events.as_slice().len(),
-    })
-}
-
 fn execute_gated_action(
     state: &mut BattleState,
     mut action: SlotAction,

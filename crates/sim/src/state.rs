@@ -10,7 +10,6 @@ pub struct CombatantFlags(u8);
 impl CombatantFlags {
     pub const ACTIVE: u8 = 1 << 0;
     pub const GUARDING: u8 = 1 << 1;
-    pub const CRITICAL_READY: u8 = 1 << 2;
     pub const RESIST_SHIFT_DOWN: u8 = 1 << 3;
     pub const RESIST_SHIFT_UP: u8 = 1 << 4;
     pub const WAKE_ON_DAMAGE: u8 = 1 << 5;
