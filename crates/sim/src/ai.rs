@@ -15,6 +15,18 @@ pub struct AiCandidate {
     pub score: i16,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AiScore {
+    pub score: i16,
+    pub unknown_conditions: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AiSelection {
+    pub action: Option<AiCandidate>,
+    pub unknown_conditions: u16,
+}
+
 fn eval_ai_condition(
     cond_id: u16,
     state: &BattleState,
@@ -22,8 +34,8 @@ fn eval_ai_condition(
     target: &Combatant,
     tokugi_id: u8,
     rules: &BattleRules<'_>,
-) -> bool {
-    match cond_id {
+) -> Option<bool> {
+    let holds = match cond_id {
         0 => !target.is_alive(),
         1 => u32::from(target.hp) * 2 <= u32::from(target.max_hp),
         2 => u32::from(target.hp) * 4 <= u32::from(target.max_hp),
@@ -46,8 +58,48 @@ fn eval_ai_condition(
             .tokugi_profile(tokugi_id)
             .is_ok_and(|p| target.resistance_at(p.element) == 5),
         13 => state.turn == 0,
-        _ => false,
+        _ => return None,
+    };
+    Some(holds)
+}
+
+fn score_pattern(
+    ai: &AiTables<'_>,
+    rules: &BattleRules<'_>,
+    state: &BattleState,
+    actor: &Combatant,
+    target: &Combatant,
+    tokugi_id: u8,
+    base: i16,
+) -> AiScore {
+    let mut total = AiScore {
+        score: base,
+        unknown_conditions: 0,
+    };
+    let Some(class_id) = ai.action_class(usize::from(tokugi_id)) else {
+        return total;
+    };
+    let pattern = (0..AI_PATTERN_RULES)
+        .map_while(|idx| ai.pattern_rule(class_id, idx))
+        .take_while(|rule| rule.condition_id != AI_RULE_TERMINATOR)
+        .filter(|rule| ai.intel_allows(rule.condition_id, actor.ai_intel));
+    for rule in pattern {
+        let holds = eval_ai_condition(rule.condition_id, state, actor, target, tokugi_id, rules);
+        let delta = match holds {
+            Some(true) => rule.score_if_true,
+            Some(false) => rule.score_if_false,
+            None => {
+                total.unknown_conditions += 1;
+                continue;
+            }
+        };
+        if delta == AI_SCORE_VETO {
+            total.score = AI_SCORE_VETO;
+            break;
+        }
+        total.score = total.score.saturating_add(delta);
     }
+    total
 }
 
 pub fn score_ai_candidate(
@@ -57,46 +109,26 @@ pub fn score_ai_candidate(
     actor_slot: u8,
     target_slot: u8,
     tokugi_id: u8,
-) -> i16 {
+) -> AiScore {
+    let vetoed = AiScore {
+        score: AI_SCORE_VETO,
+        unknown_conditions: 0,
+    };
     let (Ok(actor), Ok(target)) = (state.slot(actor_slot), state.slot(target_slot)) else {
-        return AI_SCORE_VETO;
+        return vetoed;
     };
     if !actor.is_alive() || !target.is_alive() {
-        return AI_SCORE_VETO;
+        return vetoed;
     }
     if let Ok(profile) = rules.tokugi_profile(tokugi_id)
         && actor.mp < profile.mp_cost
     {
-        return AI_SCORE_VETO;
+        return vetoed;
     }
-    let mut score = ai
+    let base = ai
         .tactic_correction(tokugi_id, actor.ai_tactic)
         .unwrap_or(0);
-    let Some(class_id) = ai.action_class(usize::from(tokugi_id)) else {
-        return score;
-    };
-    for rule_idx in 0..AI_PATTERN_RULES {
-        let Some(rule) = ai.pattern_rule(class_id, rule_idx) else {
-            break;
-        };
-        if rule.condition_id == AI_RULE_TERMINATOR {
-            break;
-        }
-        if !ai.intel_allows(rule.condition_id, actor.ai_intel) {
-            continue;
-        }
-        let cond = eval_ai_condition(rule.condition_id, state, actor, target, tokugi_id, rules);
-        let delta = if cond {
-            rule.score_if_true
-        } else {
-            rule.score_if_false
-        };
-        if delta == AI_SCORE_VETO {
-            return AI_SCORE_VETO;
-        }
-        score = score.saturating_add(delta);
-    }
-    score
+    score_pattern(ai, rules, state, actor, target, tokugi_id, base)
 }
 
 pub fn select_ai_action(
@@ -106,13 +138,16 @@ pub fn select_ai_action(
     actor_slot: u8,
     candidates: &mut [AiCandidate],
     prng: &mut BattlePrng,
-) -> Option<AiCandidate> {
+) -> AiSelection {
     let limit = candidates.len().min(MAX_AI_CANDIDATES);
+    let mut selection = AiSelection::default();
     if limit == 0 {
-        return None;
+        return selection;
     }
     for cand in &mut candidates[..limit] {
-        cand.score = score_ai_candidate(ai, rules, state, actor_slot, cand.target, cand.tokugi_id);
+        let rated = score_ai_candidate(ai, rules, state, actor_slot, cand.target, cand.tokugi_id);
+        cand.score = rated.score;
+        selection.unknown_conditions += rated.unknown_conditions;
     }
     let synced = state.mode.uses_synced_prng();
     let mut best = candidates[0];
@@ -126,9 +161,6 @@ pub fn select_ai_action(
             best = cand;
         }
     }
-    if best.score == AI_SCORE_VETO {
-        None
-    } else {
-        Some(best)
-    }
+    selection.action = (best.score != AI_SCORE_VETO).then_some(best);
+    selection
 }

@@ -292,12 +292,12 @@ fn multi_table_ai_scores_intel_gates_and_vetoes() -> Result<(), String> {
     ];
     let mut prng = state.prng;
     let picked = select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng);
-    assert_eq!(picked.map(|c| c.tokugi_id), Some(218));
+    assert_eq!(picked.action.map(|c| c.tokugi_id), Some(218));
     assert_eq!(cands[0].score, AI_SCORE_VETO);
 
     state.combatants[0].ai_intel = 0;
     let picked_low_intel = select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng);
-    assert_eq!(picked_low_intel.map(|c| c.tokugi_id), Some(0));
+    assert_eq!(picked_low_intel.action.map(|c| c.tokugi_id), Some(0));
     Ok(())
 }
 
@@ -334,12 +334,12 @@ fn ai_hp_ratio_conditions_do_not_overflow_u16() -> Result<(), String> {
     state.combatants[0].hp = 40_000;
     state.combatants[4] = unit(1, 60_000, 20, 10, 15);
     state.combatants[4].hp = 40_000;
-    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0), 0);
+    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0).score, 0);
 
     state.combatants[0].hp = 20_000;
     state.combatants[0].max_hp = 50_000;
     state.combatants[4].hp = 20_000;
     state.combatants[4].max_hp = 50_000;
-    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0), 50);
+    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0).score, 50);
     Ok(())
 }

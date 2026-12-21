@@ -318,6 +318,7 @@ fn resolves_items_scout_psyche_up_and_ai_with_eur_rom_tables()
         },
     ];
     let mut prng = state.prng;
-    assert!(select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng).is_some());
+    let selection = select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng);
+    assert!(selection.action.is_some());
     Ok(())
 }

@@ -16,7 +16,9 @@ mod transaction;
 pub mod turn;
 pub mod validate;
 
-pub use ai::{AiCandidate, MAX_AI_CANDIDATES, score_ai_candidate, select_ai_action};
+pub use ai::{
+    AiCandidate, AiScore, AiSelection, MAX_AI_CANDIDATES, score_ai_candidate, select_ai_action,
+};
 pub use damage::ResistanceOutcome;
 pub use error::SimError;
 pub use initiative::{InitiativeEntry, compute_initiative_score, sort_turn_order};
