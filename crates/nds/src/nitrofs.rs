@@ -42,27 +42,16 @@ struct FntDirEntry {
     first_file_id: u16,
 }
 
-#[derive(Debug, Clone)]
-pub struct NitroFs<'a> {
-    rom: &'a [u8],
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NitroIndex {
     fat: Vec<FatEntry>,
     entries: Vec<NitroEntry>,
     by_path: BTreeMap<String, usize>,
 }
 
-impl<'a> NitroFs<'a> {
-    pub fn parse(
-        rom: &'a [u8],
-        name_table: TableRange,
-        alloc_table: TableRange,
-    ) -> Result<Self, NdsError> {
-        let fat = parse_fat(rom, alloc_table)?;
-        let fnt = slice_range(
-            rom,
-            "fnt",
-            name_table.offset as usize,
-            name_table.size as usize,
-        )?;
+impl NitroIndex {
+    pub fn from_tables(fnt: &[u8], fat_table: &[u8], rom_len: usize) -> Result<Self, NdsError> {
+        let fat = parse_fat(fat_table, rom_len)?;
         let dirs = parse_fnt_main(fnt)?;
         let mut visited = vec![false; dirs.len()];
         let mut entries = Vec::new();
@@ -79,7 +68,6 @@ impl<'a> NitroFs<'a> {
             by_path.insert(entry.path.clone(), idx);
         }
         Ok(Self {
-            rom,
             fat,
             entries,
             by_path,
@@ -94,17 +82,81 @@ impl<'a> NitroFs<'a> {
         &self.entries
     }
 
-    pub fn file_by_id(&self, file_id: usize) -> Result<&'a [u8], NdsError> {
-        let entry = self.fat.get(file_id).ok_or(NdsError::InvalidFileId {
-            file_id,
-            fat_count: self.fat.len(),
-        })?;
-        slice_range(self.rom, "fat_file", entry.start as usize, entry.len())
-    }
-
     pub fn entry_by_path(&self, path: &str) -> Option<&NitroEntry> {
         let idx = *self.by_path.get(path)?;
         self.entries.get(idx)
+    }
+
+    pub fn file_range(&self, file_id: usize) -> Result<FatEntry, NdsError> {
+        self.fat
+            .get(file_id)
+            .copied()
+            .ok_or(NdsError::InvalidFileId {
+                file_id,
+                fat_count: self.fat.len(),
+            })
+    }
+
+    pub fn file<'d>(&self, rom: &'d [u8], file_id: usize) -> Result<&'d [u8], NdsError> {
+        let entry = self.file_range(file_id)?;
+        slice_range(rom, "fat_file", entry.start as usize, entry.len())
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct NitroFs<'a> {
+    rom: &'a [u8],
+    index: NitroIndex,
+}
+
+impl<'a> NitroFs<'a> {
+    pub fn parse(
+        rom: &'a [u8],
+        name_table: TableRange,
+        alloc_table: TableRange,
+    ) -> Result<Self, NdsError> {
+        let fat_table = slice_range(
+            rom,
+            "fat",
+            alloc_table.offset as usize,
+            alloc_table.size as usize,
+        )?;
+        let fnt = slice_range(
+            rom,
+            "fnt",
+            name_table.offset as usize,
+            name_table.size as usize,
+        )?;
+        let index = NitroIndex::from_tables(fnt, fat_table, rom.len())?;
+        Ok(Self { rom, index })
+    }
+
+    pub(crate) fn with_index(rom: &'a [u8], index: NitroIndex) -> Self {
+        Self { rom, index }
+    }
+
+    pub fn index(&self) -> &NitroIndex {
+        &self.index
+    }
+
+    pub fn into_index(self) -> NitroIndex {
+        self.index
+    }
+
+    pub fn fat(&self) -> &[FatEntry] {
+        self.index.fat()
+    }
+
+    pub fn entries(&self) -> &[NitroEntry] {
+        self.index.entries()
+    }
+
+    pub fn file_by_id(&self, file_id: usize) -> Result<&'a [u8], NdsError> {
+        self.index.file(self.rom, file_id)
+    }
+
+    pub fn entry_by_path(&self, path: &str) -> Option<&NitroEntry> {
+        self.index.entry_by_path(path)
     }
 
     pub fn file_by_path(&self, path: &str) -> Option<Result<&'a [u8], NdsError>> {
@@ -113,8 +165,8 @@ impl<'a> NitroFs<'a> {
     }
 }
 
-fn parse_fat(rom: &[u8], range: TableRange) -> Result<Vec<FatEntry>, NdsError> {
-    let size = range.size as usize;
+fn parse_fat(table: &[u8], rom_len: usize) -> Result<Vec<FatEntry>, NdsError> {
+    let size = table.len();
     if !size.is_multiple_of(FAT_ENTRY_SIZE) {
         return Err(NdsError::InvalidTableAlignment {
             section: "fat",
@@ -130,13 +182,12 @@ fn parse_fat(rom: &[u8], range: TableRange) -> Result<Vec<FatEntry>, NdsError> {
             max: MAX_FAT_ENTRIES,
         });
     }
-    let table = slice_range(rom, "fat", range.offset as usize, size)?;
     let mut entries = Vec::with_capacity(count);
     for idx in 0..count {
         let base = idx * FAT_ENTRY_SIZE;
         let start = read_u32_le(table, base)?;
         let end = read_u32_le(table, base + 4)?;
-        if end < start || (end as usize) > rom.len() {
+        if end < start || (end as usize) > rom_len {
             return Err(NdsError::EntryOutOfBounds {
                 index: idx,
                 offset: start as usize,

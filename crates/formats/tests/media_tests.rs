@@ -172,6 +172,16 @@ fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 5]) -> Result<(), FormatErro
     if blob.starts_with(b"BMD0") {
         let model = Nsbmd::parse(blob)?;
         assert_ne!(model.models(), []);
+        for info in model.models() {
+            let polygons = info.polygons()?;
+            assert_eq!(polygons.len(), usize::from(info.polygon_count));
+            assert!(info.pos_scale()? > 0);
+            for polygon in &polygons {
+                for command in polygon.commands() {
+                    command?;
+                }
+            }
+        }
         counts[0] += 1;
     } else if blob.starts_with(b"BTX0") {
         let tex = Nsbtx::parse(blob)?;
@@ -247,6 +257,10 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
     assert_eq!(sdat.banks().len(), 31);
     assert_eq!(sdat.wave_archives().len(), 31);
     assert_eq!(sdat.streams().len(), 208);
+    let symbols = sdat.sequence_symbols()?;
+    assert_eq!(symbols.len(), sdat.sequences().len());
+    assert_eq!(symbols.iter().filter(|name| name.is_none()).count(), 1);
+    assert_eq!(symbols.get(1).copied().flatten(), Some("STOP_BGM"));
 
     let mut parsed_seqs = 0usize;
     for seq in sdat.sequences().iter().flatten() {
@@ -262,6 +276,9 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
         let raw = sdat.file_data(bank.file_id)?;
         let parsed = Sbnk::parse(raw)?;
         assert_ne!(parsed.instruments(), []);
+        for record in parsed.instruments().iter().flatten() {
+            record.instrument()?;
+        }
         parsed_banks += 1;
     }
     assert_eq!(parsed_banks, 31);

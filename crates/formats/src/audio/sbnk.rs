@@ -13,6 +13,148 @@ pub struct InstrumentRecord<'a> {
     pub data: &'a [u8],
 }
 
+pub const NOTE_PATCH_LEN: usize = 10;
+pub const SUB_PATCH_LEN: usize = 12;
+pub const KEY_SPLIT_REGIONS: usize = 8;
+pub const DRUM_SET_KIND: u8 = 16;
+pub const KEY_SPLIT_KIND: u8 = 17;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotePatch {
+    pub kind: u8,
+    pub wave: u16,
+    pub wave_archive: u16,
+    pub base_key: u8,
+    pub attack: u8,
+    pub decay: u8,
+    pub sustain: u8,
+    pub release: u8,
+    pub pan: u8,
+}
+
+impl NotePatch {
+    pub fn parse(kind: u8, data: &[u8]) -> Result<Self, FormatError> {
+        let bytes = data.get(..NOTE_PATCH_LEN).ok_or(FormatError::Truncated {
+            expected: NOTE_PATCH_LEN,
+            actual: data.len(),
+        })?;
+        Ok(Self {
+            kind,
+            wave: read_u16_le(bytes, 0)?,
+            wave_archive: read_u16_le(bytes, 2)?,
+            base_key: bytes[4],
+            attack: bytes[5],
+            decay: bytes[6],
+            sustain: bytes[7],
+            release: bytes[8],
+            pan: bytes[9],
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Instrument {
+    Single(NotePatch),
+    DrumSet {
+        low_key: u8,
+        high_key: u8,
+        patches: Vec<NotePatch>,
+    },
+    KeySplit {
+        regions: [u8; KEY_SPLIT_REGIONS],
+        patches: Vec<NotePatch>,
+    },
+}
+
+impl Instrument {
+    pub fn resolve(&self, key: u8) -> Option<&NotePatch> {
+        match self {
+            Self::Single(patch) => Some(patch),
+            Self::DrumSet {
+                low_key,
+                high_key,
+                patches,
+            } => {
+                if key < *low_key || key > *high_key {
+                    return None;
+                }
+                patches.get(usize::from(key - *low_key))
+            }
+            Self::KeySplit { regions, patches } => regions
+                .iter()
+                .take(patches.len())
+                .position(|&upper| key <= upper)
+                .and_then(|idx| patches.get(idx)),
+        }
+    }
+}
+
+impl InstrumentRecord<'_> {
+    pub fn instrument(&self) -> Result<Instrument, FormatError> {
+        match self.record_type {
+            1..=5 => NotePatch::parse(self.record_type, self.data).map(Instrument::Single),
+            DRUM_SET_KIND => self.drum_set(),
+            KEY_SPLIT_KIND => self.key_split(),
+            kind => Err(FormatError::UnknownRecord {
+                table: "SBNK",
+                kind: u32::from(kind),
+            }),
+        }
+    }
+
+    fn drum_set(&self) -> Result<Instrument, FormatError> {
+        let [low_key, high_key, ..] = *self.data else {
+            return Err(FormatError::Truncated {
+                expected: 2,
+                actual: self.data.len(),
+            });
+        };
+        if high_key < low_key {
+            return Err(FormatError::InvalidBlock {
+                format: "SBNK_DRUM_SET",
+                offset: usize::from(self.offset),
+                size: 2,
+            });
+        }
+        let count = usize::from(high_key - low_key) + 1;
+        let patches = sub_patches(self.data, 2, count)?;
+        Ok(Instrument::DrumSet {
+            low_key,
+            high_key,
+            patches,
+        })
+    }
+
+    fn key_split(&self) -> Result<Instrument, FormatError> {
+        let head = self
+            .data
+            .get(..KEY_SPLIT_REGIONS)
+            .ok_or(FormatError::Truncated {
+                expected: KEY_SPLIT_REGIONS,
+                actual: self.data.len(),
+            })?;
+        let mut regions = [0u8; KEY_SPLIT_REGIONS];
+        regions.copy_from_slice(head);
+        let count = regions.iter().take_while(|&&upper| upper != 0).count();
+        let patches = sub_patches(self.data, KEY_SPLIT_REGIONS, count)?;
+        Ok(Instrument::KeySplit { regions, patches })
+    }
+}
+
+fn sub_patches(data: &[u8], start: usize, count: usize) -> Result<Vec<NotePatch>, FormatError> {
+    let end = start + count * SUB_PATCH_LEN;
+    let table = data.get(start..end).ok_or(FormatError::Truncated {
+        expected: end,
+        actual: data.len(),
+    })?;
+    table
+        .as_chunks::<SUB_PATCH_LEN>()
+        .0
+        .iter()
+        .map(|entry| NotePatch::parse(entry[0], &entry[2..]))
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sbnk<'a> {
     pub version: u16,

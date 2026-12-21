@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
 
 pub const SDAT_MAGIC: [u8; 4] = *b"SDAT";
+pub const SYMB_MAGIC: [u8; 4] = *b"SYMB";
 pub const INFO_MAGIC: [u8; 4] = *b"INFO";
 pub const FAT_MAGIC: [u8; 4] = *b"FAT ";
 pub const MAX_SDAT_RECORDS: usize = 8_192;
@@ -164,6 +165,36 @@ impl<'a> Sdat<'a> {
         &self.streams
     }
 
+    pub fn sequence_symbols(&self) -> Result<Vec<Option<&'a str>>, FormatError> {
+        let symb_off = read_u32_le(self.data, 0x10)? as usize;
+        let symb_size = read_u32_le(self.data, 0x14)? as usize;
+        if symb_off == 0 || symb_size == 0 {
+            return Ok(Vec::new());
+        }
+        let symb = slice_block(self.data, "SYMB", symb_off, symb_size, SYMB_MAGIC)?;
+        let list_off = read_u32_le(symb, 8)? as usize;
+        if list_off == 0 {
+            return Ok(Vec::new());
+        }
+        let count = read_u32_le(symb, list_off)? as usize;
+        if count > MAX_SDAT_RECORDS {
+            return Err(FormatError::TooManyRecords {
+                table: "SDAT_SYMB",
+                count,
+                max: MAX_SDAT_RECORDS,
+            });
+        }
+        (0..count)
+            .map(|idx| {
+                let name_off = read_u32_le(symb, list_off + 4 + idx * 4)? as usize;
+                if name_off == 0 {
+                    return Ok(None);
+                }
+                symbol_at(symb, name_off).map(Some)
+            })
+            .collect()
+    }
+
     pub fn file_data(&self, file_id: u16) -> Result<&'a [u8], FormatError> {
         let entry = self
             .fat
@@ -207,6 +238,17 @@ fn slice_block<'a>(
     })?;
     check_magic(block, magic)?;
     Ok(block)
+}
+
+fn symbol_at(symb: &[u8], offset: usize) -> Result<&str, FormatError> {
+    let invalid = FormatError::InvalidBlock {
+        format: "SDAT_SYMB",
+        offset,
+        size: symb.len(),
+    };
+    let tail = symb.get(offset..).ok_or(invalid.clone())?;
+    let len = tail.iter().position(|&b| b == 0).ok_or(invalid.clone())?;
+    core::str::from_utf8(&tail[..len]).map_err(|_| invalid)
 }
 
 fn parse_sdat_fat(full: &[u8], fat_block: &[u8]) -> Result<Vec<SdatFatEntry>, FormatError> {
