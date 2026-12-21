@@ -215,10 +215,10 @@ impl FntWalker<'_> {
         }
         self.visited[idx] = true;
         let mut pos = dir.subtable_offset as usize;
-        let mut file_id = dir.first_file_id;
+        let mut next_file_id = Some(dir.first_file_id);
         loop {
-            let ctrl = *self.fnt.get(pos).ok_or(NdsError::Truncated {
-                expected: pos + 1,
+            let ctrl = *self.fnt.get(pos).ok_or_else(|| NdsError::Truncated {
+                expected: pos.saturating_add(1),
                 actual: self.fnt.len(),
             })?;
             pos += 1;
@@ -246,6 +246,18 @@ impl FntWalker<'_> {
                 child_prefix.push('/');
                 self.walk(child_id, &child_prefix, depth + 1)?;
             } else {
+                let file_id = next_file_id.ok_or(NdsError::TooManyEntries {
+                    section: "fnt_files",
+                    count: MAX_FAT_ENTRIES + 1,
+                    max: MAX_FAT_ENTRIES,
+                })?;
+                if self.entries.len() >= MAX_FAT_ENTRIES {
+                    return Err(NdsError::TooManyEntries {
+                        section: "fnt_files",
+                        count: self.entries.len() + 1,
+                        max: MAX_FAT_ENTRIES,
+                    });
+                }
                 let fat_entry =
                     *self
                         .fat
@@ -262,11 +274,7 @@ impl FntWalker<'_> {
                     path: full_path,
                     fat: fat_entry,
                 });
-                file_id = file_id.checked_add(1).ok_or(NdsError::TooManyEntries {
-                    section: "fnt_files",
-                    count: MAX_FAT_ENTRIES + 1,
-                    max: MAX_FAT_ENTRIES,
-                })?;
+                next_file_id = file_id.checked_add(1);
             }
         }
         Ok(())

@@ -31,7 +31,12 @@ impl<'a> Ncgr<'a> {
             ColorDepth::Bpp4
         };
         let tile_size = read_u32_le(block, 24)? as usize;
-        let tile_offset = 8usize + read_u32_le(block, 28)? as usize;
+        let raw_offset = read_u32_le(block, 28)? as usize;
+        let tile_offset = raw_offset.checked_add(8).ok_or(FormatError::InvalidBlock {
+            format: "CHAR",
+            offset: raw_offset,
+            size: tile_size,
+        })?;
         let end = tile_offset
             .checked_add(tile_size)
             .ok_or(FormatError::InvalidBlock {

@@ -45,18 +45,24 @@ impl<'a> Nsbmd<'a> {
             })?;
             if raw.len() < 40 {
                 return Err(FormatError::Truncated {
-                    expected: offset + 40,
+                    expected: offset.saturating_add(40),
                     actual: mdl_block.len(),
                 });
             }
             let block_size = read_u32_le(raw, 0)?;
-            let bounded = raw
-                .get(..block_size as usize)
-                .ok_or(FormatError::InvalidBlock {
+            let block_len = block_size as usize;
+            if block_len < 40 {
+                return Err(FormatError::InvalidBlock {
                     format: "MDL0",
                     offset,
-                    size: block_size as usize,
-                })?;
+                    size: block_len,
+                });
+            }
+            let bounded = raw.get(..block_len).ok_or(FormatError::InvalidBlock {
+                format: "MDL0",
+                offset,
+                size: block_len,
+            })?;
             models.push(ModelInfo {
                 name: entry.name,
                 block_size,

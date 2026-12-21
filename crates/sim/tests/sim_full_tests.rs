@@ -7,7 +7,8 @@ use playdqmj1_sim::{
     Combatant, CombatantFlags, EventBuffer, InitiativeEntry, PrngState, SCOUT_MAX_BP, SlotAction,
     StatKind, StatusFlags, apply_scout_curve, apply_status, compute_initiative_score,
     eval_item_heal, eval_scout_contribution_bp, resolve_action, resolve_ordered_turn,
-    resolve_scout_attempt, roll_scout_success, select_ai_action, sort_turn_order, tick_end_of_turn,
+    resolve_scout_attempt, roll_scout_success, score_ai_candidate, select_ai_action,
+    sort_turn_order, tick_end_of_turn,
 };
 
 fn build_tables() -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
@@ -370,5 +371,51 @@ fn multi_table_ai_scores_intel_gates_and_vetoes() -> Result<(), String> {
     state.combatants[0].ai_intel = 0;
     let picked_low_intel = select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng);
     assert_eq!(picked_low_intel.map(|c| c.tokugi_id), Some(0));
+    Ok(())
+}
+
+#[test]
+fn ai_hp_ratio_conditions_do_not_overflow_u16() -> Result<(), String> {
+    let (dmg_r, tok_r, _, _) = build_tables();
+    let rules = BattleRules::new(
+        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
+        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
+    );
+    let action = [0u8; 256];
+    let correct = [0u8; 2_048];
+    let intel = [1u8; 2_560];
+    let mut pattern = [0xFFu8; 240];
+    let conds = [(1u16, 10i16), (2u16, 20i16), (3u16, 40i16), (4u16, 80i16)];
+    for (idx, (cid, bonus)) in conds.into_iter().enumerate() {
+        let off = idx * 6;
+        pattern[off..off + 2].copy_from_slice(&cid.to_le_bytes());
+        pattern[off + 2..off + 4].copy_from_slice(&bonus.to_le_bytes());
+        pattern[off + 4..off + 6].copy_from_slice(&0i16.to_le_bytes());
+    }
+    pattern[24..26].copy_from_slice(&AI_RULE_TERMINATOR.to_le_bytes());
+
+    let ai = AiTables::parse(
+        &action,
+        &correct,
+        &intel,
+        &pattern,
+        &[0u8; 1_280],
+        &[0u8; 768],
+        &[0u8; 32],
+    )
+    .map_err(|e| format!("{e}"))?;
+
+    let mut state = BattleState::default();
+    state.combatants[0] = unit(0, 60_000, 20, 10, 15);
+    state.combatants[0].hp = 40_000;
+    state.combatants[4] = unit(1, 60_000, 20, 10, 15);
+    state.combatants[4].hp = 40_000;
+    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0), 0);
+
+    state.combatants[0].hp = 20_000;
+    state.combatants[0].max_hp = 50_000;
+    state.combatants[4].hp = 20_000;
+    state.combatants[4].max_hp = 50_000;
+    assert_eq!(score_ai_candidate(&ai, &rules, &state, 0, 4, 0), 50);
     Ok(())
 }

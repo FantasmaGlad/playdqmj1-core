@@ -106,7 +106,8 @@ impl<'a> AiTables<'a> {
 
     pub fn pattern_record(&self, index: usize) -> Option<&'a [u8]> {
         let start = index.checked_mul(AI_PATTERN_STRIDE)?;
-        self.pattern.get(start..start + AI_PATTERN_STRIDE)
+        let end = start.checked_add(AI_PATTERN_STRIDE)?;
+        self.pattern.get(start..end)
     }
 
     pub fn pattern_rule(&self, class_id: u8, rule_index: usize) -> Option<AiPatternRule> {
@@ -116,13 +117,15 @@ impl<'a> AiTables<'a> {
         let base = usize::from(class_id)
             .checked_mul(AI_PATTERN_BLOCK_BYTES)?
             .checked_add(rule_index.checked_mul(AI_RULE_SIZE)?)?;
+        let off_true = base.checked_add(2)?;
+        let off_false = base.checked_add(4)?;
         Some(AiPatternRule {
             condition_id: read_u16_le(self.pattern, base).ok()?,
             score_if_true: i16::from_le_bytes(
-                read_u16_le(self.pattern, base + 2).ok()?.to_le_bytes(),
+                read_u16_le(self.pattern, off_true).ok()?.to_le_bytes(),
             ),
             score_if_false: i16::from_le_bytes(
-                read_u16_le(self.pattern, base + 4).ok()?.to_le_bytes(),
+                read_u16_le(self.pattern, off_false).ok()?.to_le_bytes(),
             ),
         })
     }

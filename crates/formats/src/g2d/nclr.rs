@@ -32,7 +32,12 @@ impl<'a> Nclr<'a> {
             ColorDepth::Bpp4
         };
         let pal_size = read_u32_le(block, 16)? as usize;
-        let pal_offset = 8usize + read_u32_le(block, 20)? as usize;
+        let raw_offset = read_u32_le(block, 20)? as usize;
+        let pal_offset = raw_offset.checked_add(8).ok_or(FormatError::InvalidBlock {
+            format: "PLTT",
+            offset: raw_offset,
+            size: pal_size,
+        })?;
         let end = pal_offset
             .checked_add(pal_size)
             .ok_or(FormatError::InvalidBlock {

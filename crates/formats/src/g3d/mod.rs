@@ -66,7 +66,12 @@ impl<'a> NitroFile<'a> {
         let mut blocks = Vec::with_capacity(count);
         for idx in 0..count {
             let offset = read_u32_le(data, 16 + idx * 4)? as usize;
-            let size = read_u32_le(data, offset.saturating_add(4))? as usize;
+            let size_off = offset.checked_add(4).ok_or(FormatError::InvalidBlock {
+                format,
+                offset,
+                size: 4,
+            })?;
+            let size = read_u32_le(data, size_off)? as usize;
             let end = offset.checked_add(size).ok_or(FormatError::InvalidBlock {
                 format,
                 offset,
@@ -116,13 +121,13 @@ pub struct NitroDict<'a> {
 
 impl<'a> NitroDict<'a> {
     pub fn parse(data: &'a [u8], offset: usize, format: &'static str) -> Result<Self, FormatError> {
-        let base = data.get(offset..).ok_or(FormatError::Truncated {
-            expected: offset + 8,
+        let base = data.get(offset..).ok_or_else(|| FormatError::Truncated {
+            expected: offset.saturating_add(8),
             actual: data.len(),
         })?;
         if base.len() < 8 {
             return Err(FormatError::Truncated {
-                expected: offset + 8,
+                expected: offset.saturating_add(8),
                 actual: data.len(),
             });
         }
@@ -134,27 +139,21 @@ impl<'a> NitroDict<'a> {
                 max: MAX_DICT_ENTRIES,
             });
         }
+        let invalid = || FormatError::InvalidBlock {
+            format,
+            offset,
+            size: base.len(),
+        };
         let data_header_offset = usize::from(read_u16_le(base, 6)?);
         let entry_size = usize::from(read_u16_le(base, data_header_offset)?);
-        let data_start = data_header_offset + 4;
-        let data_end =
-            data_start
-                .checked_add(count * entry_size)
-                .ok_or(FormatError::InvalidBlock {
-                    format,
-                    offset,
-                    size: base.len(),
-                })?;
-        let names_end = data_end
-            .checked_add(count * 16)
-            .ok_or(FormatError::InvalidBlock {
-                format,
-                offset,
-                size: base.len(),
-            })?;
+        let data_start = data_header_offset.checked_add(4).ok_or_else(invalid)?;
+        let entries_bytes = count.checked_mul(entry_size).ok_or_else(invalid)?;
+        let data_end = data_start.checked_add(entries_bytes).ok_or_else(invalid)?;
+        let names_bytes = count.checked_mul(16).ok_or_else(invalid)?;
+        let names_end = data_end.checked_add(names_bytes).ok_or_else(invalid)?;
         if base.len() < names_end {
             return Err(FormatError::Truncated {
-                expected: offset + names_end,
+                expected: offset.saturating_add(names_end),
                 actual: data.len(),
             });
         }

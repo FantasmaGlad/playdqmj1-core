@@ -41,7 +41,7 @@ impl<'a> Nsbca<'a> {
             })?;
             if raw.len() < 16 {
                 return Err(FormatError::Truncated {
-                    expected: offset + 16,
+                    expected: offset.saturating_add(16),
                     actual: jnt_block.len(),
                 });
             }

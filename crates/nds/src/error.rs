@@ -158,16 +158,24 @@ pub(crate) fn slice_range<'a>(
 }
 
 pub(crate) fn read_u16_le(data: &[u8], offset: usize) -> Result<u16, NdsError> {
-    let bytes = data.get(offset..offset + 2).ok_or(NdsError::Truncated {
-        expected: offset + 2,
+    let end = offset.checked_add(2).ok_or(NdsError::Truncated {
+        expected: usize::MAX,
+        actual: data.len(),
+    })?;
+    let bytes = data.get(offset..end).ok_or(NdsError::Truncated {
+        expected: end,
         actual: data.len(),
     })?;
     Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
 }
 
 pub(crate) fn read_u32_le(data: &[u8], offset: usize) -> Result<u32, NdsError> {
-    let bytes = data.get(offset..offset + 4).ok_or(NdsError::Truncated {
-        expected: offset + 4,
+    let end = offset.checked_add(4).ok_or(NdsError::Truncated {
+        expected: usize::MAX,
+        actual: data.len(),
+    })?;
+    let bytes = data.get(offset..end).ok_or(NdsError::Truncated {
+        expected: end,
         actual: data.len(),
     })?;
     Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
