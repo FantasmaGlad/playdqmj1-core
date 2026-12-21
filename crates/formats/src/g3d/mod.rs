@@ -15,6 +15,7 @@ use crate::nitro::{NITRO_HEADER_LEN, NitroHeader};
 
 pub const MAX_NITRO_BLOCKS: usize = 16;
 pub const MAX_DICT_ENTRIES: usize = 4_096;
+const DICT_NAME_LEN: usize = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NitroFile<'a> {
@@ -44,27 +45,12 @@ impl<'a> NitroFile<'a> {
                 actual: data.len(),
             });
         }
-        let mut blocks = Vec::with_capacity(count);
-        for idx in 0..count {
-            let offset = read_u32_le(data, NITRO_HEADER_LEN + idx * 4)? as usize;
-            let size_off = offset.checked_add(4).ok_or(FormatError::InvalidBlock {
-                format,
-                offset,
-                size: 4,
-            })?;
-            let size = read_u32_le(data, size_off)? as usize;
-            let end = offset.checked_add(size).ok_or(FormatError::InvalidBlock {
-                format,
-                offset,
-                size,
-            })?;
-            let slice = data.get(offset..end).ok_or(FormatError::InvalidBlock {
-                format,
-                offset,
-                size,
-            })?;
-            blocks.push(slice);
-        }
+        let blocks = (0..count)
+            .map(|idx| {
+                let offset = read_u32_le(data, NITRO_HEADER_LEN + idx * 4)? as usize;
+                sized_block(data, offset, format)
+            })
+            .collect::<Result<_, _>>()?;
         Ok(Self { header, blocks })
     }
 
@@ -89,6 +75,27 @@ impl<'a> NitroFile<'a> {
     }
 }
 
+fn sized_block<'a>(
+    data: &'a [u8],
+    offset: usize,
+    format: &'static str,
+) -> Result<&'a [u8], FormatError> {
+    let invalid = |size| FormatError::InvalidBlock {
+        format,
+        offset,
+        size,
+    };
+    let size_offset = offset.checked_add(4).ok_or_else(|| invalid(4))?;
+    let size = read_u32_le(data, size_offset)? as usize;
+    let end = offset.checked_add(size).ok_or_else(|| invalid(size))?;
+    data.get(offset..end).ok_or_else(|| invalid(size))
+}
+
+fn entry_name(raw: &[u8; DICT_NAME_LEN]) -> &str {
+    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
+    core::str::from_utf8(&raw[..end]).unwrap_or("")
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DictEntry<'a> {
     pub name: &'a str,
@@ -102,16 +109,14 @@ pub struct NitroDict<'a> {
 
 impl<'a> NitroDict<'a> {
     pub fn parse(data: &'a [u8], offset: usize, format: &'static str) -> Result<Self, FormatError> {
-        let base = data.get(offset..).ok_or_else(|| FormatError::Truncated {
-            expected: offset.saturating_add(8),
+        let truncated = |len: usize| FormatError::Truncated {
+            expected: offset.saturating_add(len),
             actual: data.len(),
-        })?;
-        if base.len() < 8 {
-            return Err(FormatError::Truncated {
-                expected: offset.saturating_add(8),
-                actual: data.len(),
-            });
-        }
+        };
+        let base = data
+            .get(offset..)
+            .filter(|base| base.len() >= 8)
+            .ok_or_else(|| truncated(8))?;
         let count = usize::from(base[1]);
         if count > MAX_DICT_ENTRIES {
             return Err(FormatError::TooManyRecords {
@@ -120,36 +125,24 @@ impl<'a> NitroDict<'a> {
                 max: MAX_DICT_ENTRIES,
             });
         }
-        let invalid = || FormatError::InvalidBlock {
-            format,
-            offset,
-            size: base.len(),
-        };
-        let data_header_offset = usize::from(read_u16_le(base, 6)?);
-        let entry_size = usize::from(read_u16_le(base, data_header_offset)?);
-        let data_start = data_header_offset.checked_add(4).ok_or_else(invalid)?;
-        let entries_bytes = count.checked_mul(entry_size).ok_or_else(invalid)?;
-        let data_end = data_start.checked_add(entries_bytes).ok_or_else(invalid)?;
-        let names_bytes = count.checked_mul(16).ok_or_else(invalid)?;
-        let names_end = data_end.checked_add(names_bytes).ok_or_else(invalid)?;
-        if base.len() < names_end {
-            return Err(FormatError::Truncated {
-                expected: offset.saturating_add(names_end),
-                actual: data.len(),
-            });
-        }
-        let mut entries = Vec::with_capacity(count);
-        for idx in 0..count {
-            let entry_off = data_start + idx * entry_size;
-            let name_off = data_end + idx * 16;
-            let raw_name = &base[name_off..name_off + 16];
-            let end = raw_name.iter().position(|&b| b == 0).unwrap_or(16);
-            let name = core::str::from_utf8(&raw_name[..end]).unwrap_or("");
-            entries.push(DictEntry {
-                name,
-                data: &base[entry_off..entry_off + entry_size],
-            });
-        }
+        let records_header = usize::from(read_u16_le(base, 6)?);
+        let record_size = usize::from(read_u16_le(base, records_header)?);
+        let records_start = records_header + 4;
+        let names_start = records_start + count * record_size;
+        let names_end = names_start + count * DICT_NAME_LEN;
+        let names = base
+            .get(names_start..names_end)
+            .ok_or_else(|| truncated(names_end))?;
+        let entries = names
+            .as_chunks()
+            .0
+            .iter()
+            .enumerate()
+            .map(|(idx, raw)| DictEntry {
+                name: entry_name(raw),
+                data: &base[records_start + idx * record_size..][..record_size],
+            })
+            .collect();
         Ok(Self { entries })
     }
 

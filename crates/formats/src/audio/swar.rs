@@ -1,11 +1,12 @@
 use alloc::vec::Vec;
 
-use crate::audio::DATA_MAGIC;
+use crate::audio::{DATA_MAGIC, record_table};
 use crate::error::{FormatError, read_u16_le, read_u32_le};
 use crate::nitro::NitroHeader;
 
 pub const SWAR_MAGIC: [u8; 4] = *b"SWAR";
 pub const MAX_WAVES: usize = 4_096;
+const SWAV_HEADER_LEN: usize = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WaveEncoding {
@@ -37,6 +38,28 @@ pub struct Swav<'a> {
     pub samples: &'a [u8],
 }
 
+impl<'a> Swav<'a> {
+    fn parse(data: &'a [u8], start: usize, end: usize) -> Result<Self, FormatError> {
+        let block = data
+            .get(start..end)
+            .filter(|block| block.len() >= SWAV_HEADER_LEN)
+            .ok_or(FormatError::InvalidBlock {
+                format: "SWAV",
+                offset: start,
+                size: end.saturating_sub(start),
+            })?;
+        Ok(Self {
+            encoding: WaveEncoding::from_raw(block[0]),
+            loops: block[1] != 0,
+            sample_rate: read_u16_le(block, 2)?,
+            timer: read_u16_le(block, 4)?,
+            loop_start: read_u16_le(block, 6)?,
+            non_loop_len: read_u32_le(block, 8)?,
+            samples: &block[SWAV_HEADER_LEN..],
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Swar<'a> {
     pub version: u16,
@@ -46,49 +69,17 @@ pub struct Swar<'a> {
 impl<'a> Swar<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let header = NitroHeader::parse(data, SWAR_MAGIC, 60)?;
-        let header_size = usize::from(header.header_size);
-        let data_block = header.first_block(data, DATA_MAGIC, "SWAR")?;
-        let count = read_u32_le(data_block, 40)? as usize;
-        if count > MAX_WAVES {
-            return Err(FormatError::TooManyRecords {
-                table: "SWAR",
-                count,
-                max: MAX_WAVES,
-            });
-        }
-        let offsets_start = header_size + 44;
-        let offsets_end = offsets_start + count * 4;
-        if data.len() < offsets_end {
-            return Err(FormatError::Truncated {
-                expected: offsets_end,
-                actual: data.len(),
-            });
-        }
-        let mut offsets = Vec::with_capacity(count);
-        for idx in 0..count {
-            offsets.push(read_u32_le(data, offsets_start + idx * 4)? as usize);
-        }
-        let mut waves = Vec::with_capacity(count);
-        for (idx, &start) in offsets.iter().enumerate() {
-            let end = offsets.get(idx + 1).copied().unwrap_or(data.len());
-            if start > end || end > data.len() || end - start < 12 {
-                return Err(FormatError::InvalidBlock {
-                    format: "SWAV",
-                    offset: start,
-                    size: end.saturating_sub(start),
-                });
-            }
-            let block = &data[start..end];
-            waves.push(Swav {
-                encoding: WaveEncoding::from_raw(block[0]),
-                loops: block[1] != 0,
-                sample_rate: read_u16_le(block, 2)?,
-                timer: read_u16_le(block, 4)?,
-                loop_start: read_u16_le(block, 6)?,
-                non_loop_len: read_u32_le(block, 8)?,
-                samples: &block[12..],
-            });
-        }
+        let block = header.first_block(data, DATA_MAGIC, "SWAR")?;
+        let offsets = record_table(block, "SWAR", MAX_WAVES)?;
+        let offset_of = |entry: &[u8; 4]| u32::from_le_bytes(*entry) as usize;
+        let waves = offsets
+            .iter()
+            .enumerate()
+            .map(|(idx, entry)| {
+                let end = offsets.get(idx + 1).map_or(data.len(), offset_of);
+                Swav::parse(data, offset_of(entry), end)
+            })
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             version: header.version,
             waves,

@@ -1,7 +1,7 @@
 use alloc::vec::Vec;
 
-use crate::audio::DATA_MAGIC;
-use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::audio::{DATA_MAGIC, record_table};
+use crate::error::{FormatError, read_u16_le};
 use crate::nitro::NitroHeader;
 
 pub const SBNK_MAGIC: [u8; 4] = *b"SBNK";
@@ -156,6 +156,28 @@ fn sub_patches(data: &[u8], start: usize, count: usize) -> Result<Vec<NotePatch>
         .collect()
 }
 
+fn instrument_record(
+    data: &[u8],
+    [record_type, low, high, _]: [u8; 4],
+) -> Result<Option<InstrumentRecord<'_>>, FormatError> {
+    if record_type == 0 {
+        return Ok(None);
+    }
+    let offset = u16::from_le_bytes([low, high]);
+    let data = data
+        .get(usize::from(offset)..)
+        .ok_or(FormatError::InvalidBlock {
+            format: "SBNK",
+            offset: usize::from(offset),
+            size: 0,
+        })?;
+    Ok(Some(InstrumentRecord {
+        record_type,
+        offset,
+        data,
+    }))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sbnk<'a> {
     pub version: u16,
@@ -165,46 +187,11 @@ pub struct Sbnk<'a> {
 impl<'a> Sbnk<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let header = NitroHeader::parse(data, SBNK_MAGIC, 60)?;
-        let header_size = usize::from(header.header_size);
-        let data_block = header.first_block(data, DATA_MAGIC, "SBNK")?;
-        let count = read_u32_le(data_block, 40)? as usize;
-        if count > MAX_INSTRUMENTS {
-            return Err(FormatError::TooManyRecords {
-                table: "SBNK",
-                count,
-                max: MAX_INSTRUMENTS,
-            });
-        }
-        let table_start = header_size + 44;
-        let table_end = table_start + count * 4;
-        if data.len() < table_end {
-            return Err(FormatError::Truncated {
-                expected: table_end,
-                actual: data.len(),
-            });
-        }
-        let mut instruments = Vec::with_capacity(count);
-        for idx in 0..count {
-            let entry_pos = table_start + idx * 4;
-            let record_type = data[entry_pos];
-            let offset = read_u16_le(data, entry_pos + 1)?;
-            if record_type == 0 {
-                instruments.push(None);
-                continue;
-            }
-            let slice = data
-                .get(usize::from(offset)..)
-                .ok_or(FormatError::InvalidBlock {
-                    format: "SBNK",
-                    offset: usize::from(offset),
-                    size: 0,
-                })?;
-            instruments.push(Some(InstrumentRecord {
-                record_type,
-                offset,
-                data: slice,
-            }));
-        }
+        let block = header.first_block(data, DATA_MAGIC, "SBNK")?;
+        let instruments = record_table(block, "SBNK", MAX_INSTRUMENTS)?
+            .iter()
+            .map(|&entry| instrument_record(data, entry))
+            .collect::<Result<_, _>>()?;
         Ok(Self {
             version: header.version,
             instruments,

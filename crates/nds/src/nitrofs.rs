@@ -35,7 +35,7 @@ pub struct NitroEntry {
     pub fat: FatEntry,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 struct FntDirEntry {
     subtable_offset: u32,
     first_file_id: u16,
@@ -254,94 +254,106 @@ struct FntWalker<'a> {
     path_bytes: usize,
 }
 
+struct FntRecord<'a> {
+    name: &'a str,
+    child_id: Option<u16>,
+    end: usize,
+}
+
+fn read_record(fnt: &[u8], start: usize) -> Result<Option<FntRecord<'_>>, NdsError> {
+    let control = *fnt.get(start).ok_or(NdsError::Truncated {
+        expected: start.saturating_add(1),
+        actual: fnt.len(),
+    })?;
+    if control == 0 {
+        return Ok(None);
+    }
+    let name_start = start + 1;
+    let name_end = name_start + usize::from(control & 0x7F);
+    let raw_name = fnt.get(name_start..name_end).ok_or(NdsError::Truncated {
+        expected: name_end,
+        actual: fnt.len(),
+    })?;
+    let name = core::str::from_utf8(raw_name).map_err(|_| NdsError::InvalidFileName)?;
+    if name.is_empty() || name.contains(['/', '\\', '\0']) {
+        return Err(NdsError::InvalidFileName);
+    }
+    let is_dir = (control & 0x80) != 0;
+    Ok(Some(FntRecord {
+        name,
+        child_id: is_dir.then(|| read_u16_le(fnt, name_end)).transpose()?,
+        end: name_end + if is_dir { 2 } else { 0 },
+    }))
+}
+
 impl FntWalker<'_> {
+    fn enter(&mut self, dir_id: u16) -> Result<FntDirEntry, NdsError> {
+        let invalid = NdsError::InvalidDirectoryId(dir_id);
+        let idx = dir_id
+            .checked_sub(ROOT_DIR_ID)
+            .map(usize::from)
+            .ok_or(invalid.clone())?;
+        let dir = *self.dirs.get(idx).ok_or(invalid)?;
+        if core::mem::replace(&mut self.visited[idx], true) {
+            return Err(NdsError::DirectoryCycle(dir_id));
+        }
+        Ok(dir)
+    }
+
     fn walk(&mut self, dir_id: u16, prefix: &str, depth: usize) -> Result<(), NdsError> {
         if depth > MAX_DIR_DEPTH {
             return Err(NdsError::DirectoryDepthExceeded(MAX_DIR_DEPTH));
         }
-        let Some(idx) = dir_id.checked_sub(ROOT_DIR_ID).map(usize::from) else {
-            return Err(NdsError::InvalidDirectoryId(dir_id));
-        };
-        let dir = self
-            .dirs
-            .get(idx)
-            .ok_or(NdsError::InvalidDirectoryId(dir_id))?;
-        if self.visited[idx] {
-            return Err(NdsError::DirectoryCycle(dir_id));
-        }
-        self.visited[idx] = true;
+        let dir = self.enter(dir_id)?;
         let mut pos = dir.subtable_offset as usize;
         let mut next_file_id = Some(dir.first_file_id);
-        loop {
-            let ctrl = *self.fnt.get(pos).ok_or_else(|| NdsError::Truncated {
-                expected: pos.saturating_add(1),
-                actual: self.fnt.len(),
-            })?;
-            pos += 1;
-            if ctrl == 0 {
-                break;
-            }
-            let is_dir = (ctrl & 0x80) != 0;
-            let name_len = usize::from(ctrl & 0x7F);
-            let name_end = pos.checked_add(name_len).ok_or(NdsError::InvalidFileName)?;
-            let name_bytes = self.fnt.get(pos..name_end).ok_or(NdsError::Truncated {
-                expected: name_end,
-                actual: self.fnt.len(),
-            })?;
-            let name = core::str::from_utf8(name_bytes).map_err(|_| NdsError::InvalidFileName)?;
-            if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains('\0') {
-                return Err(NdsError::InvalidFileName);
-            }
-            pos = name_end;
-            if is_dir {
-                let child_id = read_u16_le(self.fnt, pos)?;
-                pos += 2;
-                let mut child_prefix = String::with_capacity(prefix.len() + name.len() + 1);
-                child_prefix.push_str(prefix);
-                child_prefix.push_str(name);
-                child_prefix.push('/');
+        while let Some(record) = read_record(self.fnt, pos)? {
+            pos = record.end;
+            if let Some(child_id) = record.child_id {
+                let child_prefix = [prefix, record.name, "/"].concat();
                 self.walk(child_id, &child_prefix, depth + 1)?;
             } else {
-                let file_id = next_file_id.ok_or(NdsError::TooManyEntries {
-                    section: "fnt_files",
-                    count: MAX_FAT_ENTRIES + 1,
-                    max: MAX_FAT_ENTRIES,
-                })?;
-                if self.entries.len() >= MAX_FAT_ENTRIES {
-                    return Err(NdsError::TooManyEntries {
-                        section: "fnt_files",
-                        count: self.entries.len() + 1,
-                        max: MAX_FAT_ENTRIES,
-                    });
-                }
-                let fat_entry =
-                    *self
-                        .fat
-                        .get(usize::from(file_id))
-                        .ok_or(NdsError::InvalidFileId {
-                            file_id: usize::from(file_id),
-                            fat_count: self.fat.len(),
-                        })?;
-                self.path_bytes += prefix.len() + name.len();
-                let max = self.fnt.len().saturating_mul(MAX_DIR_DEPTH);
-                if self.path_bytes > max {
-                    return Err(NdsError::TooManyEntries {
-                        section: "fnt_path_bytes",
-                        count: self.path_bytes,
-                        max,
-                    });
-                }
-                let mut full_path = String::with_capacity(prefix.len() + name.len());
-                full_path.push_str(prefix);
-                full_path.push_str(name);
-                self.entries.push(NitroEntry {
-                    file_id,
-                    path: full_path,
-                    fat: fat_entry,
-                });
+                let file_id = next_file_id.ok_or(too_many_files(MAX_FAT_ENTRIES + 1))?;
+                self.add_file(file_id, prefix, record.name)?;
                 next_file_id = file_id.checked_add(1);
             }
         }
         Ok(())
+    }
+
+    fn add_file(&mut self, file_id: u16, prefix: &str, name: &str) -> Result<(), NdsError> {
+        if self.entries.len() >= MAX_FAT_ENTRIES {
+            return Err(too_many_files(self.entries.len() + 1));
+        }
+        let fat = *self
+            .fat
+            .get(usize::from(file_id))
+            .ok_or(NdsError::InvalidFileId {
+                file_id: usize::from(file_id),
+                fat_count: self.fat.len(),
+            })?;
+        self.path_bytes += prefix.len() + name.len();
+        let max = self.fnt.len().saturating_mul(MAX_DIR_DEPTH);
+        if self.path_bytes > max {
+            return Err(NdsError::TooManyEntries {
+                section: "fnt_path_bytes",
+                count: self.path_bytes,
+                max,
+            });
+        }
+        self.entries.push(NitroEntry {
+            file_id,
+            path: [prefix, name].concat(),
+            fat,
+        });
+        Ok(())
+    }
+}
+
+const fn too_many_files(count: usize) -> NdsError {
+    NdsError::TooManyEntries {
+        section: "fnt_files",
+        count,
+        max: MAX_FAT_ENTRIES,
     }
 }
