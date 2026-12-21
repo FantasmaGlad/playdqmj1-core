@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BTA0_MAGIC: [u8; 4] = *b"BTA0";
@@ -8,7 +9,7 @@ pub const SRT0_MAGIC: [u8; 4] = *b"SRT0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TexSrtAnimInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub frame_count: u16,
     pub flags: u16,
     pub raw: &'a [u8],

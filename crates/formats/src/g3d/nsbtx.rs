@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BTX0_MAGIC: [u8; 4] = *b"BTX0";
@@ -35,7 +36,7 @@ impl TextureFormat {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextureInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub vram_offset: u32,
     pub width: u16,
     pub height: u16,
@@ -46,7 +47,7 @@ pub struct TextureInfo<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PaletteInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub offset: u32,
     pub color4_flag: bool,
 }
@@ -126,11 +127,11 @@ impl<'a> Tex0<'a> {
     }
 
     pub fn palette(&self, name: &str) -> Option<&PaletteInfo<'a>> {
-        self.palettes.iter().find(|p| p.name == name)
+        self.palettes.iter().find(|p| p.name == *name)
     }
 
     pub fn texture(&self, name: &str) -> Option<&TextureInfo<'a>> {
-        self.textures.iter().find(|t| t.name == name)
+        self.textures.iter().find(|t| t.name == *name)
     }
 
     pub fn palette_data(&self) -> &'a [u8] {

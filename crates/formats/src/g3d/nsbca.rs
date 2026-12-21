@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BCA0_MAGIC: [u8; 4] = *b"BCA0";
@@ -8,7 +9,7 @@ pub const JNT0_MAGIC: [u8; 4] = *b"JNT0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JointAnimInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub frame_count: u16,
     pub node_count: u16,
     pub flags: u32,

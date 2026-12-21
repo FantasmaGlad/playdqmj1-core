@@ -12,6 +12,7 @@ use playdqmj1_formats::g2d::nclr::{ColorDepth, RawPalette};
 use playdqmj1_formats::g2d::nscr::{RawScreen, ScreenEntry};
 use playdqmj1_formats::g3d::NitroDict;
 use playdqmj1_formats::g3d::model::{MaterialSet, ModelInfo};
+use playdqmj1_formats::g3d::name::ResourceName;
 use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
@@ -161,13 +162,30 @@ fn reports_the_block_missing_from_a_nitro_container() {
     );
 }
 
+#[test]
+fn resource_names_keep_bytes_that_are_not_text() -> Result<(), FormatError> {
+    let mut buf = build_minimal_nsbmd_with_block_size(40);
+    let name_at = buf.windows(4).position(|w| w == b"hero").unwrap_or(0);
+    buf[name_at + 2..name_at + 4].copy_from_slice(&[0x82, 0x8A]);
+    let parsed = Nsbmd::parse(&buf)?;
+    let names: Vec<_> = parsed.models().iter().map(|model| model.name).collect();
+    assert_eq!(names, [ResourceName::from_padded(b"he\x82\x8A\0\0")]);
+    assert_eq!(names[0].as_bytes(), b"he\x82\x8A");
+    assert_eq!(names[0].to_string(), "he{82}{8a}");
+    assert_eq!(names[0], *"he{82}{8a}");
+    assert_ne!(names[0], *"he");
+    assert_ne!(names[0], *"");
+    Ok(())
+}
+
 fn decode_bound_textures(
     set: &MaterialSet<'_>,
     tex0: &Tex0<'_>,
     decoded: &mut usize,
 ) -> Result<(), FormatError> {
     for binding in &set.textures {
-        let Some(texture) = tex0.texture(binding.name) else {
+        assert_ne!(binding.name.as_bytes(), []);
+        let Some(texture) = tex0.texture(&binding.name.to_string()) else {
             continue;
         };
         for &material in binding.materials {
@@ -175,7 +193,7 @@ fn decode_bound_textures(
                 .palettes
                 .iter()
                 .find(|p| p.materials.contains(&material))
-                .and_then(|p| tex0.palette(p.name));
+                .and_then(|p| tex0.palette(&p.name.to_string()));
             let image = decode_texture(tex0, texture, palette)?;
             assert_eq!(
                 image.pixels.len(),

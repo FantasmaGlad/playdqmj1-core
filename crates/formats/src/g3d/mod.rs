@@ -1,5 +1,6 @@
 pub mod gx;
 pub mod model;
+pub mod name;
 pub mod nsbca;
 pub mod nsbma;
 pub mod nsbmd;
@@ -11,6 +12,7 @@ pub mod texture;
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::nitro::{NITRO_HEADER_LEN, NitroHeader};
 
 pub const MAX_NITRO_BLOCKS: usize = 16;
@@ -91,14 +93,9 @@ fn sized_block<'a>(
     data.get(offset..end).ok_or_else(|| invalid(size))
 }
 
-fn entry_name(raw: &[u8; DICT_NAME_LEN]) -> &str {
-    let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
-    core::str::from_utf8(&raw[..end]).unwrap_or("")
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DictEntry<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub data: &'a [u8],
 }
 
@@ -134,12 +131,12 @@ impl<'a> NitroDict<'a> {
             .get(names_start..names_end)
             .ok_or_else(|| truncated(names_end))?;
         let entries = names
-            .as_chunks()
+            .as_chunks::<DICT_NAME_LEN>()
             .0
             .iter()
             .enumerate()
             .map(|(idx, raw)| DictEntry {
-                name: entry_name(raw),
+                name: ResourceName::from_padded(raw),
                 data: &base[records_start + idx * record_size..][..record_size],
             })
             .collect();

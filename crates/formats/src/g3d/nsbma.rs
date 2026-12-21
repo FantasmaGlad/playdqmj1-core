@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BMA0_MAGIC: [u8; 4] = *b"BMA0";
@@ -8,7 +9,7 @@ pub const MAT0_MAGIC: [u8; 4] = *b"MAT0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MatAnimInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub frame_count: u16,
     pub flags: u16,
     pub raw: &'a [u8],
