@@ -11,6 +11,7 @@ pub mod rules;
 pub mod scout;
 pub mod state;
 pub mod status;
+pub mod teams;
 mod transaction;
 pub mod turn;
 pub mod validate;
@@ -34,6 +35,7 @@ pub use status::{
     PreActionGate, apply_stat_stage_delta, apply_status, apply_status_cure,
     check_pre_action_status, poison_tick_damage, roll_critical_ready, roll_evasion,
 };
+pub use teams::{BattleWinner, SIDE_SLOTS};
 pub use turn::{
     ActionKind, ActionOutcome, BattleEvent, EventBuffer, MAX_TURN_EVENTS, SlotAction, TurnSummary,
     end_turn, resolve_action, resolve_ordered_turn, tick_end_of_turn,

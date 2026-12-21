@@ -30,6 +30,11 @@ pub enum SimError {
         required: u16,
         available: u16,
     },
+    InvalidTeamSize {
+        side: u8,
+        count: usize,
+        max: usize,
+    },
     TooManyActions {
         count: usize,
         max: usize,
@@ -64,6 +69,12 @@ impl fmt::Display for SimError {
                 f,
                 "slot {slot} lacks mp: required {required}, available {available}"
             ),
+            Self::InvalidTeamSize { side, count, max } => {
+                write!(
+                    f,
+                    "side {side} fields {count} combatants, expected 1 to {max}"
+                )
+            }
             Self::TooManyActions { count, max } => {
                 write!(f, "turn holds {count} actions, at most {max} allowed")
             }
