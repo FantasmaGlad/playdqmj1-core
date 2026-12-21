@@ -28,24 +28,24 @@ fn initiative_priorities_and_overlay1_tie_break_sort() {
 
     let mut entries = [
         InitiativeEntry {
-            slot: 0,
+            action_index: 0,
             tokugi_id: 0,
             score: 50,
         },
         InitiativeEntry {
-            slot: 4,
+            action_index: 4,
             tokugi_id: 0,
             score: 50,
         },
         InitiativeEntry {
-            slot: 1,
+            action_index: 1,
             tokugi_id: 218,
             score: 4010,
         },
     ];
     let draws_before = prng.draws;
     sort_turn_order(&mut entries, &mut prng, true);
-    assert_eq!(entries[0].slot, 1);
+    assert_eq!(entries[0].action_index, 1);
     assert!(prng.draws > draws_before);
 }
 

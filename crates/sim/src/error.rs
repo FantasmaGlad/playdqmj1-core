@@ -30,6 +30,13 @@ pub enum SimError {
         required: u16,
         available: u16,
     },
+    TooManyActions {
+        count: usize,
+        max: usize,
+    },
+    DuplicateActor {
+        slot: u8,
+    },
     EventBufferFull {
         capacity: usize,
     },
@@ -57,6 +64,12 @@ impl fmt::Display for SimError {
                 f,
                 "slot {slot} lacks mp: required {required}, available {available}"
             ),
+            Self::TooManyActions { count, max } => {
+                write!(f, "turn holds {count} actions, at most {max} allowed")
+            }
+            Self::DuplicateActor { slot } => {
+                write!(f, "slot {slot} acts more than once in the turn")
+            }
             Self::EventBufferFull { capacity } => {
                 write!(f, "turn event buffer exceeded capacity {capacity}")
             }

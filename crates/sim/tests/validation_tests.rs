@@ -150,6 +150,57 @@ fn reports_each_reason_an_action_cannot_be_ordered() -> Result<(), String> {
 }
 
 #[test]
+fn rejects_oversized_and_duplicate_turn_plans() -> Result<(), String> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let mut state = BattleState::default();
+    state.combatants[0] = unit(0, 50, 30, 10, 30);
+    state.combatants[4] = unit(1, 50, 30, 10, 30);
+    let mut events = EventBuffer::new();
+
+    let oversized = [order(0, 4, ActionKind::Attack); MAX_SLOTS + 1];
+    assert_eq!(
+        resolve_ordered_turn(&mut state, &oversized, &rules, &mut events),
+        Err(SimError::TooManyActions {
+            count: MAX_SLOTS + 1,
+            max: MAX_SLOTS,
+        })
+    );
+    let repeated = [
+        order(4, 0, ActionKind::Attack),
+        order(0, 4, ActionKind::Attack),
+        order(4, 4, ActionKind::Defend),
+    ];
+    assert_eq!(
+        resolve_ordered_turn(&mut state, &repeated, &rules, &mut events),
+        Err(SimError::DuplicateActor { slot: 4 })
+    );
+    Ok(())
+}
+
+#[test]
+fn an_item_formula_cannot_be_cast_as_a_skill() -> Result<(), String> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let mut state = BattleState::default();
+    state.combatants[0] = unit(0, 50, 30, 10, 30);
+    for id in [191, 200] {
+        let action = order(0, 0, ActionKind::Skill(id));
+        let refused = Err(SimError::UnsupportedFormula {
+            tokugi_id: id,
+            formula: id,
+        });
+        assert!(!rules.supports_action(action.kind));
+        assert_eq!(validate_action(&state, &action, &rules), refused);
+        assert_eq!(
+            resolve_action(&mut state, action, &rules, &mut EventBuffer::new()),
+            refused
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn supports_action_follows_the_loaded_catalogs() -> Result<(), String> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;

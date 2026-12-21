@@ -10,7 +10,7 @@ pub const TOKUGI_PRIORITY_4000_ALT: u8 = 0x95;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct InitiativeEntry {
-    pub slot: u8,
+    pub action_index: u8,
     pub tokugi_id: u8,
     pub score: i16,
 }

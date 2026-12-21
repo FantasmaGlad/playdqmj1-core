@@ -1,7 +1,7 @@
 use crate::error::SimError;
 use crate::events::{ActionKind, SlotAction};
 use crate::rules::BattleRules;
-use crate::state::BattleState;
+use crate::state::{BattleState, MAX_SLOTS};
 
 pub(crate) fn require_active_slot(state: &BattleState, slot: u8) -> Result<(), SimError> {
     if !state.slot(slot)?.is_active() {
@@ -31,4 +31,24 @@ pub fn validate_action(
     }
     let profile = rules.supported_tokugi(action.kind.tokugi_id())?;
     mp_after_cost(state, action.actor, profile.mp_cost).map(|_| ())
+}
+
+pub(crate) fn require_distinct_actors(actions: &[SlotAction]) -> Result<(), SimError> {
+    if actions.len() > MAX_SLOTS {
+        return Err(SimError::TooManyActions {
+            count: actions.len(),
+            max: MAX_SLOTS,
+        });
+    }
+    let mut acting = [false; MAX_SLOTS];
+    for action in actions {
+        let slot = action.actor;
+        let seen = acting
+            .get_mut(usize::from(slot))
+            .ok_or(SimError::InvalidSlot { slot })?;
+        if core::mem::replace(seen, true) {
+            return Err(SimError::DuplicateActor { slot });
+        }
+    }
+    Ok(())
 }

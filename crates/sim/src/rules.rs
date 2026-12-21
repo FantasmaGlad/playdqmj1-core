@@ -26,8 +26,6 @@ pub enum FormulaKind {
     CureParalysisSleep,
     BuffAttack,
     PsycheUp,
-    ItemHeal,
-    ItemCure,
     Unsupported(u8),
 }
 
@@ -41,8 +39,6 @@ impl FormulaKind {
             40 => Self::CureParalysisSleep,
             41 => Self::BuffAttack,
             177 => Self::PsycheUp,
-            191..=196 => Self::ItemHeal,
-            197..=200 => Self::ItemCure,
             other => Self::Unsupported(other),
         }
     }
