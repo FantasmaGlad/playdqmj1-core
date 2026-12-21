@@ -1,5 +1,6 @@
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::sbnk::{Instrument, InstrumentRecord, NotePatch};
+use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat};
 use playdqmj1_formats::g3d::gx::{GxCommand, GxStream, Primitive, param_words};
 
 fn gx_bytes(opcodes: [u8; 4], params: &[u32]) -> Vec<u8> {
@@ -271,6 +272,60 @@ fn ima_adpcm_follows_the_step_table_and_rejects_bad_headers() -> Result<(), Form
     assert!(matches!(
         decode_ima_adpcm(&[0, 0]),
         Err(FormatError::Truncated { .. })
+    ));
+    Ok(())
+}
+
+fn symbol_archive(name_offsets: &[u32], names: &[u8]) -> Vec<u8> {
+    let len = |bytes: usize| u32::try_from(bytes).unwrap_or(u32::MAX).to_le_bytes();
+    let mut symb = b"SYMB".to_vec();
+    symb.extend_from_slice(&[0; 4]);
+    symb.extend_from_slice(&len(12));
+    symb.extend_from_slice(&len(name_offsets.len()));
+    let names_start = 16 + name_offsets.len() * 4;
+    for &offset in name_offsets {
+        symb.extend_from_slice(&len(names_start + offset as usize));
+    }
+    symb.extend_from_slice(names);
+
+    let mut info = b"INFO".to_vec();
+    info.resize(64, 0);
+    let mut fat = b"FAT ".to_vec();
+    fat.resize(12, 0);
+
+    let mut out = b"SDAT".to_vec();
+    out.extend_from_slice(&0xFEFFu16.to_le_bytes());
+    out.resize(16, 0);
+    let mut start = SDAT_HEADER_LEN;
+    for block in [&symb, &info, &fat] {
+        out.extend_from_slice(&len(start));
+        out.extend_from_slice(&len(block.len()));
+        start += block.len();
+    }
+    out.resize(SDAT_HEADER_LEN, 0);
+    for block in [&symb, &info, &fat] {
+        out.extend_from_slice(block);
+    }
+    out
+}
+
+#[test]
+fn sdat_symbols_never_outgrow_their_block() -> Result<(), FormatError> {
+    let distinct = Sdat::parse(&symbol_archive(&[0, 4], b"ONE\0TWO\0"))?.into_index();
+    assert_eq!(
+        distinct.sequence_symbols(),
+        [Some("ONE".to_owned()), Some("TWO".to_owned())]
+    );
+
+    let mut name = vec![b'A'; 60_000];
+    name.push(0);
+    assert!(matches!(
+        Sdat::parse(&symbol_archive(&vec![0; 8_192], &name)),
+        Err(FormatError::TooManyRecords {
+            table: "SDAT_SYMB_names",
+            count: 120_000,
+            max: 92_785,
+        })
     ));
     Ok(())
 }

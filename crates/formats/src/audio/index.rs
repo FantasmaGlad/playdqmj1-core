@@ -183,15 +183,26 @@ fn parse_sequence_symbols(data: &[u8]) -> Result<Vec<Option<String>>, FormatErro
             max: MAX_SDAT_RECORDS,
         });
     }
-    (0..count)
-        .map(|idx| {
-            let name_off = read_u32_le(symb, list_off + 4 + idx * 4)? as usize;
-            if name_off == 0 {
-                return Ok(None);
-            }
-            symbol_at(symb, name_off).map(|name| Some(String::from(name)))
-        })
-        .collect()
+    let mut symbols = Vec::new();
+    let mut name_bytes = 0usize;
+    for idx in 0..count {
+        let name_off = read_u32_le(symb, list_off + 4 + idx * 4)? as usize;
+        if name_off == 0 {
+            symbols.push(None);
+            continue;
+        }
+        let name = symbol_at(symb, name_off)?;
+        name_bytes += name.len();
+        if name_bytes > symb.len() {
+            return Err(FormatError::TooManyRecords {
+                table: "SDAT_SYMB_names",
+                count: name_bytes,
+                max: symb.len(),
+            });
+        }
+        symbols.push(Some(String::from(name)));
+    }
+    Ok(symbols)
 }
 
 fn slice_block<'a>(
