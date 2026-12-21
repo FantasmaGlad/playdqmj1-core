@@ -7,9 +7,9 @@ use playdqmj1_formats::audio::swar::Swar;
 use playdqmj1_formats::audio::wave::decode_wave;
 use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat, SdatIndex};
 use playdqmj1_formats::g2d::bgr555_to_rgba;
-use playdqmj1_formats::g2d::ncgr::{Ncgr, RawTiles};
-use playdqmj1_formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
-use playdqmj1_formats::g2d::nscr::{Nscr, RawScreen};
+use playdqmj1_formats::g2d::ncgr::RawTiles;
+use playdqmj1_formats::g2d::nclr::{ColorDepth, RawPalette};
+use playdqmj1_formats::g2d::nscr::{RawScreen, ScreenEntry};
 use playdqmj1_formats::g3d::NitroDict;
 use playdqmj1_formats::g3d::model::{MaterialSet, ModelInfo};
 use playdqmj1_formats::g3d::nsbca::Nsbca;
@@ -22,79 +22,36 @@ use playdqmj1_formats::g3d::texture::decode_texture;
 use playdqmj1_nds::{FpkArchive, Rom};
 
 #[test]
-fn parses_synthetic_nitro_2d_formats() -> Result<(), FormatError> {
+fn parses_synthetic_raw_2d_formats() -> Result<(), FormatError> {
     assert_eq!(bgr555_to_rgba(0x001F, true), [255, 0, 0, 255]);
     assert_eq!(bgr555_to_rgba(0x03E0, true), [0, 255, 0, 255]);
     assert_eq!(bgr555_to_rgba(0x7C00, true), [0, 0, 255, 255]);
     assert_eq!(bgr555_to_rgba(0x7FFF, false), [255, 255, 255, 0]);
 
-    let mut pal_buf = Vec::new();
-    pal_buf.extend_from_slice(b"RLCN");
-    pal_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    pal_buf.extend_from_slice(&0x0100u16.to_le_bytes());
-    pal_buf.extend_from_slice(&44u32.to_le_bytes());
-    pal_buf.extend_from_slice(&16u16.to_le_bytes());
-    pal_buf.extend_from_slice(&1u16.to_le_bytes());
-    pal_buf.extend_from_slice(b"TTLP");
-    pal_buf.extend_from_slice(&28u32.to_le_bytes());
-    pal_buf.extend_from_slice(&3u32.to_le_bytes());
-    pal_buf.extend_from_slice(&0u32.to_le_bytes());
-    pal_buf.extend_from_slice(&4u32.to_le_bytes());
-    pal_buf.extend_from_slice(&16u32.to_le_bytes());
-    pal_buf.extend_from_slice(&0x0000u16.to_le_bytes());
-    pal_buf.extend_from_slice(&0x001Fu16.to_le_bytes());
-    let pal = Nclr::parse(&pal_buf)?;
-    assert_eq!(pal.depth, ColorDepth::Bpp4);
+    let pal = RawPalette::parse(&[0x00, 0x00, 0x1F, 0x00])?;
     assert_eq!(pal.color_count(), 2);
+    assert_eq!(pal.color_rgba(0), Some([0, 0, 0, 0]));
     assert_eq!(pal.color_rgba(1), Some([255, 0, 0, 255]));
+    assert_eq!(pal.color_rgba(2), None);
 
-    let mut tiles_buf = Vec::new();
-    tiles_buf.extend_from_slice(b"RGCN");
-    tiles_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    tiles_buf.extend_from_slice(&0x0101u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&80u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&16u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(b"RAHC");
-    tiles_buf.extend_from_slice(&64u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&3u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&0u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&0u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&32u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&24u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&[0x12u8; 32]);
-    let chr = Ncgr::parse(&tiles_buf)?;
-    assert_eq!(chr.tiles_x, 1);
-    assert_eq!(chr.tiles_y, 1);
-    assert_eq!(chr.tile_bytes().len(), 32);
+    let tiles = RawTiles::parse(&[0x12; 64], ColorDepth::Bpp4)?;
+    assert_eq!(tiles.tile_count(), 2);
+    assert_eq!(
+        RawTiles::parse(tiles.as_bytes(), ColorDepth::Bpp8)?.tile_count(),
+        1
+    );
 
-    let mut screen_buf = Vec::new();
-    screen_buf.extend_from_slice(b"RCSN");
-    screen_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    screen_buf.extend_from_slice(&0x0100u16.to_le_bytes());
-    screen_buf.extend_from_slice(&40u32.to_le_bytes());
-    screen_buf.extend_from_slice(&16u16.to_le_bytes());
-    screen_buf.extend_from_slice(&1u16.to_le_bytes());
-    screen_buf.extend_from_slice(b"NRCS");
-    screen_buf.extend_from_slice(&24u32.to_le_bytes());
-    screen_buf.extend_from_slice(&8u16.to_le_bytes());
-    screen_buf.extend_from_slice(&8u16.to_le_bytes());
-    screen_buf.extend_from_slice(&0u32.to_le_bytes());
-    screen_buf.extend_from_slice(&4u32.to_le_bytes());
-    screen_buf.extend_from_slice(&0x2C05u16.to_le_bytes());
-    screen_buf.extend_from_slice(&0x0001u16.to_le_bytes());
-    let scr = Nscr::parse(&screen_buf)?;
-    assert_eq!(scr.entry_count(), 2);
-    let e0 = scr.get(0);
-    assert!(e0.is_some());
-    if let Some(entry) = e0 {
-        assert_eq!(entry.tile_index, 5);
-        assert!(entry.flip_x);
-        assert!(entry.flip_y);
-        assert_eq!(entry.palette_index, 2);
-    }
+    let screen = RawScreen::parse(&[0x05, 0x2C, 0x01, 0x00])?;
+    assert_eq!(screen.entry_count(), 2);
+    assert_eq!(
+        screen.get(0),
+        Some(ScreenEntry {
+            tile_index: 5,
+            flip_x: true,
+            flip_y: true,
+            palette_index: 2,
+        })
+    );
     Ok(())
 }
 
@@ -105,9 +62,9 @@ fn rejects_corrupt_media_inputs_without_panicking() {
     assert!(Nsbca::parse(b"BAD!").is_err());
     assert!(Nsbta::parse(b"BAD!").is_err());
     assert!(Nsbma::parse(b"BAD!").is_err());
-    assert!(Ncgr::parse(b"BAD!").is_err());
-    assert!(Nclr::parse(b"BAD!").is_err());
-    assert!(Nscr::parse(b"BAD!").is_err());
+    assert!(RawPalette::parse(b"BAD").is_err());
+    assert!(RawTiles::parse(b"BAD!", ColorDepth::Bpp4).is_err());
+    assert!(RawScreen::parse(b"BAD").is_err());
     assert!(Sdat::parse(b"BAD!").is_err());
     assert!(Sseq::parse(b"BAD!").is_err());
     assert!(Sbnk::parse(b"BAD!").is_err());
