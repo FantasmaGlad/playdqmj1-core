@@ -75,6 +75,7 @@ version = "0.1.0"
 dependencies = [
  "playdqmj1-formats",
  "playdqmj1-nds",
+ "playdqmj1-proto",
  "playdqmj1-save",
  "playdqmj1-sim",
 ]
@@ -94,6 +95,13 @@ version = "0.1.0"
 [[package]]
 name = "playdqmj1-nds"
 version = "0.1.0"
+
+[[package]]
+name = "playdqmj1-proto"
+version = "0.1.0"
+dependencies = [
+ "playdqmj1-sim",
+]
 
 [[package]]
 name = "playdqmj1-save"

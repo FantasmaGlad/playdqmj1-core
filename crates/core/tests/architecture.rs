@@ -36,3 +36,11 @@ fn sim_depends_only_on_formats_and_save() {
     assert!(!text.contains("playdqmj1-nds"));
     assert!(!text.contains("playdqmj1-proto"));
 }
+
+#[test]
+fn proto_depends_only_on_sim_and_save() {
+    let text = read_manifest("../proto/Cargo.toml");
+    assert!(text.contains("playdqmj1-sim"));
+    assert!(!text.contains("playdqmj1-nds"));
+    assert!(!text.contains("playdqmj1-formats"));
+}

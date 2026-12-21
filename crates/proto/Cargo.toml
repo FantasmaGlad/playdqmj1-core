@@ -1,0 +1,12 @@
+[package]
+name = "playdqmj1-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+playdqmj1-sim = { version = "0.1.0", path = "../sim" }
+
+[lints]
+workspace = true
