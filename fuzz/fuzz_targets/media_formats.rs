@@ -18,6 +18,26 @@ use playdqmj1_core::formats::g3d::nsbtx::Nsbtx;
 use playdqmj1_core::formats::g3d::sbc::RenderStream;
 use playdqmj1_core::formats::g3d::texture::decode_texture;
 
+fn fuzz_raw_2d(data: &[u8]) {
+    let index = data.first().copied().map_or(0, usize::from);
+    if let Ok(palette) = RawPalette::parse(data) {
+        for index in [index, palette.color_count(), usize::MAX] {
+            let found = palette.color_rgba(index).is_some();
+            assert_eq!(found, index < palette.color_count());
+        }
+    }
+    if let Ok(screen) = RawScreen::parse(data) {
+        for index in [index, screen.entry_count(), usize::MAX] {
+            assert_eq!(screen.get(index).is_some(), index < screen.entry_count());
+        }
+    }
+    for depth in [ColorDepth::Bpp4, ColorDepth::Bpp8] {
+        if let Ok(tiles) = RawTiles::parse(data, depth) {
+            assert!(tiles.tile_count() > 0);
+        }
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     if let Ok(model) = Nsbmd::parse(data) {
         for info in model.models() {
@@ -45,11 +65,13 @@ fuzz_target!(|data: &[u8]| {
     let _ = Nsbca::parse(data);
     let _ = Nsbta::parse(data);
     let _ = Nsbma::parse(data);
-    let _ = RawPalette::parse(data);
-    let _ = RawTiles::parse(data, ColorDepth::Bpp4);
-    let _ = RawScreen::parse(data);
+    fuzz_raw_2d(data);
     if let Ok(sdat) = Sdat::parse(data) {
-        let _ = sdat.sequence_symbols();
+        let symbols = sdat.sequence_symbols().iter().flatten();
+        assert!(symbols.map(String::len).sum::<usize>() <= data.len());
+        for file_id in 0..=u16::try_from(sdat.fat().len()).unwrap_or(u16::MAX) {
+            let _ = sdat.file_data(file_id);
+        }
     }
     if let Ok(head_len) = SdatIndex::head_len(data) {
         let _ = SdatIndex::parse(&data[..head_len.min(data.len())], data.len());
