@@ -1,7 +1,8 @@
-use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::audio::DATA_MAGIC;
+use crate::error::{FormatError, read_u32_le};
+use crate::nitro::NitroHeader;
 
 pub const SSEQ_MAGIC: [u8; 4] = *b"SSEQ";
-pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sseq<'a> {
@@ -11,25 +12,9 @@ pub struct Sseq<'a> {
 
 impl<'a> Sseq<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
-        check_magic(data, SSEQ_MAGIC)?;
-        if data.len() < 28 {
-            return Err(FormatError::Truncated {
-                expected: 28,
-                actual: data.len(),
-            });
-        }
-        let bom = read_u16_le(data, 4)?;
-        if bom != 0xFEFF {
-            return Err(FormatError::InvalidBom(bom));
-        }
-        let version = read_u16_le(data, 6)?;
-        let header_size = usize::from(read_u16_le(data, 12)?);
-        let data_block = data.get(header_size..).ok_or(FormatError::InvalidBlock {
-            format: "SSEQ",
-            offset: header_size,
-            size: 0,
-        })?;
-        check_magic(data_block, DATA_MAGIC)?;
+        let header = NitroHeader::parse(data, SSEQ_MAGIC, 28)?;
+        let header_size = usize::from(header.header_size);
+        let data_block = header.first_block(data, DATA_MAGIC, "SSEQ")?;
         let block_size = read_u32_le(data_block, 4)? as usize;
         let base_offset = read_u32_le(data_block, 8)? as usize;
         let end = header_size
@@ -47,7 +32,7 @@ impl<'a> Sseq<'a> {
             });
         }
         Ok(Self {
-            version,
+            version: header.version,
             bytecode: &data[base_offset..end],
         })
     }

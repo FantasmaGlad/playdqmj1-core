@@ -23,12 +23,7 @@ pub struct Nsbma<'a> {
 impl<'a> Nsbma<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BMA0_MAGIC, "NSBMA")?;
-        let mat_block = nitro
-            .find_block(MAT0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: MAT0_MAGIC,
-                actual: [0; 4],
-            })?;
+        let mat_block = nitro.require_block(MAT0_MAGIC, "NSBMA")?;
         let dict = NitroDict::parse(mat_block, 8, "MAT0")?;
         let mut animations = Vec::with_capacity(dict.len());
         for entry in dict.entries() {

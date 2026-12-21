@@ -6,6 +6,7 @@ pub mod audio;
 pub mod error;
 pub mod g2d;
 pub mod g3d;
+pub mod nitro;
 pub mod tables;
 pub mod text;
 

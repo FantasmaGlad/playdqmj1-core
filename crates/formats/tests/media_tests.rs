@@ -131,6 +131,36 @@ fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
     ));
 }
 
+#[test]
+fn reports_the_block_missing_from_a_nitro_container() {
+    let mut buf = build_minimal_nsbmd_with_block_size(40);
+    assert!(Nsbmd::parse(&buf).is_ok());
+    buf[20..24].copy_from_slice(b"TEX0");
+    assert_eq!(
+        Nsbmd::parse(&buf),
+        Err(FormatError::MissingBlock {
+            format: "NSBMD",
+            magic: *b"MDL0",
+        })
+    );
+    assert_eq!(
+        Nsbtx::parse(&buf),
+        Err(FormatError::InvalidMagic {
+            expected: *b"BTX0",
+            actual: *b"BMD0",
+        })
+    );
+    buf[4] = 0;
+    assert_eq!(Nsbmd::parse(&buf), Err(FormatError::InvalidBom(0xFE00)));
+    assert_eq!(
+        Nsbmd::parse(&buf[..15]),
+        Err(FormatError::Truncated {
+            expected: 16,
+            actual: 15,
+        })
+    );
+}
+
 fn decode_bound_textures(
     set: &MaterialSet<'_>,
     tex0: &Tex0<'_>,

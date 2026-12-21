@@ -2,12 +2,11 @@ use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u32_le};
 pub use crate::g3d::model::ModelInfo;
-use crate::g3d::nsbtx::Tex0;
+use crate::g3d::nsbtx::{TEX0_MAGIC, Tex0};
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BMD0_MAGIC: [u8; 4] = *b"BMD0";
 pub const MDL0_MAGIC: [u8; 4] = *b"MDL0";
-pub const TEX0_MAGIC: [u8; 4] = *b"TEX0";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Nsbmd<'a> {
@@ -19,12 +18,7 @@ pub struct Nsbmd<'a> {
 impl<'a> Nsbmd<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BMD0_MAGIC, "NSBMD")?;
-        let mdl_block = nitro
-            .find_block(MDL0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: MDL0_MAGIC,
-                actual: [0; 4],
-            })?;
+        let mdl_block = nitro.require_block(MDL0_MAGIC, "NSBMD")?;
         let dict = NitroDict::parse(mdl_block, 8, "MDL0")?;
         let mut models = Vec::with_capacity(dict.len());
         for entry in dict.entries() {

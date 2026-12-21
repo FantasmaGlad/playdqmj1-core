@@ -10,20 +10,11 @@ pub mod texture;
 
 use alloc::vec::Vec;
 
-use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::nitro::{NITRO_HEADER_LEN, NitroHeader};
 
-pub const NITRO_BOM: u16 = 0xFEFF;
 pub const MAX_NITRO_BLOCKS: usize = 16;
 pub const MAX_DICT_ENTRIES: usize = 4_096;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NitroHeader {
-    pub magic: [u8; 4],
-    pub version: u16,
-    pub file_size: u32,
-    pub header_size: u16,
-    pub block_count: u16,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NitroFile<'a> {
@@ -37,22 +28,8 @@ impl<'a> NitroFile<'a> {
         expected_magic: [u8; 4],
         format: &'static str,
     ) -> Result<Self, FormatError> {
-        check_magic(data, expected_magic)?;
-        if data.len() < 16 {
-            return Err(FormatError::Truncated {
-                expected: 16,
-                actual: data.len(),
-            });
-        }
-        let bom = read_u16_le(data, 4)?;
-        if bom != NITRO_BOM {
-            return Err(FormatError::InvalidBom(bom));
-        }
-        let version = read_u16_le(data, 6)?;
-        let file_size = read_u32_le(data, 8)?;
-        let header_size = read_u16_le(data, 12)?;
-        let block_count = read_u16_le(data, 14)?;
-        let count = usize::from(block_count);
+        let header = NitroHeader::parse(data, expected_magic, NITRO_HEADER_LEN)?;
+        let count = usize::from(header.block_count);
         if count == 0 || count > MAX_NITRO_BLOCKS {
             return Err(FormatError::TooManyRecords {
                 table: format,
@@ -60,7 +37,7 @@ impl<'a> NitroFile<'a> {
                 max: MAX_NITRO_BLOCKS,
             });
         }
-        let offsets_end = 16usize + count * 4;
+        let offsets_end = NITRO_HEADER_LEN + count * 4;
         if data.len() < offsets_end {
             return Err(FormatError::Truncated {
                 expected: offsets_end,
@@ -69,7 +46,7 @@ impl<'a> NitroFile<'a> {
         }
         let mut blocks = Vec::with_capacity(count);
         for idx in 0..count {
-            let offset = read_u32_le(data, 16 + idx * 4)? as usize;
+            let offset = read_u32_le(data, NITRO_HEADER_LEN + idx * 4)? as usize;
             let size_off = offset.checked_add(4).ok_or(FormatError::InvalidBlock {
                 format,
                 offset,
@@ -88,16 +65,7 @@ impl<'a> NitroFile<'a> {
             })?;
             blocks.push(slice);
         }
-        Ok(Self {
-            header: NitroHeader {
-                magic: expected_magic,
-                version,
-                file_size,
-                header_size,
-                block_count,
-            },
-            blocks,
-        })
+        Ok(Self { header, blocks })
     }
 
     pub fn blocks(&self) -> &[&'a [u8]] {
@@ -109,6 +77,15 @@ impl<'a> NitroFile<'a> {
             .iter()
             .copied()
             .find(|block| block.get(0..4) == Some(magic.as_slice()))
+    }
+
+    pub fn require_block(
+        &self,
+        magic: [u8; 4],
+        format: &'static str,
+    ) -> Result<&'a [u8], FormatError> {
+        self.find_block(magic)
+            .ok_or(FormatError::MissingBlock { format, magic })
     }
 }
 

@@ -1,9 +1,10 @@
 use alloc::vec::Vec;
 
-use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::audio::DATA_MAGIC;
+use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::nitro::NitroHeader;
 
 pub const SBNK_MAGIC: [u8; 4] = *b"SBNK";
-pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 pub const MAX_INSTRUMENTS: usize = 4_096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,25 +164,9 @@ pub struct Sbnk<'a> {
 
 impl<'a> Sbnk<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
-        check_magic(data, SBNK_MAGIC)?;
-        if data.len() < 60 {
-            return Err(FormatError::Truncated {
-                expected: 60,
-                actual: data.len(),
-            });
-        }
-        let bom = read_u16_le(data, 4)?;
-        if bom != 0xFEFF {
-            return Err(FormatError::InvalidBom(bom));
-        }
-        let version = read_u16_le(data, 6)?;
-        let header_size = usize::from(read_u16_le(data, 12)?);
-        let data_block = data.get(header_size..).ok_or(FormatError::InvalidBlock {
-            format: "SBNK",
-            offset: header_size,
-            size: 0,
-        })?;
-        check_magic(data_block, DATA_MAGIC)?;
+        let header = NitroHeader::parse(data, SBNK_MAGIC, 60)?;
+        let header_size = usize::from(header.header_size);
+        let data_block = header.first_block(data, DATA_MAGIC, "SBNK")?;
         let count = read_u32_le(data_block, 40)? as usize;
         if count > MAX_INSTRUMENTS {
             return Err(FormatError::TooManyRecords {
@@ -221,7 +206,7 @@ impl<'a> Sbnk<'a> {
             }));
         }
         Ok(Self {
-            version,
+            version: header.version,
             instruments,
         })
     }

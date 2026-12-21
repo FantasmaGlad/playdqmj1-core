@@ -7,6 +7,7 @@ use crate::audio::{
     SdatFatEntry, SeqInfo, StrmInfo, WaveArcInfo,
 };
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::nitro::NitroHeader;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SdatIndex {
@@ -21,7 +22,7 @@ pub struct SdatIndex {
 
 impl SdatIndex {
     pub fn head_len(header: &[u8]) -> Result<usize, FormatError> {
-        check_header(header)?;
+        NitroHeader::parse(header, SDAT_MAGIC, SDAT_HEADER_LEN)?;
         [0x10, 0x18, 0x20]
             .iter()
             .try_fold(SDAT_HEADER_LEN, |acc, &pointer| {
@@ -37,7 +38,7 @@ impl SdatIndex {
     }
 
     pub fn parse(data: &[u8], total_len: usize) -> Result<Self, FormatError> {
-        check_header(data)?;
+        NitroHeader::parse(data, SDAT_MAGIC, SDAT_HEADER_LEN)?;
         let info_off = read_u32_le(data, 0x18)? as usize;
         let info_size = read_u32_le(data, 0x1C)? as usize;
         let fat_off = read_u32_le(data, 0x20)? as usize;
@@ -147,21 +148,6 @@ fn decode_stream(rec: &[u8]) -> Result<StrmInfo, FormatError> {
         priority: byte(rec, 5)?,
         player_id: byte(rec, 6)?,
     })
-}
-
-fn check_header(data: &[u8]) -> Result<(), FormatError> {
-    check_magic(data, SDAT_MAGIC)?;
-    if data.len() < SDAT_HEADER_LEN {
-        return Err(FormatError::Truncated {
-            expected: SDAT_HEADER_LEN,
-            actual: data.len(),
-        });
-    }
-    let bom = read_u16_le(data, 4)?;
-    if bom != 0xFEFF {
-        return Err(FormatError::InvalidBom(bom));
-    }
-    Ok(())
 }
 
 fn parse_sequence_symbols(data: &[u8]) -> Result<Vec<Option<String>>, FormatError> {

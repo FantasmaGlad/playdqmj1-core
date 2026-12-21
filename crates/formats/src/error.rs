@@ -39,6 +39,10 @@ pub enum FormatError {
         format: &'static str,
         version: u16,
     },
+    MissingBlock {
+        format: &'static str,
+        magic: [u8; 4],
+    },
     InvalidBom(u16),
     UnknownRecord {
         table: &'static str,
@@ -100,6 +104,9 @@ impl fmt::Display for FormatError {
             }
             Self::UnsupportedVersion { format, version } => {
                 write!(f, "unsupported {format} version: {version:#06x}")
+            }
+            Self::MissingBlock { format, magic } => {
+                write!(f, "{format} has no {magic:?} block")
             }
             Self::InvalidBom(bom) => write!(f, "invalid byte order mark: {bom:#06x}"),
             Self::UnknownRecord { table, kind } => {

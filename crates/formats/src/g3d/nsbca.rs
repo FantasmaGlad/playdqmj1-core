@@ -24,12 +24,7 @@ pub struct Nsbca<'a> {
 impl<'a> Nsbca<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BCA0_MAGIC, "NSBCA")?;
-        let jnt_block = nitro
-            .find_block(JNT0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: JNT0_MAGIC,
-                actual: [0; 4],
-            })?;
+        let jnt_block = nitro.require_block(JNT0_MAGIC, "NSBCA")?;
         let dict = NitroDict::parse(jnt_block, 8, "JNT0")?;
         let mut animations = Vec::with_capacity(dict.len());
         for entry in dict.entries() {

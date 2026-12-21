@@ -147,12 +147,7 @@ pub struct Nsbtx<'a> {
 impl<'a> Nsbtx<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BTX0_MAGIC, "NSBTX")?;
-        let tex_block = nitro
-            .find_block(TEX0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: TEX0_MAGIC,
-                actual: [0; 4],
-            })?;
+        let tex_block = nitro.require_block(TEX0_MAGIC, "NSBTX")?;
         Ok(Self {
             version: nitro.header.version,
             tex0: Tex0::parse_block(tex_block)?,

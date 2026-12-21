@@ -14,6 +14,7 @@ pub const SDAT_MAGIC: [u8; 4] = *b"SDAT";
 pub const SYMB_MAGIC: [u8; 4] = *b"SYMB";
 pub const INFO_MAGIC: [u8; 4] = *b"INFO";
 pub const FAT_MAGIC: [u8; 4] = *b"FAT ";
+pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 pub const MAX_SDAT_RECORDS: usize = 8_192;
 pub const SDAT_HEADER_LEN: usize = 0x40;
 

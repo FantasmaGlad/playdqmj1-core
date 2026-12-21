@@ -1,9 +1,10 @@
 use alloc::vec::Vec;
 
-use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::audio::DATA_MAGIC;
+use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::nitro::NitroHeader;
 
 pub const SWAR_MAGIC: [u8; 4] = *b"SWAR";
-pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 pub const MAX_WAVES: usize = 4_096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,25 +45,9 @@ pub struct Swar<'a> {
 
 impl<'a> Swar<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
-        check_magic(data, SWAR_MAGIC)?;
-        if data.len() < 60 {
-            return Err(FormatError::Truncated {
-                expected: 60,
-                actual: data.len(),
-            });
-        }
-        let bom = read_u16_le(data, 4)?;
-        if bom != 0xFEFF {
-            return Err(FormatError::InvalidBom(bom));
-        }
-        let version = read_u16_le(data, 6)?;
-        let header_size = usize::from(read_u16_le(data, 12)?);
-        let data_block = data.get(header_size..).ok_or(FormatError::InvalidBlock {
-            format: "SWAR",
-            offset: header_size,
-            size: 0,
-        })?;
-        check_magic(data_block, DATA_MAGIC)?;
+        let header = NitroHeader::parse(data, SWAR_MAGIC, 60)?;
+        let header_size = usize::from(header.header_size);
+        let data_block = header.first_block(data, DATA_MAGIC, "SWAR")?;
         let count = read_u32_le(data_block, 40)? as usize;
         if count > MAX_WAVES {
             return Err(FormatError::TooManyRecords {
@@ -104,7 +89,10 @@ impl<'a> Swar<'a> {
                 samples: &block[12..],
             });
         }
-        Ok(Self { version, waves })
+        Ok(Self {
+            version: header.version,
+            waves,
+        })
     }
 
     pub fn waves(&self) -> &[Swav<'a>] {
