@@ -1,9 +1,12 @@
 pub mod gx;
+pub mod model;
 pub mod nsbca;
 pub mod nsbma;
 pub mod nsbmd;
 pub mod nsbta;
 pub mod nsbtx;
+pub mod sbc;
+pub mod texture;
 
 use alloc::vec::Vec;
 

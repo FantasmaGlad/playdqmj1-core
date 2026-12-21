@@ -160,14 +160,18 @@ fn decode(opcode: u8, params: &[u8]) -> GxCommand<'_> {
             let [x, y, z] = tenbit_triplet(w);
             GxCommand::VertexDiff { x, y, z }
         }
-        0x40 => GxCommand::Begin(match w & 3 {
-            0 => Primitive::Triangles,
-            1 => Primitive::Quads,
-            2 => Primitive::TriangleStrip,
-            _ => Primitive::QuadStrip,
-        }),
+        0x40 => GxCommand::Begin(primitive(w)),
         0x41 => GxCommand::End,
         _ => GxCommand::Other { opcode, params },
+    }
+}
+
+const fn primitive(w: u32) -> Primitive {
+    match w & 3 {
+        0 => Primitive::Triangles,
+        1 => Primitive::Quads,
+        2 => Primitive::TriangleStrip,
+        _ => Primitive::QuadStrip,
     }
 }
 
