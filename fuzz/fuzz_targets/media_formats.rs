@@ -1,11 +1,11 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use playdqmj1_core::formats::audio::{Sdat, SdatIndex};
 use playdqmj1_core::formats::audio::sbnk::Sbnk;
 use playdqmj1_core::formats::audio::sseq::Sseq;
 use playdqmj1_core::formats::audio::swar::Swar;
 use playdqmj1_core::formats::audio::wave::{decode_ima_adpcm, decode_wave};
+use playdqmj1_core::formats::audio::{Sdat, SdatIndex};
 use playdqmj1_core::formats::g2d::ncgr::{Ncgr, RawTiles};
 use playdqmj1_core::formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
 use playdqmj1_core::formats::g2d::nscr::{Nscr, RawScreen};
