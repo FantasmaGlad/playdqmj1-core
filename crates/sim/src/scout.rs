@@ -58,9 +58,9 @@ pub fn eval_scout_contribution_bp(
     } else {
         (missing_pct / 3) + 100
     };
-    let denom = i32::from(owned_count).saturating_add(1);
-    let final_bp = ((curved * hp_mult) / 100) / denom;
-    u16::try_from(final_bp.clamp(0, i32::from(SCOUT_MAX_BP))).unwrap_or(0)
+    let scaled_bp = (i64::from(curved) * i64::from(hp_mult)) / 100;
+    let final_bp = scaled_bp / (i64::from(owned_count) + 1);
+    u16::try_from(final_bp.clamp(0, i64::from(SCOUT_MAX_BP))).unwrap_or(0)
 }
 
 pub fn roll_scout_success(total_bp: u16, prng: &mut BattlePrng, synced: bool) -> ScoutResult {

@@ -1,3 +1,4 @@
+use crate::damage::saturate_i16;
 use crate::prng::BattlePrng;
 use crate::rules::{FLAG_FAST_PRIORITY, TOKUGI_DEFEND};
 use crate::state::Combatant;
@@ -13,17 +14,6 @@ pub struct InitiativeEntry {
     pub action_index: u8,
     pub tokugi_id: u8,
     pub score: i16,
-}
-
-const fn clamp_i16(v: i32) -> i16 {
-    if v > i16::MAX as i32 {
-        i16::MAX
-    } else if v < i16::MIN as i32 {
-        i16::MIN
-    } else {
-        let b = v.to_le_bytes();
-        i16::from_le_bytes([b[0], b[1]])
-    }
 }
 
 pub fn compute_initiative_score(
@@ -46,7 +36,7 @@ pub fn compute_initiative_score(
         _ if (tokugi_flags & FLAG_FAST_PRIORITY) != 0 => base + 3_000,
         _ => base,
     };
-    clamp_i16(total)
+    saturate_i16(total)
 }
 
 pub fn sort_turn_order(entries: &mut [InitiativeEntry], prng: &mut BattlePrng, synced: bool) {

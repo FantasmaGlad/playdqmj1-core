@@ -21,9 +21,15 @@ pub enum ResistanceOutcome {
     Absorbed(i16),
 }
 
-const fn trunc_i16(v: i32) -> i16 {
-    let bytes = v.to_le_bytes();
-    i16::from_le_bytes([bytes[0], bytes[1]])
+pub(crate) const fn saturate_i16(v: i32) -> i16 {
+    if v > i16::MAX as i32 {
+        i16::MAX
+    } else if v < i16::MIN as i32 {
+        i16::MIN
+    } else {
+        let bytes = v.to_le_bytes();
+        i16::from_le_bytes([bytes[0], bytes[1]])
+    }
 }
 
 fn clamp_cap(amount: i16, cap: u16) -> i16 {
@@ -32,7 +38,7 @@ fn clamp_cap(amount: i16, cap: u16) -> i16 {
     }
     let cap_i32 = i32::from(cap);
     if i32::from(amount) > cap_i32 {
-        trunc_i16(cap_i32)
+        saturate_i16(cap_i32)
     } else {
         amount
     }
@@ -65,7 +71,7 @@ fn apply_tension(
         let lvl_bonus = (i32::from(attacker.level) / 5) + 1;
         scaled += lvl_bonus * i32::try_from(stage).unwrap_or(0);
     }
-    trunc_i16(scaled)
+    saturate_i16(scaled)
 }
 
 pub fn eval_physical_base(
@@ -82,11 +88,11 @@ pub fn eval_physical_base(
     let half_def = def >> 1;
     let base = (atk - half_def) >> 1;
     let raw = if base < 1 {
-        trunc_i16(i32::try_from(prng.next_u32(synced) & 1).unwrap_or(0))
+        saturate_i16(i32::try_from(prng.next_u32(synced) & 1).unwrap_or(0))
     } else if base <= (atk >> 4) || half_def >= atk {
         let bound = u32::try_from(atk >> 4).unwrap_or(0);
         let rem = prng.next_rem(synced, bound);
-        trunc_i16(i32::try_from(rem).unwrap_or(0))
+        saturate_i16(i32::try_from(rem).unwrap_or(0))
     } else {
         let r1 = prng.next_u32(synced);
         let r2 = prng.next_u32(synced);
@@ -94,7 +100,7 @@ pub fn eval_physical_base(
         let rem1 = if spread == 0 { 0 } else { r1 % spread };
         let jitter = i32::try_from(rem1).unwrap_or(0) - (base >> 4);
         let fine = i32::try_from(r2 % 3).unwrap_or(0) - 1;
-        trunc_i16(base + jitter + fine)
+        saturate_i16(base + jitter + fine)
     };
     let boosted = apply_tension(raw, attacker, defender, profile, mode, attacker_slot);
     clamp_cap(boosted, profile.damage_cap)
@@ -111,7 +117,7 @@ pub fn eval_critical_base(
 ) -> i16 {
     let roll = i32::try_from(prng.next_u32(mode.uses_synced_prng()) % 10).unwrap_or(0);
     let atk = i32::from(attacker.effective_attack());
-    let crit = trunc_i16((atk * (95 + roll)) / 100);
+    let crit = saturate_i16((atk * (95 + roll)) / 100);
     if (profile.tension_flags & TENSION_FLAG_SCALE) == 0 {
         return crit;
     }
@@ -128,7 +134,7 @@ pub fn eval_critical_base(
             prng,
         )
     };
-    let floor = trunc_i16((i32::from(normal) * 120) / 100);
+    let floor = saturate_i16((i32::from(normal) * 120) / 100);
     if crit < floor { floor } else { crit }
 }
 
@@ -165,29 +171,29 @@ pub fn eval_spell_base(
     let base = if min_wis == 0 && max_wis == 0 {
         let span = u32::try_from(max_pow - min_pow + 1).unwrap_or(0);
         let rem = i32::try_from(prng.next_rem(synced, span)).unwrap_or(0);
-        trunc_i16(min_pow + rem)
+        saturate_i16(min_pow + rem)
     } else {
         let wis = i32::from(attacker.effective_wisdom());
         if wis < min_wis {
-            trunc_i16(min_pow)
+            saturate_i16(min_pow)
         } else if wis > max_wis {
-            trunc_i16(max_pow)
+            saturate_i16(max_pow)
         } else {
             let denom = max_wis - min_wis;
             let pct = if denom == 0 {
                 0
             } else {
-                i32::from(trunc_i16(((wis - min_wis) * 100) / denom))
+                i32::from(saturate_i16(((wis - min_wis) * 100) / denom))
             };
             let delta = (pct * (max_pow - min_pow)) / 100;
-            trunc_i16(min_pow + delta)
+            saturate_i16(min_pow + delta)
         }
     };
     let var = i32::from(profile.variance);
     let var_span = u32::try_from((var << 1) + 1).unwrap_or(1);
     let roll = i32::try_from(prng.next_rem(synced, var_span)).unwrap_or(0) - var;
-    let varied = i32::from(trunc_i16(i32::from(base) + roll));
-    let non_neg = if varied < 0 { 0 } else { trunc_i16(varied) };
+    let varied = i32::from(saturate_i16(i32::from(base) + roll));
+    let non_neg = if varied < 0 { 0 } else { saturate_i16(varied) };
     let boosted = apply_tension(non_neg, attacker, defender, profile, mode, attacker_slot);
     clamp_cap(boosted, profile.damage_cap)
 }
@@ -235,7 +241,7 @@ pub fn apply_resistance_and_guard(
         return apply_barrier_and_guard(raw, defender, profile);
     };
     let tier = usize::from(defender.resistance_at(profile.element).min(7));
-    let mut scaled = trunc_i16((i32::from(raw) * table[tier]) / 100);
+    let mut scaled = saturate_i16((i32::from(raw) * table[tier]) / 100);
     if (profile.flags & FLAG_BARRIER_HALVED) != 0 {
         scaled = match defender.barrier_level {
             1 => scaled >> 1,
