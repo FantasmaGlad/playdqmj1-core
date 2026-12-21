@@ -1,4 +1,3 @@
-use alloc::collections::BTreeMap;
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -46,7 +45,7 @@ struct FntDirEntry {
 pub struct NitroIndex {
     fat: Vec<FatEntry>,
     entries: Vec<NitroEntry>,
-    by_path: BTreeMap<String, usize>,
+    by_path: Vec<u32>,
 }
 
 impl NitroIndex {
@@ -61,16 +60,13 @@ impl NitroIndex {
             dirs: &dirs,
             visited: &mut visited,
             entries: &mut entries,
+            path_bytes: 0,
         };
         walker.walk(ROOT_DIR_ID, "", 0)?;
-        let mut by_path = BTreeMap::new();
-        for (idx, entry) in entries.iter().enumerate() {
-            by_path.insert(entry.path.clone(), idx);
-        }
         Ok(Self {
+            by_path: sort_by_path(&entries),
             fat,
             entries,
-            by_path,
         })
     }
 
@@ -83,8 +79,10 @@ impl NitroIndex {
     }
 
     pub fn entry_by_path(&self, path: &str) -> Option<&NitroEntry> {
-        let idx = *self.by_path.get(path)?;
-        self.entries.get(idx)
+        let path_of = |idx: &u32| self.entries[*idx as usize].path.as_str();
+        let after = self.by_path.partition_point(|idx| path_of(idx) <= path);
+        let last = self.by_path[..after].last()?;
+        (path_of(last) == path).then(|| &self.entries[*last as usize])
     }
 
     pub fn file_range(&self, file_id: usize) -> Result<FatEntry, NdsError> {
@@ -163,6 +161,12 @@ impl<'a> NitroFs<'a> {
         let entry = self.entry_by_path(path)?;
         Some(self.file_by_id(usize::from(entry.file_id)))
     }
+}
+
+fn sort_by_path(entries: &[NitroEntry]) -> Vec<u32> {
+    let mut order: Vec<u32> = (0..).zip(entries).map(|(idx, _)| idx).collect();
+    order.sort_by_key(|&idx| entries[idx as usize].path.as_str());
+    order
 }
 
 fn parse_fat(table: &[u8], rom_len: usize) -> Result<Vec<FatEntry>, NdsError> {
@@ -247,6 +251,7 @@ struct FntWalker<'a> {
     dirs: &'a [FntDirEntry],
     visited: &'a mut [bool],
     entries: &'a mut Vec<NitroEntry>,
+    path_bytes: usize,
 }
 
 impl FntWalker<'_> {
@@ -317,6 +322,15 @@ impl FntWalker<'_> {
                             file_id: usize::from(file_id),
                             fat_count: self.fat.len(),
                         })?;
+                self.path_bytes += prefix.len() + name.len();
+                let max = self.fnt.len().saturating_mul(MAX_DIR_DEPTH);
+                if self.path_bytes > max {
+                    return Err(NdsError::TooManyEntries {
+                        section: "fnt_path_bytes",
+                        count: self.path_bytes,
+                        max,
+                    });
+                }
                 let mut full_path = String::with_capacity(prefix.len() + name.len());
                 full_path.push_str(prefix);
                 full_path.push_str(name);
