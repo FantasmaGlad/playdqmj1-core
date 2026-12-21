@@ -1,3 +1,5 @@
+mod rom;
+
 use playdqmj1_formats::tables::ai::{
     AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_STRIDE, AI_TARGET_ALLY_LEN,
     AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
@@ -88,12 +90,9 @@ fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> 
 }
 
 #[test]
-fn parses_all_real_eur_game_tables_when_present() -> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
     let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {

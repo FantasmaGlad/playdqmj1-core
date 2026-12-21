@@ -1,3 +1,5 @@
+mod rom;
+
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::sbnk::Sbnk;
 use playdqmj1_formats::audio::sseq::Sseq;
@@ -271,13 +273,9 @@ fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 6]) -> Result<(), FormatErro
 }
 
 #[test]
-fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
--> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn parses_all_real_eur_3d_2d_and_audio_assets() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
 

@@ -5,6 +5,12 @@ use playdqmj1_nds::{
     RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange, nds_crc16,
 };
 
+fn read_eur() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let path = std::env::var("PLAYDQMJ1_ROM_EUR")
+        .map_err(|err| format!("PLAYDQMJ1_ROM_EUR must name a EUR ROM: {err}"))?;
+    std::fs::read(&path).map_err(|err| format!("{path}: {err}").into())
+}
+
 fn build_synthetic_rom(game_code: [u8; 4]) -> Vec<u8> {
     let mut rom = vec![0u8; 0x3000];
     rom[0x000..0x009].copy_from_slice(b"DQM:JOKER");
@@ -349,12 +355,9 @@ fn region_profiles_cover_eur_usa_jpn() -> Result<(), NdsError> {
 }
 
 #[test]
-fn validates_real_eur_rom_when_present() -> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn validates_real_eur_rom() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = read_eur()?;
     let rom = Rom::parse(&bytes)?;
     assert_eq!(rom.header().title_str(), "DQM:JOKER");
     assert_eq!(rom.header().game_code_str(), "AJRP");
@@ -453,13 +456,9 @@ fn rom_index_rejects_fat_entries_beyond_the_declared_length() -> Result<(), NdsE
 }
 
 #[test]
-fn real_eur_rom_index_matches_borrowed_parse_when_present() -> Result<(), Box<dyn std::error::Error>>
-{
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn real_eur_rom_index_matches_borrowed_parse() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = read_eur()?;
     let index = RomIndex::parse(&bytes)?;
     assert_eq!(index.entries().len(), 3_845);
     assert_eq!(index.nitro().fat().len(), 3_848);
