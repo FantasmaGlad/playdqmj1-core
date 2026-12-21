@@ -87,9 +87,9 @@ impl<'a> DamageTable<'a> {
         let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
         Some([
             read_u16_le(self.data, base).ok()?,
-            read_u16_le(self.data, base + 2).ok()?,
-            read_u16_le(self.data, base + 4).ok()?,
-            read_u16_le(self.data, base + 6).ok()?,
+            read_u16_le(self.data, base.checked_add(2)?).ok()?,
+            read_u16_le(self.data, base.checked_add(4)?).ok()?,
+            read_u16_le(self.data, base.checked_add(6)?).ok()?,
         ])
     }
 
@@ -126,7 +126,8 @@ impl<'a> DamageItemTable<'a> {
 
     pub fn record(&self, index: usize) -> Option<&'a [u8]> {
         let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
-        self.data.get(base..base + DAMAGE_RECORD_SIZE)
+        let end = base.checked_add(DAMAGE_RECORD_SIZE)?;
+        self.data.get(base..end)
     }
 
     pub fn formula_index(&self, index: usize) -> Option<u8> {
@@ -136,6 +137,6 @@ impl<'a> DamageItemTable<'a> {
 
     pub fn effect_flags(&self, index: usize) -> Option<u8> {
         let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
-        self.data.get(base + 4).copied()
+        self.data.get(base.checked_add(4)?).copied()
     }
 }

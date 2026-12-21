@@ -7,6 +7,7 @@ use playdqmj1_formats::g2d::bgr555_to_rgba;
 use playdqmj1_formats::g2d::ncgr::{Ncgr, RawTiles};
 use playdqmj1_formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
 use playdqmj1_formats::g2d::nscr::{Nscr, RawScreen};
+use playdqmj1_formats::g3d::NitroDict;
 use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
@@ -105,6 +106,66 @@ fn rejects_corrupt_media_inputs_without_panicking() {
     assert!(Sseq::parse(b"BAD!").is_err());
     assert!(Sbnk::parse(b"BAD!").is_err());
     assert!(Swar::parse(b"BAD!").is_err());
+}
+
+fn build_minimal_nsbmd_with_block_size(model_block_size: u32) -> Vec<u8> {
+    let mut mdl = Vec::new();
+    mdl.extend_from_slice(b"MDL0");
+    mdl.extend_from_slice(&0u32.to_le_bytes());
+
+    mdl.push(0);
+    mdl.push(1);
+    mdl.extend_from_slice(&40u16.to_le_bytes());
+    mdl.extend_from_slice(&8u16.to_le_bytes());
+    mdl.extend_from_slice(&16u16.to_le_bytes());
+    mdl.extend_from_slice(&[0u8; 8]);
+    mdl.extend_from_slice(&4u16.to_le_bytes());
+    mdl.extend_from_slice(&24u16.to_le_bytes());
+    let model_offset = 48u32;
+    mdl.extend_from_slice(&model_offset.to_le_bytes());
+    let mut name = [0u8; 16];
+    name[..4].copy_from_slice(b"hero");
+    mdl.extend_from_slice(&name);
+
+    let mut model = [0u8; 40];
+    model[0..4].copy_from_slice(&model_block_size.to_le_bytes());
+    mdl.extend_from_slice(&model);
+    let mdl_len = u32::try_from(mdl.len()).unwrap_or(0);
+    mdl[4..8].copy_from_slice(&mdl_len.to_le_bytes());
+
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"BMD0");
+    buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
+    buf.extend_from_slice(&2u16.to_le_bytes());
+    let total_len = u32::try_from(20 + mdl.len()).unwrap_or(0);
+    buf.extend_from_slice(&total_len.to_le_bytes());
+    buf.extend_from_slice(&16u16.to_le_bytes());
+    buf.extend_from_slice(&1u16.to_le_bytes());
+    buf.extend_from_slice(&20u32.to_le_bytes());
+    buf.extend_from_slice(&mdl);
+    buf
+}
+
+#[test]
+fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
+    let malformed = build_minimal_nsbmd_with_block_size(16);
+    assert!(matches!(
+        Nsbmd::parse(&malformed),
+        Err(FormatError::InvalidBlock {
+            format: "MDL0",
+            size: 16,
+            ..
+        })
+    ));
+
+    assert!(matches!(
+        NitroDict::parse(&[0u8; 8], usize::MAX - 2, "MDL0"),
+        Err(FormatError::Truncated { .. })
+    ));
+    assert!(matches!(
+        NitroDict::parse(&[0u8; 4], usize::MAX, "MDL0"),
+        Err(FormatError::Truncated { .. })
+    ));
 }
 
 fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 5]) -> Result<(), FormatError> {

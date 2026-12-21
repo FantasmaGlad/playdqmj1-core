@@ -93,14 +93,10 @@ fn prng_sequences_match_arm9_recurrences() {
 }
 
 #[test]
-fn parallel_instances_stay_bit_identical_and_isolated() {
+fn parallel_instances_stay_bit_identical_and_isolated() -> Result<(), Box<dyn std::error::Error>> {
     let (dmg_bytes, tok_bytes) = synthetic_tables();
-    let dmg = DamageTable::parse(&dmg_bytes);
-    let tok = TokugiTable::parse(&tok_bytes);
-    assert!(dmg.is_ok() && tok.is_ok());
-    let (Ok(dmg), Ok(tok)) = (dmg, tok) else {
-        return;
-    };
+    let dmg = DamageTable::parse(&dmg_bytes)?;
+    let tok = TokugiTable::parse(&tok_bytes)?;
     let rules = BattleRules::new(dmg, tok);
 
     let mut base = BattleState {
@@ -132,24 +128,21 @@ fn parallel_instances_stay_bit_identical_and_isolated() {
     ];
     let mut ev_a = EventBuffer::new();
     let mut ev_b = EventBuffer::new();
-    let sum_a = resolve_turn(&mut a, &actions, &rules, &mut ev_a);
-    let sum_b = resolve_turn(&mut b, &actions, &rules, &mut ev_b);
+    let sum_a = resolve_turn(&mut a, &actions, &rules, &mut ev_a)?;
+    let sum_b = resolve_turn(&mut b, &actions, &rules, &mut ev_b)?;
     assert_eq!(sum_a, sum_b);
     assert_eq!(a, b);
     assert_eq!(ev_a, ev_b);
     assert!(a.combatants[4].hp < 100);
     assert!(a.combatants[0].hp < 120);
+    Ok(())
 }
 
 #[test]
-fn defend_halves_damage_and_resistance_tiers_apply() {
+fn defend_halves_damage_and_resistance_tiers_apply() -> Result<(), Box<dyn std::error::Error>> {
     let (dmg_bytes, tok_bytes) = synthetic_tables();
-    let (Ok(dmg), Ok(tok)) = (
-        DamageTable::parse(&dmg_bytes),
-        TokugiTable::parse(&tok_bytes),
-    ) else {
-        return;
-    };
+    let dmg = DamageTable::parse(&dmg_bytes)?;
+    let tok = TokugiTable::parse(&tok_bytes)?;
     let rules = BattleRules::new(dmg, tok);
 
     let mut unguarded = BattleState {
@@ -163,7 +156,7 @@ fn defend_halves_damage_and_resistance_tiers_apply() {
 
     let mut ev1 = EventBuffer::new();
     let mut ev2 = EventBuffer::new();
-    let _ = resolve_turn(
+    resolve_turn(
         &mut unguarded,
         &[SlotAction {
             actor: 0,
@@ -173,8 +166,8 @@ fn defend_halves_damage_and_resistance_tiers_apply() {
         }],
         &rules,
         &mut ev1,
-    );
-    let _ = resolve_turn(
+    )?;
+    resolve_turn(
         &mut guarded,
         &[
             SlotAction {
@@ -192,7 +185,7 @@ fn defend_halves_damage_and_resistance_tiers_apply() {
         ],
         &rules,
         &mut ev2,
-    );
+    )?;
     let d1 = 100 - unguarded.combatants[4].hp;
     let d2 = 100 - guarded.combatants[4].hp;
     assert_eq!(d2, d1 >> 1);
@@ -210,7 +203,7 @@ fn defend_halves_damage_and_resistance_tiers_apply() {
     absorb_state.combatants[4] = target;
 
     let mut ev3 = EventBuffer::new();
-    let res = resolve_turn(
+    resolve_turn(
         &mut absorb_state,
         &[SlotAction {
             actor: 0,
@@ -220,24 +213,21 @@ fn defend_halves_damage_and_resistance_tiers_apply() {
         }],
         &rules,
         &mut ev3,
-    );
-    assert!(res.is_ok());
+    )?;
     assert!(matches!(
         ev3.as_slice().first().map(|e| e.outcome),
         Some(ActionOutcome::Absorbed { amount }) if amount > 0
     ));
     assert!(absorb_state.combatants[4].hp > 50);
+    Ok(())
 }
 
 #[test]
-fn rejects_out_of_bounds_slots_and_low_mp_without_panicking() {
+fn rejects_out_of_bounds_slots_and_low_mp_without_panicking()
+-> Result<(), Box<dyn std::error::Error>> {
     let (dmg_bytes, tok_bytes) = synthetic_tables();
-    let (Ok(dmg), Ok(tok)) = (
-        DamageTable::parse(&dmg_bytes),
-        TokugiTable::parse(&tok_bytes),
-    ) else {
-        return;
-    };
+    let dmg = DamageTable::parse(&dmg_bytes)?;
+    let tok = TokugiTable::parse(&tok_bytes)?;
     let rules = BattleRules::new(dmg, tok);
     let mut state = BattleState::default();
     state.combatants[0] = sample_unit(0, 50, 30, 10, 30);
@@ -277,21 +267,17 @@ fn rejects_out_of_bounds_slots_and_low_mp_without_panicking() {
             available: 1,
         })
     );
+    Ok(())
 }
 
 #[test]
-fn overlay1_formula_vectors_match_arm9_unicorn_oracle() {
+fn overlay1_formula_vectors_match_arm9_unicorn_oracle() -> Result<(), Box<dyn std::error::Error>> {
     let (dmg_bytes, tok_bytes) = synthetic_tables();
-    let (Ok(dmg), Ok(tok)) = (
-        DamageTable::parse(&dmg_bytes),
-        TokugiTable::parse(&tok_bytes),
-    ) else {
-        return;
-    };
+    let dmg = DamageTable::parse(&dmg_bytes)?;
+    let tok = TokugiTable::parse(&tok_bytes)?;
     let rules = BattleRules::new(dmg, tok);
-    let (Ok(attack), Ok(frizz)) = (rules.tokugi_profile(0), rules.tokugi_profile(1)) else {
-        return;
-    };
+    let attack = rules.tokugi_profile(0)?;
+    let frizz = rules.tokugi_profile(1)?;
 
     let phys_cases = [
         (10u16, 40u16, 0u8, 0i16, 8u32, 0x94A9_BEDA_u32),
@@ -358,4 +344,5 @@ fn overlay1_formula_vectors_match_arm9_unicorn_oracle() {
         let outcome = apply_resistance_and_guard(raw, &d, &frizz, BattleMode::WifiSynced, 4, 0);
         assert_eq!(outcome, *exp);
     }
+    Ok(())
 }

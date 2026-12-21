@@ -25,10 +25,10 @@ fn eval_ai_condition(
 ) -> bool {
     match cond_id {
         0 => !target.is_alive(),
-        1 => target.hp * 2 <= target.max_hp,
-        2 => target.hp * 4 <= target.max_hp,
-        3 => actor.hp * 2 <= actor.max_hp,
-        4 => actor.hp * 4 <= actor.max_hp,
+        1 => u32::from(target.hp) * 2 <= u32::from(target.max_hp),
+        2 => u32::from(target.hp) * 4 <= u32::from(target.max_hp),
+        3 => u32::from(actor.hp) * 2 <= u32::from(actor.max_hp),
+        4 => u32::from(actor.hp) * 4 <= u32::from(actor.max_hp),
         5 => target.is_guarding(),
         6 => actor.tension_stage >= 4,
         7 => target

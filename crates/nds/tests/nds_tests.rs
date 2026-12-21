@@ -1,3 +1,4 @@
+use playdqmj1_nds::nitrofs::MAX_FAT_ENTRIES;
 use playdqmj1_nds::{
     Banner, FpkArchive, Header, Language, NdsError, NitroFs, Region, RegionProfile, Rom, SubPack,
     TableRange, nds_crc16,
@@ -164,6 +165,136 @@ fn detects_fnt_directory_cycle() {
 }
 
 #[test]
+fn rejects_fnt_entry_explosion_across_shared_subtables() {
+    let dir_count: u16 = 200;
+    let files_per_dir: usize = 400;
+    let main_len = usize::from(dir_count) * 8;
+
+    let mut root_sub = Vec::new();
+    for idx in 1..dir_count {
+        let name = format!("d{idx}");
+        let tag = 0x80u8 | u8::try_from(name.len()).unwrap_or(0);
+        root_sub.push(tag);
+        root_sub.extend_from_slice(name.as_bytes());
+        root_sub.extend_from_slice(&(0xF000u16 + idx).to_le_bytes());
+    }
+    root_sub.push(0);
+
+    let shared_sub_off = u32::try_from(main_len + root_sub.len()).unwrap_or(0);
+    let mut shared_sub = Vec::new();
+    for idx in 0..files_per_dir {
+        let name = format!("f{idx}");
+        shared_sub.push(u8::try_from(name.len()).unwrap_or(0));
+        shared_sub.extend_from_slice(name.as_bytes());
+    }
+    shared_sub.push(0);
+
+    let mut fnt = Vec::with_capacity(main_len + root_sub.len() + shared_sub.len());
+    fnt.extend_from_slice(&u32::try_from(main_len).unwrap_or(0).to_le_bytes());
+    fnt.extend_from_slice(&0u16.to_le_bytes());
+    fnt.extend_from_slice(&dir_count.to_le_bytes());
+    for _ in 1..dir_count {
+        fnt.extend_from_slice(&shared_sub_off.to_le_bytes());
+        fnt.extend_from_slice(&0u16.to_le_bytes());
+        fnt.extend_from_slice(&0xF000u16.to_le_bytes());
+    }
+    fnt.extend_from_slice(&root_sub);
+    fnt.extend_from_slice(&shared_sub);
+
+    let fat_off = u32::try_from(fnt.len()).unwrap_or(0);
+    let fat_size = u32::try_from(files_per_dir * 8).unwrap_or(0);
+    let mut rom = fnt;
+    for _ in 0..files_per_dir {
+        rom.extend_from_slice(&0u32.to_le_bytes());
+        rom.extend_from_slice(&1u32.to_le_bytes());
+    }
+
+    let res = NitroFs::parse(
+        &rom,
+        TableRange {
+            offset: 0,
+            size: fat_off,
+        },
+        TableRange {
+            offset: fat_off,
+            size: fat_size,
+        },
+    );
+    assert!(matches!(
+        res,
+        Err(NdsError::TooManyEntries {
+            section: "fnt_files",
+            max: MAX_FAT_ENTRIES,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn handles_max_file_id_and_u32_max_subtable_offset() -> Result<(), NdsError> {
+    let mut rom = vec![0u8; MAX_FAT_ENTRIES * 8 + 32];
+    let fat_off = 32usize;
+    for idx in 0..MAX_FAT_ENTRIES {
+        let base = fat_off + idx * 8;
+        rom[base..base + 4].copy_from_slice(&0u32.to_le_bytes());
+        rom[base + 4..base + 8].copy_from_slice(&1u32.to_le_bytes());
+    }
+    rom[0..4].copy_from_slice(&8u32.to_le_bytes());
+    rom[4..6].copy_from_slice(&u16::MAX.to_le_bytes());
+    rom[6..8].copy_from_slice(&1u16.to_le_bytes());
+    rom[8] = 1;
+    rom[9] = b'a';
+    rom[10] = 0;
+
+    let fat_range = TableRange {
+        offset: u32::try_from(fat_off).unwrap_or(0),
+        size: u32::try_from(MAX_FAT_ENTRIES * 8).unwrap_or(0),
+    };
+    let fs = NitroFs::parse(
+        &rom,
+        TableRange {
+            offset: 0,
+            size: 16,
+        },
+        fat_range,
+    )?;
+    assert_eq!(fs.entries().len(), 1);
+    assert_eq!(fs.entries()[0].file_id, u16::MAX);
+
+    rom[10] = 1;
+    rom[11] = b'b';
+    rom[12] = 0;
+    let overflow = NitroFs::parse(
+        &rom,
+        TableRange {
+            offset: 0,
+            size: 16,
+        },
+        fat_range,
+    );
+    assert!(matches!(
+        overflow,
+        Err(NdsError::TooManyEntries {
+            section: "fnt_files",
+            max: MAX_FAT_ENTRIES,
+            ..
+        })
+    ));
+
+    rom[0..4].copy_from_slice(&u32::MAX.to_le_bytes());
+    let truncated = NitroFs::parse(
+        &rom,
+        TableRange {
+            offset: 0,
+            size: 16,
+        },
+        fat_range,
+    );
+    assert!(matches!(truncated, Err(NdsError::Truncated { .. })));
+    Ok(())
+}
+
+#[test]
 fn parses_and_validates_fpk_and_subpack() -> Result<(), NdsError> {
     let mut fpk = Vec::new();
     fpk.extend_from_slice(b"FPK\0");
@@ -217,14 +348,12 @@ fn region_profiles_cover_eur_usa_jpn() -> Result<(), NdsError> {
 }
 
 #[test]
-fn validates_real_eur_rom_when_present() -> Result<(), NdsError> {
+fn validates_real_eur_rom_when_present() -> Result<(), Box<dyn std::error::Error>> {
     let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
     if !rom_path.is_file() {
         return Ok(());
     }
-    let Ok(bytes) = std::fs::read(rom_path) else {
-        return Ok(());
-    };
+    let bytes = std::fs::read(rom_path)?;
     let rom = Rom::parse(&bytes)?;
     assert_eq!(rom.header().title_str(), "DQM:JOKER");
     assert_eq!(rom.header().game_code_str(), "AJRP");

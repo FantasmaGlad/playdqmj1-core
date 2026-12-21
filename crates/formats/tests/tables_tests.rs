@@ -1,7 +1,10 @@
-use playdqmj1_formats::tables::ai::AiTables;
+use playdqmj1_formats::tables::ai::{
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_STRIDE, AI_TARGET_ALLY_LEN,
+    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+};
 use playdqmj1_formats::tables::encounter::EncounterTable;
 use playdqmj1_formats::tables::growth::{
-    AbilityCurveTable, DamageItemTable, DamageTable, ExperienceTable,
+    AbilityCurveTable, DAMAGE_RECORD_SIZE, DamageItemTable, DamageTable, ExperienceTable,
 };
 use playdqmj1_formats::tables::item::ItemTable;
 use playdqmj1_formats::tables::monster::{
@@ -59,6 +62,29 @@ fn rejects_malformed_tables_without_panicking() {
         ItemTable::parse(b"ITEM\x01\x00\x00\x00\x00"),
         Err(FormatError::InvalidLength { .. })
     ));
+}
+
+#[test]
+fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> {
+    let ai = AiTables::parse(
+        &[0u8; AI_ACTION_LEN],
+        &[0u8; AI_CORRECT_LEN],
+        &[0u8; AI_INTEL_LEN],
+        &[0u8; AI_PATTERN_STRIDE],
+        &[0u8; AI_TARGET_ALLY_LEN],
+        &[0u8; AI_TARGET_ENEMY_LEN],
+        &[0u8; AI_TARGET_ITEM_LEN],
+    )?;
+    assert_eq!(ai.pattern_record(usize::MAX / AI_PATTERN_STRIDE), None);
+    assert_eq!(ai.pattern_record(usize::MAX), None);
+
+    let dmg = DamageTable::parse(&[0u8; DAMAGE_RECORD_SIZE])?;
+    assert_eq!(dmg.entry(usize::MAX / DAMAGE_RECORD_SIZE), None);
+
+    let ditem = DamageItemTable::parse(&[0u8; DAMAGE_RECORD_SIZE])?;
+    assert_eq!(ditem.record(usize::MAX / DAMAGE_RECORD_SIZE), None);
+    assert_eq!(ditem.effect_flags(usize::MAX / DAMAGE_RECORD_SIZE), None);
+    Ok(())
 }
 
 #[test]

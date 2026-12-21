@@ -40,7 +40,7 @@ impl<'a> Nsbta<'a> {
             })?;
             if raw.len() < 8 {
                 return Err(FormatError::Truncated {
-                    expected: offset + 8,
+                    expected: offset.saturating_add(8),
                     actual: srt_block.len(),
                 });
             }

@@ -1,6 +1,6 @@
 # playdqmj1-core
 
-Core Rust library for PlayDQMJ1, a modern reimplementation of Dragon Quest Monsters: Joker. It provides deterministic game formats, save handling, simulation, and protocol modules shared by the client, server, and tooling.
+Core Rust library for PlayDQMJ1, a reimplementation of Dragon Quest Monsters: Joker. It provides deterministic game formats, save handling, and battle simulation modules shared by the client and tooling.
 
 ## Workspace
 
@@ -16,11 +16,11 @@ Core Rust library for PlayDQMJ1, a modern reimplementation of Dragon Quest Monst
 
 | Repository | Role |
 | :--- | :--- |
-| [playdqmj1-core](https://github.com/FantasmaGlad/playdqmj1-core) | Core formats, deterministic logic, and protocol |
-| [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM extraction, inspection, and verification tools |
-| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | Native and WebAssembly 3D and audio client |
-| [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | Multiplayer server, public API, and DS WFC gateway |
-| [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | Static web shell and public portal for play.dqmj1.wiki |
+| [playdqmj1-core](https://github.com/FantasmaGlad/playdqmj1-core) | Core formats, save handling, and deterministic battle simulation |
+| [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM extraction, inspection, and differential verification tools |
+| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | Native and WebAssembly 3D, audio, and F3 diagnostic client |
+| [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | Multiplayer server repository |
+| [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | Static web shell, OPFS storage, and local portal views |
 
 ## License
 
