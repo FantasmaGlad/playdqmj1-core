@@ -3,6 +3,7 @@ use crate::prng::BattlePrng;
 use crate::rules::{BattleRules, ItemFormula, ItemProfile};
 use crate::state::{BattleState, StatusFlags};
 use crate::status::apply_status_cure;
+use crate::transaction::commit_on_success;
 use crate::turn::{ActionOutcome, BattleEvent, EventBuffer};
 
 pub fn eval_item_heal(min_val: u8, max_val: u8, prng: &mut BattlePrng, synced: bool) -> u16 {
@@ -27,14 +28,15 @@ pub fn resolve_battle_item(
     events: &mut EventBuffer,
 ) -> Result<(), SimError> {
     let profile = rules.item_profile(item_id)?;
-    let outcome = apply_item_formula(state, target, profile)?;
-    let hp_after = state.slot(target)?.hp;
-    events.push(BattleEvent {
-        actor,
-        target,
-        tokugi_id: item_id,
-        outcome,
-        target_hp_after: hp_after,
+    commit_on_success(state, events, |next, recorded| {
+        let outcome = apply_item_formula(next, target, profile)?;
+        recorded.push(BattleEvent {
+            actor,
+            target,
+            tokugi_id: item_id,
+            outcome,
+            target_hp_after: next.slot(target)?.hp,
+        })
     })
 }
 

@@ -11,6 +11,7 @@ pub mod rules;
 pub mod scout;
 pub mod state;
 pub mod status;
+mod transaction;
 pub mod turn;
 pub mod validate;
 

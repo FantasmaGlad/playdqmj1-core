@@ -3,6 +3,7 @@ use crate::error::SimError;
 use crate::prng::BattlePrng;
 use crate::rules::{BattleRules, TOKUGI_NORMAL_ATTACK};
 use crate::state::{BattleState, Combatant};
+use crate::transaction::commit_on_success;
 use crate::turn::{ActionOutcome, BattleEvent, EventBuffer};
 
 pub const SCOUT_MAX_BP: u16 = 10_000;
@@ -80,6 +81,19 @@ pub fn roll_scout_success(total_bp: u16, prng: &mut BattlePrng, synced: bool) ->
 }
 
 pub fn resolve_scout_attempt(
+    state: &mut BattleState,
+    party_slots: &[u8],
+    target_slot: u8,
+    owned_count: u16,
+    rules: &BattleRules<'_>,
+    events: &mut EventBuffer,
+) -> Result<ScoutResult, SimError> {
+    commit_on_success(state, events, |next, recorded| {
+        run_scout_attempt(next, party_slots, target_slot, owned_count, rules, recorded)
+    })
+}
+
+fn run_scout_attempt(
     state: &mut BattleState,
     party_slots: &[u8],
     target_slot: u8,

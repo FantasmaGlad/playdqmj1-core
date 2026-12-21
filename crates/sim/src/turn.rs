@@ -14,6 +14,7 @@ use crate::status::{
     PreActionGate, apply_stat_stage_delta, apply_status_cure, check_pre_action_status,
     poison_tick_damage, roll_critical_ready, roll_evasion,
 };
+use crate::transaction::commit_on_success;
 use crate::validate::{mp_after_cost, require_active_slot};
 
 fn apply_hp_delta(
@@ -188,6 +189,17 @@ pub fn resolve_action(
     rules: &BattleRules<'_>,
     events: &mut EventBuffer,
 ) -> Result<(), SimError> {
+    commit_on_success(state, events, |next, recorded| {
+        execute_action(next, action, rules, recorded)
+    })
+}
+
+fn execute_action(
+    state: &mut BattleState,
+    action: SlotAction,
+    rules: &BattleRules<'_>,
+    events: &mut EventBuffer,
+) -> Result<(), SimError> {
     require_active_slot(state, action.actor)?;
     require_active_slot(state, action.target)?;
     if !state.slot(action.actor)?.is_alive() {
@@ -225,6 +237,10 @@ pub fn end_turn(state: &mut BattleState) {
 }
 
 pub fn tick_end_of_turn(state: &mut BattleState, events: &mut EventBuffer) -> Result<(), SimError> {
+    commit_on_success(state, events, apply_end_of_turn)
+}
+
+fn apply_end_of_turn(state: &mut BattleState, events: &mut EventBuffer) -> Result<(), SimError> {
     for (idx, unit) in state.combatants.iter_mut().enumerate() {
         let slot = u8::try_from(idx).unwrap_or(0);
         let dmg = poison_tick_damage(unit);
@@ -253,7 +269,7 @@ fn execute_gated_action(
     require_active_slot(state, action.actor)?;
     require_active_slot(state, action.target)?;
     if !state.slot(action.actor)?.is_alive() {
-        return resolve_action(state, action, rules, events);
+        return execute_action(state, action, rules, events);
     }
     match check_pre_action_status(state, action.actor)? {
         PreActionGate::Blocked => {
@@ -285,7 +301,36 @@ fn execute_gated_action(
             });
         }
     }
-    resolve_action(state, action, rules, events)
+    execute_action(state, action, rules, events)
+}
+
+fn roll_turn_order(
+    state: &mut BattleState,
+    actions: &[SlotAction],
+    rules: &BattleRules<'_>,
+) -> Result<([InitiativeEntry; MAX_SLOTS], usize), SimError> {
+    let synced = state.mode.uses_synced_prng();
+    let count = actions.len().min(MAX_SLOTS);
+    let mut order = [InitiativeEntry::default(); MAX_SLOTS];
+    for (idx, (entry, action)) in order.iter_mut().zip(actions).enumerate() {
+        let unit = *state.slot(action.actor)?;
+        let tokugi_id = action.kind.tokugi_id();
+        let flags = rules.tokugi_profile(tokugi_id).map_or(0, |p| p.flags);
+        *entry = InitiativeEntry {
+            slot: u8::try_from(idx).unwrap_or(0),
+            tokugi_id,
+            score: compute_initiative_score(
+                action.actor,
+                &unit,
+                tokugi_id,
+                flags,
+                &mut state.prng,
+                synced,
+            ),
+        };
+    }
+    sort_turn_order(&mut order[..count], &mut state.prng, synced);
+    Ok((order, count))
 }
 
 pub fn resolve_ordered_turn(
@@ -294,37 +339,25 @@ pub fn resolve_ordered_turn(
     rules: &BattleRules<'_>,
     events: &mut EventBuffer,
 ) -> Result<TurnSummary, SimError> {
+    commit_on_success(state, events, |next, recorded| {
+        run_turn(next, actions, rules, recorded)
+    })
+}
+
+fn run_turn(
+    state: &mut BattleState,
+    actions: &[SlotAction],
+    rules: &BattleRules<'_>,
+    events: &mut EventBuffer,
+) -> Result<TurnSummary, SimError> {
     events.clear();
     let pre_digest = state.state_digest();
     let pre_draws = state.prng.draws;
-    let synced = state.mode.uses_synced_prng();
-    let count = actions.len().min(MAX_SLOTS);
-    let mut order = [InitiativeEntry::default(); MAX_SLOTS];
-    for i in 0..count {
-        let act = actions[i];
-        let unit = *state.slot(act.actor)?;
-        let flags = rules
-            .tokugi_profile(act.kind.tokugi_id())
-            .map_or(0, |p| p.flags);
-        let score = compute_initiative_score(
-            act.actor,
-            &unit,
-            act.kind.tokugi_id(),
-            flags,
-            &mut state.prng,
-            synced,
-        );
-        order[i] = InitiativeEntry {
-            slot: u8::try_from(i).unwrap_or(0),
-            tokugi_id: act.kind.tokugi_id(),
-            score,
-        };
-    }
-    sort_turn_order(&mut order[..count], &mut state.prng, synced);
+    let (order, count) = roll_turn_order(state, actions, rules)?;
     for entry in &order[..count] {
         execute_gated_action(state, actions[usize::from(entry.slot)], rules, events)?;
     }
-    tick_end_of_turn(state, events)?;
+    apply_end_of_turn(state, events)?;
     Ok(TurnSummary {
         turn: state.turn,
         pre_digest,
