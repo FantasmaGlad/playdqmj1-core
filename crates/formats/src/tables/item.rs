@@ -13,6 +13,14 @@ impl<'a> ItemEntry<'a> {
         self.raw
     }
 
+    pub fn min_effect(&self) -> u8 {
+        self.raw.get(5).copied().unwrap_or(0)
+    }
+
+    pub fn max_effect(&self) -> u8 {
+        self.raw.get(6).copied().unwrap_or(0)
+    }
+
     pub fn buy_price(&self) -> u32 {
         read_u32_le(self.raw, 0x0C).unwrap_or(0)
     }

@@ -39,3 +39,10 @@ path = "fuzz_targets/save_slot.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "battle_turn"
+path = "fuzz_targets/battle_turn.rs"
+test = false
+doc = false
+bench = false

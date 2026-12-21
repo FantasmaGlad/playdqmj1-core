@@ -1,13 +1,18 @@
-use playdqmj1_formats::tables::growth::DamageTable;
+use playdqmj1_formats::tables::ai::AiTables;
+use playdqmj1_formats::tables::growth::{DamageItemTable, DamageTable};
+use playdqmj1_formats::tables::item::ItemTable;
 use playdqmj1_formats::tables::skill::{TokugiEntry, TokugiTable};
 
 use crate::error::SimError;
 
 pub const TOKUGI_NORMAL_ATTACK: u8 = 0;
 pub const TOKUGI_DEFEND: u8 = 218;
+pub const TOKUGI_PSYCHE_UP: u8 = 220;
+pub const FLAG_FAST_PRIORITY: u32 = 1 << 4;
 pub const FLAG_CRIT_ALLOWED: u32 = 1 << 5;
 pub const FLAG_GUARD_HALVED: u32 = 1 << 6;
 pub const FLAG_BARRIER_HALVED: u32 = 1 << 7;
+pub const FLAG_ATK_STAGE: u32 = 1 << 10;
 pub const TENSION_FLAG_SCALE: u16 = 1 << 0;
 pub const TENSION_FLAG_LEVEL_BONUS: u16 = 1 << 1;
 
@@ -16,6 +21,12 @@ pub enum FormulaKind {
     Physical,
     Defend,
     Spell,
+    CurePoison,
+    CureParalysisSleep,
+    BuffAttack,
+    PsycheUp,
+    ItemHeal,
+    ItemCure,
     Unsupported(u8),
 }
 
@@ -25,6 +36,12 @@ impl FormulaKind {
             0 => Self::Physical,
             1 => Self::Defend,
             2..=15 => Self::Spell,
+            39 => Self::CurePoison,
+            40 => Self::CureParalysisSleep,
+            41 => Self::BuffAttack,
+            177 => Self::PsycheUp,
+            191..=196 => Self::ItemHeal,
+            197..=200 => Self::ItemCure,
             other => Self::Unsupported(other),
         }
     }
@@ -77,11 +94,49 @@ impl TokugiProfile {
 pub struct BattleRules<'a> {
     damage: DamageTable<'a>,
     tokugi: TokugiTable<'a>,
+    damage_items: Option<DamageItemTable<'a>>,
+    items: Option<ItemTable<'a>>,
+    ai: Option<AiTables<'a>>,
 }
 
 impl<'a> BattleRules<'a> {
     pub const fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Self {
-        Self { damage, tokugi }
+        Self {
+            damage,
+            tokugi,
+            damage_items: None,
+            items: None,
+            ai: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_items(
+        mut self,
+        damage_items: DamageItemTable<'a>,
+        items: ItemTable<'a>,
+    ) -> Self {
+        self.damage_items = Some(damage_items);
+        self.items = Some(items);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_ai(mut self, ai: AiTables<'a>) -> Self {
+        self.ai = Some(ai);
+        self
+    }
+
+    pub const fn damage_items(&self) -> Option<DamageItemTable<'a>> {
+        self.damage_items
+    }
+
+    pub const fn items(&self) -> Option<ItemTable<'a>> {
+        self.items
+    }
+
+    pub const fn ai(&self) -> Option<AiTables<'a>> {
+        self.ai
     }
 
     pub fn tokugi_profile(&self, tokugi_id: u8) -> Result<TokugiProfile, SimError> {

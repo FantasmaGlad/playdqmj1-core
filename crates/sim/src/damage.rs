@@ -83,8 +83,8 @@ pub fn eval_physical_base(
     prng: &mut BattlePrng,
 ) -> i16 {
     let synced = mode.uses_synced_prng();
-    let atk = i32::from(attacker.attack);
-    let def = i32::from(defender.defense);
+    let atk = i32::from(attacker.effective_attack());
+    let def = i32::from(defender.effective_defense());
     let half_def = def >> 1;
     let base = (atk - half_def) >> 1;
     let raw = if base < 1 {
@@ -116,7 +116,7 @@ pub fn eval_critical_base(
     prng: &mut BattlePrng,
 ) -> i16 {
     let roll = i32::try_from(prng.next_u32(mode.uses_synced_prng()) % 10).unwrap_or(0);
-    let atk = i32::from(attacker.attack);
+    let atk = i32::from(attacker.effective_attack());
     let crit = trunc_i16((atk * (95 + roll)) / 100);
     if (profile.tension_flags & TENSION_FLAG_SCALE) == 0 {
         return crit;
@@ -173,7 +173,7 @@ pub fn eval_spell_base(
         let rem = i32::try_from(prng.next_rem(synced, span)).unwrap_or(0);
         trunc_i16(min_pow + rem)
     } else {
-        let wis = i32::from(attacker.wisdom);
+        let wis = i32::from(attacker.effective_wisdom());
         if wis < min_wis {
             trunc_i16(min_pow)
         } else if wis > max_wis {

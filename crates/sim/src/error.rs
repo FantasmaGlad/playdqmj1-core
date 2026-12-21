@@ -11,6 +11,12 @@ pub enum SimError {
     InvalidTokugi {
         tokugi_id: u8,
     },
+    InvalidItem {
+        item_id: u8,
+    },
+    MissingCatalog {
+        name: &'static str,
+    },
     UnsupportedFormula {
         tokugi_id: u8,
         formula: u8,
@@ -31,6 +37,8 @@ impl fmt::Display for SimError {
             Self::InvalidSlot { slot } => write!(f, "invalid combatant slot {slot}"),
             Self::InactiveSlot { slot } => write!(f, "inactive combatant slot {slot}"),
             Self::InvalidTokugi { tokugi_id } => write!(f, "unknown tokugi id {tokugi_id}"),
+            Self::InvalidItem { item_id } => write!(f, "unknown item id {item_id}"),
+            Self::MissingCatalog { name } => write!(f, "missing battle catalog {name}"),
             Self::UnsupportedFormula { tokugi_id, formula } => {
                 write!(f, "unsupported formula {formula} for tokugi {tokugi_id}")
             }
