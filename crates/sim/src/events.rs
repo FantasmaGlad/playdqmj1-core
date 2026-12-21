@@ -72,11 +72,19 @@ impl Default for BattleEvent {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 pub struct EventBuffer {
     events: [BattleEvent; MAX_TURN_EVENTS],
     len: usize,
 }
+
+impl PartialEq for EventBuffer {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_slice() == other.as_slice()
+    }
+}
+
+impl Eq for EventBuffer {}
 
 impl Default for EventBuffer {
     fn default() -> Self {
