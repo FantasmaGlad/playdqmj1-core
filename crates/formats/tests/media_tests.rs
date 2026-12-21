@@ -123,11 +123,11 @@ fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
     ));
 
     assert!(matches!(
-        NitroDict::parse(&[0u8; 8], usize::MAX - 2, "MDL0"),
+        NitroDict::parse(&[0u8; 8], usize::MAX - 2),
         Err(FormatError::Truncated { .. })
     ));
     assert!(matches!(
-        NitroDict::parse(&[0u8; 4], usize::MAX, "MDL0"),
+        NitroDict::parse(&[0u8; 4], usize::MAX),
         Err(FormatError::Truncated { .. })
     ));
 }

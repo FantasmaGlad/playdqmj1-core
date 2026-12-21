@@ -25,7 +25,7 @@ impl<'a> Nsbma<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BMA0_MAGIC, "NSBMA")?;
         let mat_block = nitro.require_block(MAT0_MAGIC, "NSBMA")?;
-        let dict = NitroDict::parse(mat_block, 8, "MAT0")?;
+        let dict = NitroDict::parse(mat_block, 8)?;
         let mut animations = Vec::with_capacity(dict.len());
         for entry in dict.entries() {
             let offset = read_u32_le(entry.data, 0)? as usize;

@@ -1,8 +1,8 @@
 mod rom;
 
 use playdqmj1_formats::tables::ai::{
-    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_STRIDE, AI_TARGET_ALLY_LEN,
-    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_BLOCK_BYTES, AI_PATTERN_RULES,
+    AI_TARGET_ALLY_LEN, AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
 };
 use playdqmj1_formats::tables::encounter::EncounterTable;
 use playdqmj1_formats::tables::growth::{
@@ -94,13 +94,32 @@ fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> 
         &[0u8; AI_ACTION_LEN],
         &[0u8; AI_CORRECT_LEN],
         &[0u8; AI_INTEL_LEN],
-        &[0u8; AI_PATTERN_STRIDE],
+        &[0u8; AI_PATTERN_BLOCK_BYTES],
         &[0u8; AI_TARGET_ALLY_LEN],
         &[0u8; AI_TARGET_ENEMY_LEN],
         &[0u8; AI_TARGET_ITEM_LEN],
     )?;
-    assert_eq!(ai.pattern_record(usize::MAX / AI_PATTERN_STRIDE), None);
-    assert_eq!(ai.pattern_record(usize::MAX), None);
+    assert_eq!(ai.pattern_group_count(), 1);
+    assert!(ai.pattern_rule(0, AI_PATTERN_RULES - 1).is_some());
+    assert_eq!(ai.pattern_rule(0, AI_PATTERN_RULES), None);
+    assert_eq!(ai.pattern_rule(1, 0), None);
+    assert_eq!(ai.pattern_rule(u8::MAX, usize::MAX), None);
+    assert_eq!(
+        AiTables::parse(
+            ai.action,
+            ai.correct,
+            ai.intel,
+            &[0u8; 16],
+            ai.target_ally,
+            ai.target_enemy,
+            ai.target_item,
+        ),
+        Err(FormatError::InvalidAlignment {
+            table: "AI_PatternTbl",
+            size: 16,
+            stride: AI_PATTERN_BLOCK_BYTES,
+        })
+    );
 
     let dmg = DamageTable::parse(&[0u8; DAMAGE_RECORD_SIZE])?;
     assert_eq!(dmg.entry(usize::MAX / DAMAGE_RECORD_SIZE), None);
@@ -180,7 +199,7 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
         get("AI_TargetSelectEnemyTbl.bin")?,
         get("AI_TargetSelectItemTbl.bin")?,
     )?;
-    assert_eq!(ai.pattern_count(), 1_965);
+    assert_eq!(ai.pattern_group_count(), 131);
 
     assert_eq!(ChgMnstrTable::parse(get("ChgMnstrTbl.bin")?)?.len(), 51);
     assert_eq!(

@@ -16,7 +16,6 @@ use crate::g3d::name::ResourceName;
 use crate::nitro::{NITRO_HEADER_LEN, NitroHeader};
 
 pub const MAX_NITRO_BLOCKS: usize = 16;
-pub const MAX_DICT_ENTRIES: usize = 4_096;
 const DICT_NAME_LEN: usize = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -105,7 +104,7 @@ pub struct NitroDict<'a> {
 }
 
 impl<'a> NitroDict<'a> {
-    pub fn parse(data: &'a [u8], offset: usize, format: &'static str) -> Result<Self, FormatError> {
+    pub fn parse(data: &'a [u8], offset: usize) -> Result<Self, FormatError> {
         let truncated = |len: usize| FormatError::Truncated {
             expected: offset.saturating_add(len),
             actual: data.len(),
@@ -115,13 +114,6 @@ impl<'a> NitroDict<'a> {
             .filter(|base| base.len() >= 8)
             .ok_or_else(|| truncated(8))?;
         let count = usize::from(base[1]);
-        if count > MAX_DICT_ENTRIES {
-            return Err(FormatError::TooManyRecords {
-                table: format,
-                count,
-                max: MAX_DICT_ENTRIES,
-            });
-        }
         let records_header = usize::from(read_u16_le(base, 6)?);
         let record_size = usize::from(read_u16_le(base, records_header)?);
         let records_start = records_header + 4;

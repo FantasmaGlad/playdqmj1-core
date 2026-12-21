@@ -66,14 +66,6 @@ impl<'a> TokugiEntry<'a> {
         read_u16_le(self.raw, 2).unwrap_or(0)
     }
 
-    pub fn min_power(&self) -> u16 {
-        read_u16_le(self.raw, 8).unwrap_or(0)
-    }
-
-    pub fn max_power(&self) -> u16 {
-        read_u16_le(self.raw, 10).unwrap_or(0)
-    }
-
     pub fn solo_enemy_min_power(&self) -> i16 {
         i16::from_le_bytes([self.raw[8], self.raw[9]])
     }

@@ -157,7 +157,7 @@ impl<'a> Nsbtx<'a> {
 }
 
 fn parse_textures(block: &[u8], dict_offset: usize) -> Result<Vec<TextureInfo<'_>>, FormatError> {
-    let dict = NitroDict::parse(block, dict_offset, "TEX0_tex")?;
+    let dict = NitroDict::parse(block, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {
@@ -178,7 +178,7 @@ fn parse_textures(block: &[u8], dict_offset: usize) -> Result<Vec<TextureInfo<'_
 }
 
 fn parse_palettes(block: &[u8], dict_offset: usize) -> Result<Vec<PaletteInfo<'_>>, FormatError> {
-    let dict = NitroDict::parse(block, dict_offset, "TEX0_pal")?;
+    let dict = NitroDict::parse(block, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {

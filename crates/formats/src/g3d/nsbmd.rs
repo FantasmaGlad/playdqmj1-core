@@ -20,7 +20,7 @@ impl<'a> Nsbmd<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BMD0_MAGIC, "NSBMD")?;
         let mdl_block = nitro.require_block(MDL0_MAGIC, "NSBMD")?;
-        let dict = NitroDict::parse(mdl_block, 8, "MDL0")?;
+        let dict = NitroDict::parse(mdl_block, 8)?;
         let models = dict
             .entries()
             .iter()

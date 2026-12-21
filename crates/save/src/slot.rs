@@ -10,7 +10,6 @@ pub const SAVE_SLOT_SIZE: usize = 0xA644;
 pub const SAVE_SLOT_SIZE_U32: u32 = 0xA644;
 pub const SAVE_FLASH_SIZE: usize = 0x40000;
 pub const SAVE_SECTOR_STRIDE: usize = 0x10000;
-pub const SAVE_PAGE_STRIDE: usize = 0xA700;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayTime {

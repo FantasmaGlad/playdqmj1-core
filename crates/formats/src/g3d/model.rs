@@ -95,7 +95,7 @@ impl<'a> ModelInfo<'a> {
 
     pub fn polygons(&self) -> Result<Vec<Polygon<'a>>, FormatError> {
         let section = self.section(0x0C, "MDL0_POLYGON")?;
-        let dict = NitroDict::parse(section, 0, "MDL0_POLYGON")?;
+        let dict = NitroDict::parse(section, 0)?;
         dict.entries()
             .iter()
             .map(|entry| {
@@ -107,7 +107,7 @@ impl<'a> ModelInfo<'a> {
 
     pub fn materials(&self) -> Result<MaterialSet<'a>, FormatError> {
         let section = self.section(0x08, "MDL0_MATERIAL")?;
-        let dict = NitroDict::parse(section, 4, "MDL0_MATERIAL")?;
+        let dict = NitroDict::parse(section, 4)?;
         let materials = dict
             .entries()
             .iter()
@@ -130,7 +130,7 @@ impl<'a> ModelInfo<'a> {
                 expected: NODE_DICT_OFFSET,
                 actual: self.raw.len(),
             })?;
-        let dict = NitroDict::parse(base, 0, "MDL0_NODE")?;
+        let dict = NitroDict::parse(base, 0)?;
         dict.entries()
             .iter()
             .map(|entry| node_at(base, read_u32_le(entry.data, 0)? as usize, entry.name))
@@ -234,7 +234,7 @@ fn bindings(
     material_count: usize,
 ) -> Result<Vec<MaterialBinding<'_>>, FormatError> {
     let dict_offset = usize::from(read_u16_le(section, dict_pointer)?);
-    let dict = NitroDict::parse(section, dict_offset, "MDL0_BINDING")?;
+    let dict = NitroDict::parse(section, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {

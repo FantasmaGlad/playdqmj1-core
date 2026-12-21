@@ -35,10 +35,6 @@ pub enum FormatError {
         offset: usize,
         size: usize,
     },
-    UnsupportedVersion {
-        format: &'static str,
-        version: u16,
-    },
     MissingBlock {
         format: &'static str,
         magic: [u8; 4],
@@ -101,9 +97,6 @@ impl fmt::Display for FormatError {
                     f,
                     "invalid {format} block: offset={offset:#x}, size={size:#x}"
                 )
-            }
-            Self::UnsupportedVersion { format, version } => {
-                write!(f, "unsupported {format} version: {version:#06x}")
             }
             Self::MissingBlock { format, magic } => {
                 write!(f, "{format} has no {magic:?} block")
