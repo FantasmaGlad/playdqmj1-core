@@ -1,67 +1,14 @@
+mod fixture;
+
+use fixture::{Tables, unit};
 use playdqmj1_formats::tables::ai::{AI_RULE_TERMINATOR, AI_SCORE_VETO, AiTables};
-use playdqmj1_formats::tables::growth::{DamageItemTable, DamageTable};
-use playdqmj1_formats::tables::item::ItemTable;
-use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::{
-    ActionKind, ActionOutcome, AiCandidate, BattleMode, BattlePrng, BattleRules, BattleState,
-    Combatant, CombatantFlags, EventBuffer, InitiativeEntry, PrngState, SCOUT_MAX_BP, SlotAction,
-    StatKind, StatusFlags, apply_scout_curve, apply_status, compute_initiative_score,
-    eval_item_heal, eval_scout_contribution_bp, resolve_action, resolve_ordered_turn,
-    resolve_scout_attempt, roll_scout_success, score_ai_candidate, select_ai_action,
-    sort_turn_order, tick_end_of_turn,
+    ActionKind, ActionOutcome, AiCandidate, BattleMode, BattlePrng, BattleState, CombatantFlags,
+    EventBuffer, InitiativeEntry, PrngState, SCOUT_MAX_BP, SlotAction, StatKind, StatusFlags,
+    apply_scout_curve, apply_status, compute_initiative_score, eval_item_heal,
+    eval_scout_contribution_bp, resolve_action, resolve_ordered_turn, resolve_scout_attempt,
+    roll_scout_success, score_ai_candidate, select_ai_action, sort_turn_order, tick_end_of_turn,
 };
-
-fn build_tables() -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
-    let mut dmg = vec![0u8; 256 * 8];
-    dmg[8] = 2;
-    dmg[39 * 8] = 39;
-    dmg[40 * 8] = 40;
-    dmg[41 * 8] = 41;
-    dmg[218 * 8] = 1;
-    dmg[220 * 8] = 177;
-
-    let mut tok = vec![0u8; 256 * 40];
-    tok[28..32].copy_from_slice(&0x03B1_EF61u32.to_le_bytes());
-    tok[32..34].copy_from_slice(&9999u16.to_le_bytes());
-    tok[34..36].copy_from_slice(&3u16.to_le_bytes());
-    tok[218 * 40 + 28..218 * 40 + 32].copy_from_slice(&0x0002_0810u32.to_le_bytes());
-    tok[220 * 40 + 28..220 * 40 + 32].copy_from_slice(&0x0002_0800u32.to_le_bytes());
-
-    let mut ditem = vec![0u8; 16 * 8];
-    ditem[0] = 191;
-    ditem[8] = 197;
-    ditem[16] = 201;
-
-    let mut items = vec![0u8; 8 + 16 * 92];
-    items[0..4].copy_from_slice(b"ITEM");
-    items[4..8].copy_from_slice(&16u32.to_le_bytes());
-    items[8 + 5] = 30;
-    items[8 + 6] = 40;
-    items[8 + 92 + 5] = 10;
-    items[8 + 92 + 6] = 10;
-    items[8 + 184 + 5] = 15;
-    items[8 + 184 + 6] = 25;
-    (dmg, tok, ditem, items)
-}
-
-fn unit(side: u8, hp: u16, atk: u16, def: u16, agi: u16) -> Combatant {
-    Combatant {
-        flags: CombatantFlags::new(CombatantFlags::ACTIVE),
-        side,
-        level: 5,
-        hp,
-        max_hp: hp,
-        initial_hp: hp,
-        mp: 20,
-        max_mp: 20,
-        attack: atk,
-        defense: def,
-        agility: agi,
-        wisdom: 20,
-        scout_rate: 100,
-        ..Combatant::default()
-    }
-}
 
 #[test]
 fn initiative_priorities_and_overlay1_tie_break_sort() {
@@ -104,15 +51,8 @@ fn initiative_priorities_and_overlay1_tie_break_sort() {
 
 #[test]
 fn statuses_and_psyche_up_in_ordered_turn() -> Result<(), String> {
-    let (dmg_r, tok_r, ditem_r, item_r) = build_tables();
-    let rules = BattleRules::new(
-        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
-        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
-    )
-    .with_items(
-        DamageItemTable::parse(&ditem_r).map_err(|e| format!("{e}"))?,
-        ItemTable::parse(&item_r).map_err(|e| format!("{e}"))?,
-    );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
 
     let mut state = BattleState {
         mode: BattleMode::WifiSynced,
@@ -165,15 +105,8 @@ fn statuses_and_psyche_up_in_ordered_turn() -> Result<(), String> {
 
 #[test]
 fn items_and_stat_stages_work_deterministically() -> Result<(), String> {
-    let (dmg_r, tok_r, ditem_r, item_r) = build_tables();
-    let rules = BattleRules::new(
-        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
-        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
-    )
-    .with_items(
-        DamageItemTable::parse(&ditem_r).map_err(|e| format!("{e}"))?,
-        ItemTable::parse(&item_r).map_err(|e| format!("{e}"))?,
-    );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
 
     let mut state = BattleState {
         mode: BattleMode::WifiSynced,
@@ -286,11 +219,8 @@ fn scouting_curve_contribution_and_roll_match_overlay1() -> Result<(), String> {
     assert_eq!(high.rounded_bp, SCOUT_MAX_BP);
     assert!(high.succeeded);
 
-    let (dmg_r, tok_r, _, _) = build_tables();
-    let rules = BattleRules::new(
-        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
-        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
-    );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
     let mut state = BattleState {
         mode: BattleMode::Solo,
         prng: BattlePrng::new(PrngState::new(0x4302, 0xED2B_2EA5), PrngState::default()),
@@ -308,11 +238,8 @@ fn scouting_curve_contribution_and_roll_match_overlay1() -> Result<(), String> {
 
 #[test]
 fn multi_table_ai_scores_intel_gates_and_vetoes() -> Result<(), String> {
-    let (dmg_r, tok_r, _, _) = build_tables();
-    let rules = BattleRules::new(
-        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
-        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
-    );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
     let mut action = [0u8; 256];
     action[0] = 0;
     action[218] = 1;
@@ -376,11 +303,8 @@ fn multi_table_ai_scores_intel_gates_and_vetoes() -> Result<(), String> {
 
 #[test]
 fn ai_hp_ratio_conditions_do_not_overflow_u16() -> Result<(), String> {
-    let (dmg_r, tok_r, _, _) = build_tables();
-    let rules = BattleRules::new(
-        DamageTable::parse(&dmg_r).map_err(|e| format!("{e}"))?,
-        TokugiTable::parse(&tok_r).map_err(|e| format!("{e}"))?,
-    );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
     let action = [0u8; 256];
     let correct = [0u8; 2_048];
     let intel = [1u8; 2_560];

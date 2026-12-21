@@ -12,6 +12,7 @@ pub mod scout;
 pub mod state;
 pub mod status;
 pub mod turn;
+pub mod validate;
 
 pub use ai::{AiCandidate, MAX_AI_CANDIDATES, score_ai_candidate, select_ai_action};
 pub use damage::{DamageEval, ResistanceOutcome};
@@ -19,7 +20,7 @@ pub use error::SimError;
 pub use initiative::{InitiativeEntry, compute_initiative_score, sort_turn_order};
 pub use item::{eval_item_heal, resolve_battle_item};
 pub use prng::{AnsiLcg, BattlePrng, PrngState};
-pub use rules::{BattleRules, FormulaKind, TokugiProfile};
+pub use rules::{BattleRules, FormulaKind, ItemFormula, ItemProfile, TokugiProfile};
 pub use scout::{
     SCOUT_MAX_BP, ScoutResult, apply_scout_curve, eval_scout_contribution_bp,
     resolve_scout_attempt, roll_scout_success,
@@ -36,3 +37,4 @@ pub use turn::{
     ActionKind, ActionOutcome, BattleEvent, EventBuffer, MAX_TURN_EVENTS, SlotAction, TurnSummary,
     end_turn, resolve_action, resolve_ordered_turn, resolve_turn, tick_end_of_turn,
 };
+pub use validate::validate_action;

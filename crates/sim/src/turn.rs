@@ -14,13 +14,7 @@ use crate::status::{
     PreActionGate, apply_stat_stage_delta, apply_status_cure, check_pre_action_status,
     poison_tick_damage, roll_critical_ready, roll_evasion,
 };
-
-fn validate_active_slot(state: &BattleState, slot: u8) -> Result<(), SimError> {
-    if !state.slot(slot)?.is_active() {
-        return Err(SimError::InactiveSlot { slot });
-    }
-    Ok(())
-}
+use crate::validate::{mp_after_cost, require_active_slot};
 
 fn apply_hp_delta(
     state: &mut BattleState,
@@ -156,19 +150,6 @@ fn apply_support_formula(
     }
 }
 
-fn spend_mp(state: &mut BattleState, actor_slot: u8, mp_cost: u16) -> Result<(), SimError> {
-    let mp = state.slot(actor_slot)?.mp;
-    if mp < mp_cost {
-        return Err(SimError::InsufficientMp {
-            slot: actor_slot,
-            required: mp_cost,
-            available: mp,
-        });
-    }
-    state.slot_mut(actor_slot)?.mp = mp - mp_cost;
-    Ok(())
-}
-
 fn resolve_damage_action(
     state: &mut BattleState,
     action: SlotAction,
@@ -207,8 +188,8 @@ pub fn resolve_action(
     rules: &BattleRules<'_>,
     events: &mut EventBuffer,
 ) -> Result<(), SimError> {
-    validate_active_slot(state, action.actor)?;
-    validate_active_slot(state, action.target)?;
+    require_active_slot(state, action.actor)?;
+    require_active_slot(state, action.target)?;
     if !state.slot(action.actor)?.is_alive() {
         return events.push(BattleEvent {
             actor: action.actor,
@@ -221,8 +202,9 @@ pub fn resolve_action(
     if let ActionKind::Item(item_id) = action.kind {
         return resolve_battle_item(state, action.actor, action.target, item_id, rules, events);
     }
-    let profile = rules.tokugi_profile(action.kind.tokugi_id())?;
-    spend_mp(state, action.actor, profile.mp_cost)?;
+    let profile = rules.supported_tokugi(action.kind.tokugi_id())?;
+    let remaining_mp = mp_after_cost(state, action.actor, profile.mp_cost)?;
+    state.slot_mut(action.actor)?.mp = remaining_mp;
     if let Some((target_slot, outcome)) = apply_support_formula(state, action, profile.formula)? {
         return events.push(BattleEvent {
             actor: action.actor,
@@ -290,8 +272,8 @@ fn execute_gated_action(
     rules: &BattleRules<'_>,
     events: &mut EventBuffer,
 ) -> Result<(), SimError> {
-    validate_active_slot(state, action.actor)?;
-    validate_active_slot(state, action.target)?;
+    require_active_slot(state, action.actor)?;
+    require_active_slot(state, action.target)?;
     if !state.slot(action.actor)?.is_alive() {
         return resolve_action(state, action, rules, events);
     }

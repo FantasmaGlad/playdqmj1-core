@@ -21,6 +21,10 @@ pub enum SimError {
         tokugi_id: u8,
         formula: u8,
     },
+    UnsupportedItem {
+        item_id: u8,
+        formula: u8,
+    },
     InsufficientMp {
         slot: u8,
         required: u16,
@@ -41,6 +45,9 @@ impl fmt::Display for SimError {
             Self::MissingCatalog { name } => write!(f, "missing battle catalog {name}"),
             Self::UnsupportedFormula { tokugi_id, formula } => {
                 write!(f, "unsupported formula {formula} for tokugi {tokugi_id}")
+            }
+            Self::UnsupportedItem { item_id, formula } => {
+                write!(f, "unsupported formula {formula} for item {item_id}")
             }
             Self::InsufficientMp {
                 slot,

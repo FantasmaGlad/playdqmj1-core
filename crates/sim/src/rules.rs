@@ -4,6 +4,7 @@ use playdqmj1_formats::tables::item::ItemTable;
 use playdqmj1_formats::tables::skill::{TokugiEntry, TokugiTable};
 
 use crate::error::SimError;
+use crate::events::ActionKind;
 
 pub const TOKUGI_NORMAL_ATTACK: u8 = 0;
 pub const TOKUGI_DEFEND: u8 = 218;
@@ -91,6 +92,34 @@ impl TokugiProfile {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemFormula {
+    RestoreHp,
+    CurePoison,
+    CureAilments,
+    RestoreMp,
+}
+
+impl ItemFormula {
+    pub const fn from_index(idx: u8) -> Option<Self> {
+        match idx {
+            191..=196 => Some(Self::RestoreHp),
+            197 => Some(Self::CurePoison),
+            198..=200 => Some(Self::CureAilments),
+            39 | 201..=205 => Some(Self::RestoreMp),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemProfile {
+    pub id: u8,
+    pub formula: ItemFormula,
+    pub min_effect: u8,
+    pub max_effect: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BattleRules<'a> {
     damage: DamageTable<'a>,
     tokugi: TokugiTable<'a>,
@@ -150,5 +179,41 @@ impl<'a> BattleRules<'a> {
             .get(idx)
             .ok_or(SimError::InvalidTokugi { tokugi_id })?;
         Ok(TokugiProfile::from_entry(tokugi_id, formula_idx, entry))
+    }
+
+    pub(crate) fn supported_tokugi(&self, tokugi_id: u8) -> Result<TokugiProfile, SimError> {
+        let profile = self.tokugi_profile(tokugi_id)?;
+        if let FormulaKind::Unsupported(formula) = profile.formula {
+            return Err(SimError::UnsupportedFormula { tokugi_id, formula });
+        }
+        Ok(profile)
+    }
+
+    pub fn item_profile(&self, item_id: u8) -> Result<ItemProfile, SimError> {
+        let items = self
+            .items
+            .ok_or(SimError::MissingCatalog { name: "ItemTbl" })?;
+        let damage_items = self.damage_items.ok_or(SimError::MissingCatalog {
+            name: "DamageItemTbl",
+        })?;
+        let idx = usize::from(item_id);
+        let entry = items.get(idx).ok_or(SimError::InvalidItem { item_id })?;
+        let formula = damage_items
+            .formula_index(idx)
+            .ok_or(SimError::InvalidItem { item_id })?;
+        Ok(ItemProfile {
+            id: item_id,
+            formula: ItemFormula::from_index(formula)
+                .ok_or(SimError::UnsupportedItem { item_id, formula })?,
+            min_effect: entry.min_effect(),
+            max_effect: entry.max_effect(),
+        })
+    }
+
+    pub fn supports_action(&self, kind: ActionKind) -> bool {
+        match kind {
+            ActionKind::Item(item_id) => self.item_profile(item_id).is_ok(),
+            other => self.supported_tokugi(other.tokugi_id()).is_ok(),
+        }
     }
 }

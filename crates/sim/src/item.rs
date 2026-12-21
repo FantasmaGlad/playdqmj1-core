@@ -1,6 +1,6 @@
 use crate::error::SimError;
 use crate::prng::BattlePrng;
-use crate::rules::BattleRules;
+use crate::rules::{BattleRules, ItemFormula, ItemProfile};
 use crate::state::{BattleState, StatusFlags};
 use crate::status::apply_status_cure;
 use crate::turn::{ActionOutcome, BattleEvent, EventBuffer};
@@ -26,26 +26,8 @@ pub fn resolve_battle_item(
     rules: &BattleRules<'_>,
     events: &mut EventBuffer,
 ) -> Result<(), SimError> {
-    let items = rules
-        .items()
-        .ok_or(SimError::MissingCatalog { name: "ItemTbl" })?;
-    let damage_items = rules.damage_items().ok_or(SimError::MissingCatalog {
-        name: "DamageItemTbl",
-    })?;
-    let idx = usize::from(item_id);
-    let entry = items.get(idx).ok_or(SimError::InvalidItem { item_id })?;
-    let formula = damage_items
-        .formula_index(idx)
-        .ok_or(SimError::InvalidItem { item_id })?;
-    let synced = state.mode.uses_synced_prng();
-    let outcome = apply_item_formula(
-        state,
-        target,
-        formula,
-        entry.min_effect(),
-        entry.max_effect(),
-        synced,
-    )?;
+    let profile = rules.item_profile(item_id)?;
+    let outcome = apply_item_formula(state, target, profile)?;
     let hp_after = state.slot(target)?.hp;
     events.push(BattleEvent {
         actor,
@@ -59,47 +41,39 @@ pub fn resolve_battle_item(
 fn apply_item_formula(
     state: &mut BattleState,
     target: u8,
-    formula: u8,
-    min_val: u8,
-    max_val: u8,
-    synced: bool,
+    profile: ItemProfile,
 ) -> Result<ActionOutcome, SimError> {
-    match formula {
-        191..=196 => {
-            let heal = eval_item_heal(min_val, max_val, &mut state.prng, synced);
-            let unit = state.slot_mut(target)?;
+    let synced = state.mode.uses_synced_prng();
+    let amount = eval_item_heal(
+        profile.min_effect,
+        profile.max_effect,
+        &mut state.prng,
+        synced,
+    );
+    let unit = state.slot_mut(target)?;
+    let cured = match profile.formula {
+        ItemFormula::RestoreHp => {
             let before = unit.hp;
-            unit.hp = unit.hp.saturating_add(heal).min(unit.max_hp);
-            Ok(ActionOutcome::Healed {
+            unit.hp = unit.hp.saturating_add(amount).min(unit.max_hp);
+            return Ok(ActionOutcome::Healed {
                 amount: unit.hp.saturating_sub(before),
-            })
+            });
         }
-        197..=200 => {
-            let heal = eval_item_heal(min_val, max_val, &mut state.prng, synced);
-            let unit = state.slot_mut(target)?;
-            let mask = if formula == 197 {
-                StatusFlags::POISON | StatusFlags::ENVENOM
-            } else {
-                StatusFlags::PARALYSIS | StatusFlags::SLEEP | StatusFlags::CONFUSION
-            };
-            let _ = apply_status_cure(unit, mask);
-            if heal > 0 && unit.is_alive() {
-                unit.hp = unit.hp.saturating_add(heal).min(unit.max_hp);
-            }
-            Ok(ActionOutcome::CuredStatus)
-        }
-        39 | 201..=205 => {
-            let restore = eval_item_heal(min_val, max_val, &mut state.prng, synced);
-            let unit = state.slot_mut(target)?;
+        ItemFormula::RestoreMp => {
             let before = unit.mp;
-            unit.mp = unit.mp.saturating_add(restore).min(unit.max_mp);
-            Ok(ActionOutcome::Healed {
+            unit.mp = unit.mp.saturating_add(amount).min(unit.max_mp);
+            return Ok(ActionOutcome::Healed {
                 amount: unit.mp.saturating_sub(before),
-            })
+            });
         }
-        other => Err(SimError::UnsupportedFormula {
-            tokugi_id: 0,
-            formula: other,
-        }),
+        ItemFormula::CurePoison => StatusFlags::POISON | StatusFlags::ENVENOM,
+        ItemFormula::CureAilments => {
+            StatusFlags::PARALYSIS | StatusFlags::SLEEP | StatusFlags::CONFUSION
+        }
+    };
+    apply_status_cure(unit, cured);
+    if unit.is_alive() {
+        unit.hp = unit.hp.saturating_add(amount).min(unit.max_hp);
     }
+    Ok(ActionOutcome::CuredStatus)
 }
