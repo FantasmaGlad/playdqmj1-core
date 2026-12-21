@@ -270,9 +270,17 @@ fn scouting_curve_contribution_and_roll_match_overlay1() -> Result<(), String> {
     strong.attack = 40;
     assert_eq!(eval_scout_contribution_bp(7, &mole, &strong, 0), 0);
 
-    let mut prng = BattlePrng::new(PrngState::default(), PrngState::new(7, 0x1234_5678));
-    let rolled = roll_scout_success(3_595, &mut prng, true);
-    assert_eq!(rolled.rounded_bp, 3_600);
+    let mut prng = BattlePrng::new(
+        PrngState::new(0x4383, 0xDAD2_ADC5),
+        PrngState::new(7, 0x1234_5678),
+    );
+    let rolled = roll_scout_success(3_595, &mut prng, false);
+    assert_eq!(rolled.rounded_bp, 3_595);
+    assert_eq!(rolled.roll, 2_745);
+    assert!(rolled.succeeded);
+    let high = roll_scout_success(9_901, &mut prng, true);
+    assert_eq!(high.rounded_bp, SCOUT_MAX_BP);
+    assert!(high.succeeded);
 
     let (dmg_r, tok_r, _, _) = build_tables();
     let rules = BattleRules::new(

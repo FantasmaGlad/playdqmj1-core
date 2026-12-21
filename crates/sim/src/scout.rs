@@ -64,9 +64,12 @@ pub fn eval_scout_contribution_bp(
 
 pub fn roll_scout_success(total_bp: u16, prng: &mut BattlePrng, synced: bool) -> ScoutResult {
     let clamped = total_bp.min(SCOUT_MAX_BP);
-    let rounded_bp = u32::from(clamped).div_ceil(100) * 100;
-    let rounded_u16 =
-        u16::try_from(rounded_bp.min(u32::from(SCOUT_MAX_BP))).unwrap_or(SCOUT_MAX_BP);
+    let rounded_u16 = if clamped >= 9_901 {
+        let rounded_bp = u32::from(clamped).div_ceil(100) * 100;
+        u16::try_from(rounded_bp.min(u32::from(SCOUT_MAX_BP))).unwrap_or(SCOUT_MAX_BP)
+    } else {
+        clamped
+    };
     let roll = u16::try_from(prng.next_u32(synced) % u32::from(SCOUT_MAX_BP)).unwrap_or(0);
     ScoutResult {
         raw_bp: clamped,
