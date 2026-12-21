@@ -2,19 +2,21 @@ use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::sbnk::Sbnk;
 use playdqmj1_formats::audio::sseq::Sseq;
 use playdqmj1_formats::audio::swar::Swar;
+use playdqmj1_formats::audio::wave::decode_wave;
 use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat, SdatIndex};
 use playdqmj1_formats::g2d::bgr555_to_rgba;
 use playdqmj1_formats::g2d::ncgr::{Ncgr, RawTiles};
 use playdqmj1_formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
 use playdqmj1_formats::g2d::nscr::{Nscr, RawScreen};
 use playdqmj1_formats::g3d::NitroDict;
-use playdqmj1_formats::g3d::model::ModelInfo;
+use playdqmj1_formats::g3d::model::{MaterialSet, ModelInfo};
 use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
 use playdqmj1_formats::g3d::nsbta::Nsbta;
-use playdqmj1_formats::g3d::nsbtx::Nsbtx;
+use playdqmj1_formats::g3d::nsbtx::{Nsbtx, Tex0};
 use playdqmj1_formats::g3d::sbc::RenderCommand;
+use playdqmj1_formats::g3d::texture::decode_texture;
 use playdqmj1_nds::{FpkArchive, Rom};
 
 #[test]
@@ -170,6 +172,32 @@ fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
     ));
 }
 
+fn decode_bound_textures(
+    set: &MaterialSet<'_>,
+    tex0: &Tex0<'_>,
+    decoded: &mut usize,
+) -> Result<(), FormatError> {
+    for binding in &set.textures {
+        let Some(texture) = tex0.texture(binding.name) else {
+            continue;
+        };
+        for &material in binding.materials {
+            let palette = set
+                .palettes
+                .iter()
+                .find(|p| p.materials.contains(&material))
+                .and_then(|p| tex0.palette(p.name));
+            let image = decode_texture(tex0, texture, palette)?;
+            assert_eq!(
+                image.pixels.len(),
+                usize::from(image.width) * usize::from(image.height) * 4
+            );
+            *decoded += 1;
+        }
+    }
+    Ok(())
+}
+
 fn check_model_structure(info: &ModelInfo<'_>) -> Result<(), FormatError> {
     let set = info.materials()?;
     assert_eq!(set.materials.len(), usize::from(info.material_count));
@@ -203,12 +231,15 @@ fn check_model_structure(info: &ModelInfo<'_>) -> Result<(), FormatError> {
     Ok(())
 }
 
-fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 5]) -> Result<(), FormatError> {
+fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 6]) -> Result<(), FormatError> {
     if blob.starts_with(b"BMD0") {
         let model = Nsbmd::parse(blob)?;
         assert_ne!(model.models(), []);
         for info in model.models() {
             check_model_structure(info)?;
+            if let Some(tex0) = model.textures() {
+                decode_bound_textures(&info.materials()?, tex0, &mut counts[5])?;
+            }
             let polygons = info.polygons()?;
             assert_eq!(polygons.len(), usize::from(info.polygon_count));
             assert!(info.pos_scale()? > 0);
@@ -250,7 +281,7 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
 
-    let mut g3d_counts = [0usize; 5];
+    let mut g3d_counts = [0usize; 6];
     let mut pal_count = 0usize;
     let mut chr_count = 0usize;
     let mut scr_count = 0usize;
@@ -281,7 +312,8 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
         }
     }
 
-    assert_eq!(g3d_counts, [1_069, 441, 1_477, 474, 271]);
+    assert_eq!(g3d_counts[..5], [1_069, 441, 1_477, 474, 271]);
+    assert!(g3d_counts[5] > 4_000, "{}", g3d_counts[5]);
     assert_eq!((pal_count, chr_count, scr_count), (286, 60, 60));
 
     let Some(sdat_res) = fs.file_by_path("sound_data.sdat") else {
@@ -331,6 +363,10 @@ fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
         let raw = sdat.file_data(wa.file_id)?;
         let parsed = Swar::parse(raw)?;
         total_samples += parsed.waves().len();
+        for swav in parsed.waves() {
+            let pcm = decode_wave(swav)?;
+            assert_ne!(pcm.samples, []);
+        }
         parsed_waves += 1;
     }
     assert_eq!(parsed_waves, 31);

@@ -6,6 +6,7 @@ pub mod nsbmd;
 pub mod nsbta;
 pub mod nsbtx;
 pub mod sbc;
+pub mod texture;
 
 use alloc::vec::Vec;
 

@@ -255,3 +255,22 @@ fn sbc_stream_rejects_unknown_and_truncated_commands_without_panicking() {
     ));
     assert!(matches!(RenderStream::new(&[0x07, 1]).next(), Some(Ok(_))));
 }
+
+#[test]
+fn ima_adpcm_follows_the_step_table_and_rejects_bad_headers() -> Result<(), FormatError> {
+    use playdqmj1_formats::audio::wave::decode_ima_adpcm;
+    assert_eq!(decode_ima_adpcm(&[0, 0, 0, 0, 0x07])?, [11, 13]);
+    assert_eq!(
+        decode_ima_adpcm(&[0xFE, 0x7F, 88, 0, 0x77])?,
+        [32_767, 32_767]
+    );
+    assert!(matches!(
+        decode_ima_adpcm(&[0, 0, 89, 0]),
+        Err(FormatError::InvalidBlock { .. })
+    ));
+    assert!(matches!(
+        decode_ima_adpcm(&[0, 0]),
+        Err(FormatError::Truncated { .. })
+    ));
+    Ok(())
+}

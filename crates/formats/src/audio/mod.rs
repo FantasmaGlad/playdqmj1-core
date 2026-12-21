@@ -2,6 +2,7 @@ pub mod index;
 pub mod sbnk;
 pub mod sseq;
 pub mod swar;
+pub mod wave;
 
 pub use index::SdatIndex;
 
