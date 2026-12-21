@@ -1,7 +1,8 @@
+use playdqmj1_nds::digest::{RomHasher, sha256};
 use playdqmj1_nds::nitrofs::MAX_FAT_ENTRIES;
 use playdqmj1_nds::{
-    Banner, FpkArchive, Header, Language, NdsError, NitroFs, Region, RegionProfile, Rom, SubPack,
-    TableRange, nds_crc16,
+    Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs, Region,
+    RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange, nds_crc16,
 };
 
 fn build_synthetic_rom(game_code: [u8; 4]) -> Vec<u8> {
@@ -376,5 +377,92 @@ fn validates_real_eur_rom_when_present() -> Result<(), Box<dyn std::error::Error
         }
     }
     assert_eq!(fpk_count, 550);
+    Ok(())
+}
+
+#[test]
+fn rom_digest_is_sha256_in_one_shot_and_streaming() {
+    let expected = [
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22,
+        0x23, 0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00,
+        0x15, 0xad,
+    ];
+    assert_eq!(sha256(b"abc"), expected);
+    let mut hasher = RomHasher::new();
+    hasher.update(b"a");
+    hasher.update(b"bc");
+    assert_eq!(hasher.finalize(), expected);
+}
+
+#[test]
+fn rom_index_from_separate_tables_matches_full_parse() -> Result<(), NdsError> {
+    let bytes = build_synthetic_rom(*b"AJRP");
+    let full = RomIndex::parse(&bytes)?;
+    let header = Header::parse(bytes.get(..HEADER_READ_LEN).unwrap_or_default())?;
+    let layout = RomLayout::of(&header);
+    let region = |range: TableRange| -> Vec<u8> {
+        let start = range.offset as usize;
+        bytes
+            .get(start..start + range.size as usize)
+            .map_or_else(Vec::new, <[u8]>::to_vec)
+    };
+    let (fnt, fat) = (region(layout.fnt), region(layout.fat));
+    let (ovt9, ovt7) = (region(layout.arm9_overlay), region(layout.arm7_overlay));
+    let tables = RomTables {
+        fnt: &fnt,
+        fat: &fat,
+        arm9_overlay: &ovt9,
+        arm7_overlay: &ovt7,
+    };
+    let split = RomIndex::from_tables(header, &tables, bytes.len())?;
+    assert_eq!(split, full);
+    let entry = split.entry_by_path("dwc/u.bin").map(|e| e.file_id);
+    let range = split.file_range(usize::from(entry.unwrap_or(u16::MAX)))?;
+    assert_eq!(
+        bytes.get(range.start as usize..range.end as usize),
+        Some(b"DWC!".as_slice())
+    );
+    let rom = Rom::with_index(&bytes, split)?;
+    assert_eq!(rom.into_index(), full);
+    Ok(())
+}
+
+#[test]
+fn rom_index_rejects_data_of_another_length() -> Result<(), NdsError> {
+    let bytes = build_synthetic_rom(*b"AJRP");
+    let index = RomIndex::parse(&bytes)?;
+    let shorter = bytes.get(..bytes.len() - 1).unwrap_or_default();
+    assert_eq!(
+        Rom::with_index(shorter, index).err(),
+        Some(NdsError::Truncated {
+            expected: bytes.len(),
+            actual: bytes.len() - 1,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn rom_index_rejects_fat_entries_beyond_the_declared_length() -> Result<(), NdsError> {
+    let bytes = build_synthetic_rom(*b"AJRP");
+    let header = Header::parse(&bytes)?;
+    let tables = RomTables::slice(&bytes, &RomLayout::of(&header))?;
+    let result = RomIndex::from_tables(header, &tables, 0x0900);
+    assert!(matches!(result, Err(NdsError::EntryOutOfBounds { .. })));
+    Ok(())
+}
+
+#[test]
+fn real_eur_rom_index_matches_borrowed_parse_when_present() -> Result<(), Box<dyn std::error::Error>>
+{
+    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
+    if !rom_path.is_file() {
+        return Ok(());
+    }
+    let bytes = std::fs::read(rom_path)?;
+    let index = RomIndex::parse(&bytes)?;
+    assert_eq!(index.entries().len(), 3_845);
+    assert_eq!(index.nitro().fat().len(), 3_848);
+    assert_eq!(Rom::parse(&bytes)?.into_index(), index);
     Ok(())
 }

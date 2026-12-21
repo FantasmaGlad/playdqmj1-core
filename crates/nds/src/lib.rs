@@ -4,9 +4,11 @@ extern crate alloc;
 
 pub mod banner;
 pub mod crc16;
+pub mod digest;
 pub mod error;
 pub mod fpk;
 pub mod header;
+pub mod index;
 pub mod nitrofs;
 pub mod overlay;
 pub mod pack;
@@ -19,8 +21,9 @@ pub use crc16::nds_crc16;
 pub use error::NdsError;
 pub use fpk::{FpkArchive, FpkEntry};
 pub use header::{BinarySection, Header, TableRange};
-pub use nitrofs::{FatEntry, NitroEntry, NitroFs};
-pub use overlay::{OverlayEntry, parse_overlay_table};
+pub use index::{HEADER_READ_LEN, RomIndex, RomLayout, RomTables};
+pub use nitrofs::{FatEntry, NitroEntry, NitroFs, NitroIndex};
+pub use overlay::{OverlayEntry, parse_overlay_entries, parse_overlay_table};
 pub use pack::SubPack;
 pub use region::{Language, REGION_PROFILES, Region, RegionProfile};
 
@@ -38,32 +41,35 @@ pub struct Rom<'a> {
 
 impl<'a> Rom<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, NdsError> {
-        let header = Header::parse(data)?;
-        let profile = RegionProfile::from_game_code(header.game_code)?;
-        let nitrofs = NitroFs::parse(data, header.fnt, header.fat)?;
-        let fat_count = nitrofs.fat().len();
-        let arm9_overlays = parse_overlay_table(data, header.arm9_overlay, fat_count)?;
-        let arm7_overlays = parse_overlay_table(data, header.arm7_overlay, fat_count)?;
-        let _ = slice_range(
-            data,
-            "arm9",
-            header.arm9.rom_offset as usize,
-            header.arm9.size as usize,
-        )?;
-        let _ = slice_range(
-            data,
-            "arm7",
-            header.arm7.rom_offset as usize,
-            header.arm7.size as usize,
-        )?;
+        RomIndex::parse(data).and_then(|index| Self::with_index(data, index))
+    }
+
+    pub fn with_index(data: &'a [u8], index: RomIndex) -> Result<Self, NdsError> {
+        if data.len() != index.rom_len {
+            return Err(NdsError::Truncated {
+                expected: index.rom_len,
+                actual: data.len(),
+            });
+        }
         Ok(Self {
             data,
-            header,
-            profile,
-            nitrofs,
-            arm9_overlays,
-            arm7_overlays,
+            header: index.header,
+            profile: index.profile,
+            nitrofs: NitroFs::with_index(data, index.nitro),
+            arm9_overlays: index.arm9_overlays,
+            arm7_overlays: index.arm7_overlays,
         })
+    }
+
+    pub fn into_index(self) -> RomIndex {
+        RomIndex {
+            rom_len: self.data.len(),
+            header: self.header,
+            profile: self.profile,
+            nitro: self.nitrofs.into_index(),
+            arm9_overlays: self.arm9_overlays,
+            arm7_overlays: self.arm7_overlays,
+        }
     }
 
     pub fn header(&self) -> &Header {

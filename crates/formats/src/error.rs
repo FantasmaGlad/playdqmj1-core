@@ -40,6 +40,10 @@ pub enum FormatError {
         version: u16,
     },
     InvalidBom(u16),
+    UnknownRecord {
+        table: &'static str,
+        kind: u32,
+    },
 }
 
 impl fmt::Display for FormatError {
@@ -98,6 +102,9 @@ impl fmt::Display for FormatError {
                 write!(f, "unsupported {format} version: {version:#06x}")
             }
             Self::InvalidBom(bom) => write!(f, "invalid byte order mark: {bom:#06x}"),
+            Self::UnknownRecord { table, kind } => {
+                write!(f, "unknown {table} record kind {kind:#x}")
+            }
         }
     }
 }

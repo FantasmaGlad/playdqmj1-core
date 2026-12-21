@@ -1,5 +1,6 @@
 use crate::error::ProtoError;
-use crate::sha256::{Sha256, leading_zero_bits};
+use sha2::{Digest, Sha256};
+
 use crate::types::ClientAuth;
 
 pub const KEY_ID_LEN: usize = 16;
@@ -52,9 +53,9 @@ impl KeyId {
     pub fn derive(alg: SignatureAlgorithm, public_key: &[u8; PUBLIC_KEY_LEN]) -> Self {
         let mut h = Sha256::new();
         h.update(KEY_ID_DOMAIN);
-        h.update(&[alg.as_u8()]);
+        h.update([alg.as_u8()]);
         h.update(public_key);
-        let digest = h.finalize();
+        let digest: [u8; 32] = h.finalize().into();
         let mut out = [0u8; KEY_ID_LEN];
         out.copy_from_slice(&digest[..KEY_ID_LEN]);
         Self(out)
@@ -184,8 +185,19 @@ pub fn pow_digest(
     h.update(POW_DOMAIN);
     h.update(challenge_nonce);
     h.update(client_nonce);
-    h.update(&pow_nonce.to_le_bytes());
-    h.finalize()
+    h.update(pow_nonce.to_le_bytes());
+    h.finalize().into()
+}
+
+pub fn leading_zero_bits(digest: &[u8; 32]) -> u8 {
+    let mut bits = 0u32;
+    for &byte in digest {
+        bits += byte.leading_zeros();
+        if byte != 0 {
+            break;
+        }
+    }
+    u8::try_from(bits).unwrap_or(u8::MAX)
 }
 
 pub fn verify_pow(

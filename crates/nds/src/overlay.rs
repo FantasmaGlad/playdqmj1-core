@@ -36,7 +36,15 @@ pub fn parse_overlay_table(
     if range.size == 0 {
         return Ok(Vec::new());
     }
-    let size = range.size as usize;
+    let table = slice_range(rom, "overlay", range.offset as usize, range.size as usize)?;
+    parse_overlay_entries(table, fat_count)
+}
+
+pub fn parse_overlay_entries(
+    table: &[u8],
+    fat_count: usize,
+) -> Result<Vec<OverlayEntry>, NdsError> {
+    let size = table.len();
     if !size.is_multiple_of(OVERLAY_ENTRY_SIZE) {
         return Err(NdsError::InvalidTableAlignment {
             section: "overlay",
@@ -52,7 +60,6 @@ pub fn parse_overlay_table(
             max: MAX_OVERLAY_ENTRIES,
         });
     }
-    let table = slice_range(rom, "overlay", range.offset as usize, size)?;
     let mut entries = Vec::with_capacity(count);
     for idx in 0..count {
         let base = idx * OVERLAY_ENTRY_SIZE;

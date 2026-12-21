@@ -3,24 +3,15 @@ use playdqmj1_proto::{
     KeyId, League, MAX_FRAME_LEN, MAX_TEAM_SIZE, MatchEndReason, MatchEnded, MatchStarted,
     Nickname, PROTO_MAGIC, PROTO_VERSION, ProtoError, ProtocolErrorCode, ProtocolErrorFrame,
     QueueJoin, QueueStatus, RoomCode, RoomCreate, RoomCreated, RoomJoin, RoomRole, ServerHello,
-    ServerMessage, Sha256, SignatureAlgorithm, SignatureVerifier, SubmitTurnOrders, TeamMonster,
+    ServerMessage, SignatureAlgorithm, SignatureVerifier, SubmitTurnOrders, TeamMonster,
     TurnResolved, build_auth_transcript, decode_client_frame, decode_server_frame,
-    encode_client_frame, encode_server_frame, leading_zero_bits, sha256, solve_pow,
-    verify_client_auth, verify_pow,
+    encode_client_frame, encode_server_frame, leading_zero_bits, solve_pow, verify_client_auth,
+    verify_pow,
 };
 use playdqmj1_sim::{
     ActionKind, ActionOutcome, BattleEvent, BattleMode, BattlePrng, BattleState, Combatant,
     CombatantFlags, EventBuffer, PrngState, StatKind, TurnSummary,
 };
-
-fn hex(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for &b in bytes {
-        use std::fmt::Write;
-        let _ = write!(&mut out, "{b:02x}");
-    }
-    out
-}
 
 struct ExactTranscriptVerifier<'a> {
     key: [u8; 32],
@@ -58,60 +49,6 @@ fn sample_team() -> Result<BattleTeamSnapshot, ProtoError> {
         crit_denom: 32,
     };
     BattleTeamSnapshot::new(&[slime])
-}
-
-#[test]
-fn sha256_matches_nist_fips_180_4_vectors() {
-    assert_eq!(
-        hex(&sha256(b"")),
-        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    );
-    assert_eq!(
-        hex(&sha256(b"abc")),
-        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    );
-    assert_eq!(
-        hex(&sha256(
-            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
-        )),
-        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
-    );
-    let mut streaming = Sha256::new();
-    let chunk = [b'a'; 1_000];
-    for _ in 0..1_000 {
-        streaming.update(&chunk);
-    }
-    assert_eq!(
-        hex(&streaming.finalize()),
-        "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"
-    );
-    assert_eq!(
-        hex(&sha256(&[b'x'; 55])),
-        "d5e285683cd4efc02d021a5c62014694958901005d6f71e89e0989fac77e4072"
-    );
-    assert_eq!(
-        hex(&sha256(&[b'x'; 56])),
-        "04c26261370ee7541549d16dee320c723e3fd14671e66a099afe0a377c16888e"
-    );
-    assert_eq!(
-        hex(&sha256(&[b'x'; 63])),
-        "75220b47218278e656f2013bb8f0c455a25eaf01e86c64924e9d48d89776d6f2"
-    );
-    assert_eq!(
-        hex(&sha256(&[b'x'; 64])),
-        "7ce100971f64e7001e8fe5a51973ecdfe1ced42befe7ee8d5fd6219506b5393c"
-    );
-    assert_eq!(
-        hex(&sha256(&[b'x'; 65])),
-        "9537c5fdf120482f7d58d25e9ed583f52c02b4e304ea814db1633ad565aed7e9"
-    );
-    assert_eq!(
-        leading_zero_bits(&[
-            0x00, 0x0F, 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0
-        ]),
-        12
-    );
 }
 
 #[test]
@@ -580,4 +517,14 @@ fn rejects_asymmetric_server_frames() {
         encode_server_frame(&bad_end, &mut buf),
         Err(ProtoError::InvalidSide(3))
     );
+}
+
+#[test]
+fn leading_zero_bits_counts_the_zero_prefix_and_saturates() {
+    let mut digest = [0u8; 32];
+    digest[1] = 0x0F;
+    digest[2] = 0xFF;
+    assert_eq!(leading_zero_bits(&digest), 12);
+    assert_eq!(leading_zero_bits(&[0u8; 32]), u8::MAX);
+    assert_eq!(leading_zero_bits(&[0x80; 32]), 0);
 }
