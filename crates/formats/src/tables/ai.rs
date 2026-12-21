@@ -4,9 +4,23 @@ pub const AI_ACTION_LEN: usize = 256;
 pub const AI_CORRECT_LEN: usize = 2_048;
 pub const AI_INTEL_LEN: usize = 2_560;
 pub const AI_PATTERN_STRIDE: usize = 16;
+pub const AI_PATTERN_RULES: usize = 40;
+pub const AI_RULE_SIZE: usize = 6;
+pub const AI_PATTERN_BLOCK_BYTES: usize = AI_PATTERN_RULES * AI_RULE_SIZE;
+pub const AI_INTEL_LEVELS: usize = 5;
+pub const AI_TACTIC_COUNT: usize = 4;
+pub const AI_RULE_TERMINATOR: u16 = 0xFFFF;
+pub const AI_SCORE_VETO: i16 = i16::MIN;
 pub const AI_TARGET_ALLY_LEN: usize = 1_280;
 pub const AI_TARGET_ENEMY_LEN: usize = 768;
 pub const AI_TARGET_ITEM_LEN: usize = 32;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AiPatternRule {
+    pub condition_id: u16,
+    pub score_if_true: i16,
+    pub score_if_false: i16,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AiTables<'a> {
@@ -62,13 +76,55 @@ impl<'a> AiTables<'a> {
         read_u16_le(self.correct, offset).ok()
     }
 
+    pub fn tactic_correction(&self, tokugi_id: u8, tactic: u8) -> Option<i16> {
+        let slot = usize::from(tokugi_id)
+            .checked_mul(AI_TACTIC_COUNT)?
+            .checked_add(usize::from(tactic.min(3)))?;
+        let offset = slot.checked_mul(2)?;
+        let raw = read_u16_le(self.correct, offset).ok()?;
+        Some(i16::from_le_bytes(raw.to_le_bytes()))
+    }
+
+    pub fn intel_allows(&self, condition_id: u16, intel_level: u8) -> bool {
+        let level = usize::from(intel_level.min(4));
+        let Some(idx) = usize::from(condition_id)
+            .checked_mul(AI_INTEL_LEVELS)
+            .and_then(|base| base.checked_add(level))
+        else {
+            return false;
+        };
+        self.intel.get(idx).copied().unwrap_or(0) != 0
+    }
+
     pub fn pattern_count(&self) -> usize {
         self.pattern.len() / AI_PATTERN_STRIDE
+    }
+
+    pub fn pattern_group_count(&self) -> usize {
+        self.pattern.len() / AI_PATTERN_BLOCK_BYTES
     }
 
     pub fn pattern_record(&self, index: usize) -> Option<&'a [u8]> {
         let start = index.checked_mul(AI_PATTERN_STRIDE)?;
         self.pattern.get(start..start + AI_PATTERN_STRIDE)
+    }
+
+    pub fn pattern_rule(&self, class_id: u8, rule_index: usize) -> Option<AiPatternRule> {
+        if rule_index >= AI_PATTERN_RULES {
+            return None;
+        }
+        let base = usize::from(class_id)
+            .checked_mul(AI_PATTERN_BLOCK_BYTES)?
+            .checked_add(rule_index.checked_mul(AI_RULE_SIZE)?)?;
+        Some(AiPatternRule {
+            condition_id: read_u16_le(self.pattern, base).ok()?,
+            score_if_true: i16::from_le_bytes(
+                read_u16_le(self.pattern, base + 2).ok()?.to_le_bytes(),
+            ),
+            score_if_false: i16::from_le_bytes(
+                read_u16_le(self.pattern, base + 4).ok()?.to_le_bytes(),
+            ),
+        })
     }
 }
 

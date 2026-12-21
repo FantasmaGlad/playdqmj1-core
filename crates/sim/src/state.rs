@@ -38,6 +38,92 @@ impl CombatantFlags {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct StatusFlags(u16);
+
+impl StatusFlags {
+    pub const POISON: u16 = 1 << 0;
+    pub const ENVENOM: u16 = 1 << 1;
+    pub const SLEEP: u16 = 1 << 2;
+    pub const PARALYSIS: u16 = 1 << 3;
+    pub const CONFUSION: u16 = 1 << 4;
+    pub const DAZZLE: u16 = 1 << 5;
+    pub const STUN: u16 = 1 << 6;
+
+    pub const fn new(bits: u16) -> Self {
+        Self(bits)
+    }
+
+    pub const fn bits(self) -> u16 {
+        self.0
+    }
+
+    pub const fn contains(self, mask: u16) -> bool {
+        (self.0 & mask) != 0
+    }
+
+    pub const fn set(&mut self, mask: u16, value: bool) {
+        if value {
+            self.0 |= mask;
+        } else {
+            self.0 &= !mask;
+        }
+    }
+
+    pub const fn clear_mask(&mut self, mask: u16) -> bool {
+        let had = (self.0 & mask) != 0;
+        self.0 &= !mask;
+        had
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StatKind {
+    Attack,
+    Defense,
+    Agility,
+    Wisdom,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct StatStages {
+    pub attack: i8,
+    pub defense: i8,
+    pub agility: i8,
+    pub wisdom: i8,
+}
+
+impl StatStages {
+    pub fn apply_delta(&mut self, kind: StatKind, delta: i8) -> i8 {
+        let field = match kind {
+            StatKind::Attack => &mut self.attack,
+            StatKind::Defense => &mut self.defense,
+            StatKind::Agility => &mut self.agility,
+            StatKind::Wisdom => &mut self.wisdom,
+        };
+        let next = field.saturating_add(delta).clamp(-2, 2);
+        *field = next;
+        next
+    }
+
+    pub const fn scale_stat(base: u16, stage: i8) -> u16 {
+        let mult: u32 = match stage {
+            -2 => 50,
+            -1 => 75,
+            1 => 125,
+            2 => 150,
+            _ => 100,
+        };
+        let scaled = (base as u32 * mult) / 100;
+        if scaled > u16::MAX as u32 {
+            u16::MAX
+        } else {
+            let b = scaled.to_le_bytes();
+            u16::from_le_bytes([b[0], b[1]])
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(u8)]
 pub enum BattleMode {
     #[default]
@@ -74,11 +160,14 @@ impl BattleMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Combatant {
     pub flags: CombatantFlags,
+    pub status: StatusFlags,
+    pub stat_stages: StatStages,
     pub side: u8,
     pub species_id: u16,
     pub level: u8,
     pub hp: u16,
     pub max_hp: u16,
+    pub initial_hp: u16,
     pub mp: u16,
     pub max_mp: u16,
     pub attack: u16,
@@ -89,17 +178,26 @@ pub struct Combatant {
     pub barrier_level: u8,
     pub tension_stage: u8,
     pub element_boost_mask: u8,
+    pub scout_rate: u8,
+    pub ai_tactic: u8,
+    pub ai_intel: u8,
+    pub evasion_tier: u8,
+    pub crit_denom: u8,
+    pub status_turns: [u8; 4],
 }
 
 impl Default for Combatant {
     fn default() -> Self {
         Self {
             flags: CombatantFlags::default(),
+            status: StatusFlags::default(),
+            stat_stages: StatStages::default(),
             side: 0,
             species_id: 0,
             level: 1,
             hp: 0,
             max_hp: 0,
+            initial_hp: 0,
             mp: 0,
             max_mp: 0,
             attack: 0,
@@ -110,6 +208,12 @@ impl Default for Combatant {
             barrier_level: 0,
             tension_stage: 0,
             element_boost_mask: 0,
+            scout_rate: 0,
+            ai_tactic: 0,
+            ai_intel: 0,
+            evasion_tier: 0,
+            crit_denom: 32,
+            status_turns: [0; 4],
         }
     }
 }
@@ -127,6 +231,30 @@ impl Combatant {
         self.flags.contains(CombatantFlags::GUARDING)
     }
 
+    pub const fn effective_attack(&self) -> u16 {
+        StatStages::scale_stat(self.attack, self.stat_stages.attack)
+    }
+
+    pub const fn effective_defense(&self) -> u16 {
+        StatStages::scale_stat(self.defense, self.stat_stages.defense)
+    }
+
+    pub const fn effective_agility(&self) -> u16 {
+        StatStages::scale_stat(self.agility, self.stat_stages.agility)
+    }
+
+    pub const fn effective_wisdom(&self) -> u16 {
+        StatStages::scale_stat(self.wisdom, self.stat_stages.wisdom)
+    }
+
+    pub const fn scout_base_hp(&self) -> u16 {
+        if self.initial_hp > 0 {
+            self.initial_hp
+        } else {
+            self.max_hp
+        }
+    }
+
     pub const fn resistance_at(&self, element: u8) -> u8 {
         let idx = element as usize;
         if idx < RESISTANCE_COUNT {
@@ -138,11 +266,19 @@ impl Combatant {
 
     pub fn hash_into(&self, hasher: &mut Fnv1a64) {
         hasher.write_u8(self.flags.bits());
+        hasher.write_u16(self.status.bits());
+        hasher.write_bytes(&[
+            self.stat_stages.attack.to_le_bytes()[0],
+            self.stat_stages.defense.to_le_bytes()[0],
+            self.stat_stages.agility.to_le_bytes()[0],
+            self.stat_stages.wisdom.to_le_bytes()[0],
+        ]);
         hasher.write_u8(self.side);
         hasher.write_u16(self.species_id);
         hasher.write_u8(self.level);
         hasher.write_u16(self.hp);
         hasher.write_u16(self.max_hp);
+        hasher.write_u16(self.initial_hp);
         hasher.write_u16(self.mp);
         hasher.write_u16(self.max_mp);
         hasher.write_u16(self.attack);
@@ -153,6 +289,12 @@ impl Combatant {
         hasher.write_u8(self.barrier_level);
         hasher.write_u8(self.tension_stage);
         hasher.write_u8(self.element_boost_mask);
+        hasher.write_u8(self.scout_rate);
+        hasher.write_u8(self.ai_tactic);
+        hasher.write_u8(self.ai_intel);
+        hasher.write_u8(self.evasion_tier);
+        hasher.write_u8(self.crit_denom);
+        hasher.write_bytes(&self.status_turns);
     }
 }
 

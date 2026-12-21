@@ -1,9 +1,12 @@
-use playdqmj1_core::formats::tables::growth::DamageTable;
+use playdqmj1_core::formats::tables::ai::AiTables;
+use playdqmj1_core::formats::tables::growth::{DamageItemTable, DamageTable};
+use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::{
-    ActionKind, ActionOutcome, BattleMode, BattlePrng, BattleRules, BattleState, Combatant,
-    CombatantFlags, EventBuffer, PrngState, SlotAction, end_turn, resolve_action, resolve_turn,
+    ActionKind, ActionOutcome, AiCandidate, BattleMode, BattlePrng, BattleRules, BattleState,
+    Combatant, CombatantFlags, EventBuffer, PrngState, SlotAction, end_turn,
+    eval_scout_contribution_bp, resolve_action, resolve_turn, select_ai_action,
 };
 
 fn sample_unit(side: u8, hp: u16, atk: u16, def: u16, wis: u16) -> Combatant {
@@ -249,5 +252,76 @@ fn resolves_first_battle_defend_turn_with_eur_rom_tables() -> Result<(), Box<dyn
             .flags
             .contains(CombatantFlags::WAKE_ON_DAMAGE)
     );
+    Ok(())
+}
+
+#[test]
+fn resolves_items_scout_psyche_up_and_ai_with_eur_rom_tables()
+-> Result<(), Box<dyn std::error::Error>> {
+    let Some(bytes) = read_eur_rom_if_present()? else {
+        return Ok(());
+    };
+    let rom = Rom::parse(&bytes)?;
+    let fs = rom.nitrofs();
+    let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {
+        Ok(fs.file_by_path(name).ok_or(name)??)
+    };
+    let ai = AiTables::parse(
+        get("AI_ActionTBL.bin")?,
+        get("AI_CorrectTbl.bin")?,
+        get("AI_IntelTBL.bin")?,
+        get("AI_PatternTbl.bin")?,
+        get("AI_TargetSelectAllyTbl.bin")?,
+        get("AI_TargetSelectEnemyTbl.bin")?,
+        get("AI_TargetSelectItemTbl.bin")?,
+    )?;
+    assert_eq!(ai.pattern_group_count(), 131);
+    let rules = BattleRules::new(
+        DamageTable::parse(get("DamageTbl.bin")?)?,
+        TokugiTable::parse(get("TokugiDataTbl.bin")?)?,
+    )
+    .with_items(
+        DamageItemTable::parse(get("DamageItemTbl.bin")?)?,
+        ItemTable::parse(get("ItemTbl.bin")?)?,
+    )
+    .with_ai(ai);
+
+    let mut state = first_battle_state();
+    state.combatants[4].initial_hp = 6;
+    state.combatants[4].scout_rate = 100;
+    assert_eq!(
+        eval_scout_contribution_bp(7, &state.combatants[0], &state.combatants[4], 0),
+        3_595
+    );
+
+    let mut ev = EventBuffer::new();
+    state.prng.solo = PrngState::new(0x40A2, 0x06B5_028A);
+    resolve_action(
+        &mut state,
+        SlotAction {
+            actor: 0,
+            target: 0,
+            kind: ActionKind::PsycheUp,
+            critical: false,
+        },
+        &rules,
+        &mut ev,
+    )?;
+    assert_eq!(state.combatants[0].tension_stage, 1);
+
+    let mut cands = [
+        AiCandidate {
+            tokugi_id: 0,
+            target: 4,
+            score: 0,
+        },
+        AiCandidate {
+            tokugi_id: 218,
+            target: 0,
+            score: 0,
+        },
+    ];
+    let mut prng = state.prng;
+    assert!(select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng).is_some());
     Ok(())
 }

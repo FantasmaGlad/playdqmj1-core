@@ -128,4 +128,14 @@ impl<'a> DamageItemTable<'a> {
         let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
         self.data.get(base..base + DAMAGE_RECORD_SIZE)
     }
+
+    pub fn formula_index(&self, index: usize) -> Option<u8> {
+        let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
+        self.data.get(base).copied()
+    }
+
+    pub fn effect_flags(&self, index: usize) -> Option<u8> {
+        let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
+        self.data.get(base + 4).copied()
+    }
 }
