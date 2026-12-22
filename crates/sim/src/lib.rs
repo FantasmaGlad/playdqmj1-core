@@ -68,5 +68,5 @@ pub use state::{
 };
 pub use teams::{BattleWinner, MAX_LEVEL, MAX_VITALITY};
 pub use turn::{TurnSummary, resolve_turn};
-pub use validate::validate_order;
+pub use validate::{validate_order, validate_orders};
 pub use view::{FoeView, MonsterView, SideView};

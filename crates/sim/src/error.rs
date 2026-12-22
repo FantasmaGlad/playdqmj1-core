@@ -35,6 +35,9 @@ pub enum SimError {
         rows: usize,
     },
     BattleOver,
+    OtherSide {
+        slot: u8,
+    },
     FallenActor {
         slot: u8,
     },
@@ -111,6 +114,7 @@ impl fmt::Display for SimError {
                 write!(f, "battle catalog {name} holds only {rows} rows")
             }
             Self::BattleOver => f.write_str("the battle is already over"),
+            Self::OtherSide { slot } => write!(f, "slot {slot} belongs to the other side"),
             Self::FallenActor { slot } => write!(f, "slot {slot} has fallen and cannot act"),
             Self::InvalidTarget { slot } => write!(f, "slot {slot} cannot be targeted this way"),
             Self::NotAnItemSlot { slot } => write!(f, "slot {slot} cannot use items"),

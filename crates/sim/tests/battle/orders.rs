@@ -2,7 +2,7 @@ use playdqmj1_formats::tables::growth::DamageTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::{
     ActionKind, BattleLog, BattleOrder, BattleRules, BattleState, LogEvent, SimError, resolve_turn,
-    validate_order,
+    validate_order, validate_orders,
 };
 
 use crate::fixture::tables::Tables;
@@ -151,6 +151,42 @@ fn a_refused_plan_draws_nothing_and_changes_nothing() -> Result<(), Fault> {
         &[attack(0, 4), attack(1, 4)],
         SimError::FallenActor { slot: 1 },
     )
+}
+
+#[test]
+fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
+    let state = started()?;
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let check = |side, orders: &[BattleOrder]| validate_orders(&state, side, orders, &rules);
+    let (first, second) = ([attack(0, 4), give(3, 1, 0)], [attack(4, 0), defend(5)]);
+    assert_eq!(check(0, &first), Ok(()));
+    assert_eq!(check(1, &second), Ok(()));
+    assert_eq!(check(0, &[]), Ok(()));
+    let foreign = |slot| Err(SimError::OtherSide { slot });
+    assert_eq!(check(1, &first), foreign(0));
+    assert_eq!(check(0, &second), foreign(4));
+    assert_eq!(check(0, &[attack(0, 4), attack(4, 0)]), foreign(4));
+    assert_eq!(check(0, &[cast(4, 9, 0)]), foreign(4));
+    assert_eq!(check(0, &[attack(6, 0)]), foreign(6));
+    assert_eq!(check(1, &[give(3, 1, 0)]), foreign(3));
+    assert_eq!(check(2, &first), foreign(0));
+    let invalid = Err(SimError::InvalidSlot { slot: 8 });
+    assert_eq!(check(0, &[attack(8, 4)]), invalid);
+    let twice = |slot| Err(SimError::DuplicateActor { slot });
+    assert_eq!(check(0, &[attack(0, 4), defend(0)]), twice(0));
+    let herbs = [give(3, 1, 0), attack(0, 4), give(3, 1, 0)];
+    assert_eq!(check(0, &herbs), twice(3));
+    assert_eq!(check(1, &[defend(4), defend(5), defend(4)]), twice(4));
+    let unknown = SimError::UnknownSkill {
+        slot: 0,
+        tokugi_id: 9,
+    };
+    assert_eq!(check(0, &[give(3, 1, 0), cast(0, 9, 4)]), Err(unknown));
+    let mut turn = state;
+    let orders = [first, second].concat();
+    resolve_turn(&mut turn, &orders, &rules, &mut BattleLog::new())?;
+    Ok(())
 }
 
 #[test]

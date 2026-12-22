@@ -94,6 +94,21 @@ fn steals(skill: &Skill) -> bool {
     skill.rule.and_then(Rule::rider).is_some_and(Rider::steals)
 }
 
+pub fn validate_orders(
+    state: &BattleState,
+    side: u8,
+    orders: &[BattleOrder],
+    rules: &BattleRules<'_>,
+) -> Result<(), SimError> {
+    validate_distinct(state, orders, rules, |slot| {
+        if side_of(slot) == usize::from(side) {
+            Ok(())
+        } else {
+            Err(SimError::OtherSide { slot })
+        }
+    })
+}
+
 pub(crate) fn validate_plan(
     state: &BattleState,
     orders: &[BattleOrder],
@@ -105,13 +120,23 @@ pub(crate) fn validate_plan(
             max: MAX_SLOTS,
         });
     }
+    validate_distinct(state, orders, rules, |_| Ok(()))
+}
+
+fn validate_distinct(
+    state: &BattleState,
+    orders: &[BattleOrder],
+    rules: &BattleRules<'_>,
+    admit: impl Fn(u8) -> Result<(), SimError>,
+) -> Result<(), SimError> {
     let mut acting = [false; MAX_SLOTS];
     for order in orders {
-        validate_order(state, order, rules)?;
         let slot = order.actor;
         let seen = acting
             .get_mut(usize::from(slot))
             .ok_or(SimError::InvalidSlot { slot })?;
+        admit(slot)?;
+        validate_order(state, order, rules)?;
         if core::mem::replace(seen, true) {
             return Err(SimError::DuplicateActor { slot });
         }

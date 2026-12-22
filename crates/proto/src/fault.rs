@@ -82,6 +82,7 @@ impl From<TeamRefusal> for TeamFault {
 impl ActionFault {
     pub const fn from_order_error(error: SimError) -> Option<Self> {
         match error {
+            SimError::OtherSide { .. } => Some(Self::OtherSide),
             SimError::InvalidSlot { .. } | SimError::InactiveSlot { .. } => Some(Self::EmptySlot),
             SimError::FallenActor { .. } => Some(Self::FaintedActor),
             SimError::InvalidTarget { .. } => Some(Self::ImpossibleTarget),

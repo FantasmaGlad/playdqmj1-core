@@ -49,6 +49,7 @@ fn refused_orders_have_a_detail_unless_the_server_is_at_fault() {
     let slot = 1;
     let (tokugi_id, item_id, formula) = (7, 8, 250);
     let blamed = [
+        (SimError::OtherSide { slot }, ActionFault::OtherSide),
         (SimError::InvalidSlot { slot }, ActionFault::EmptySlot),
         (SimError::InactiveSlot { slot }, ActionFault::EmptySlot),
         (SimError::FallenActor { slot }, ActionFault::FaintedActor),
@@ -101,6 +102,8 @@ fn refused_orders_have_a_detail_unless_the_server_is_at_fault() {
     for (error, fault) in blamed {
         assert_eq!(ActionFault::from_order_error(error), Some(fault), "{error}");
     }
+    let named = blamed.map(|(_, fault)| fault);
+    assert!(ActionFault::ALL.iter().all(|fault| named.contains(fault)));
     for error in [
         SimError::BattleOver,
         SimError::MissingCatalog { name: "ItemTbl" },
