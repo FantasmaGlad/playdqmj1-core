@@ -92,6 +92,7 @@ fn check_server_name(data: &[u8]) {
     if let Ok(name) = ServerName::parse(text) {
         assert_eq!(name.as_str(), text);
         assert!(text.len() <= MAX_SERVER_NAME_LEN);
+        assert!(!text.ends_with(":80") && !text.ends_with(":443"));
         assert!(!text.bytes().any(|byte| byte.is_ascii_uppercase()));
     }
 }
