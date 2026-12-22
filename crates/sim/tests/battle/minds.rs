@@ -226,6 +226,32 @@ fn a_chosen_order_is_always_accepted() -> Result<(), Fault> {
 }
 
 #[test]
+fn a_choice_the_turn_would_refuse_is_an_error() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    tables.damage[3 * 8] = 250;
+    let rules = tables.rules()?;
+    let refused = |skill, scene: &dyn Fn(Scene) -> Scene| -> Result<_, Fault> {
+        let script = Script::new(&[]).correct(skill, 0, 100);
+        let teams = [vec![fighter(&[skill])], vec![fighter(&[])]];
+        let mut state = scene(Scene::new("refused", (1, 2), teams)).start()?;
+        let before = state;
+        let ai = script.tables()?;
+        let choice = choose_skill(&mut state, 0, AiMind::default(), &ai, &rules);
+        assert_eq!(state == before, choice.is_err());
+        Ok(choice.map(|choice| choice.order))
+    };
+    let unsupported = SimError::UnsupportedFormula {
+        tokugi_id: 3,
+        formula: 250,
+    };
+    assert_eq!(refused(3, &|scene| scene)?, Err(unsupported));
+    assert_eq!(refused(110, &|scene| scene)?, Ok(cast(0, 110, 4)));
+    let theft = SimError::UnsupportedInSolo { tokugi_id: 110 };
+    assert_eq!(refused(110, &Scene::in_solo)?, Err(theft));
+    Ok(())
+}
+
+#[test]
 fn a_mind_outside_the_tables_is_refused() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;

@@ -91,7 +91,7 @@ fn check_complete(
     Ok(())
 }
 
-fn check_order(
+pub(crate) fn check_order(
     state: &BattleState,
     order: BattleOrder,
     rules: &BattleRules<'_>,

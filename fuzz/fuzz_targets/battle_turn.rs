@@ -401,8 +401,7 @@ fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>
                 assert!(choice.score.is_none_or(|score| score >= 0));
                 assert!(matches!(
                     validate_order(&state, &choice.order, rules),
-                    Ok(())
-                        | Err(SimError::InsufficientMp { .. } | SimError::UnsupportedInSolo { .. })
+                    Ok(()) | Err(SimError::InsufficientMp { .. })
                 ));
             }
             Err(_) => assert_eq!(state, *base),

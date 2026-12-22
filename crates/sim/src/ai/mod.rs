@@ -14,6 +14,7 @@ use crate::report::{BattleLog, BattleOrder};
 use crate::rules::{BattleRules, SKILL_ATTACK};
 use crate::spec::MAX_KNOWN_SKILLS;
 use crate::state::{BattleState, MAX_SLOTS};
+use crate::validate::check_order;
 use condition::{Condition, Query};
 
 const MAX_CANDIDATES: usize = MAX_KNOWN_SKILLS + 3;
@@ -83,6 +84,7 @@ pub fn choose_skill(
         return Err(SimError::ScriptedFighter { slot });
     }
     let choice = judge.choose()?;
+    check_order(&next, choice.order, rules)?;
     *state = next;
     Ok(choice)
 }
