@@ -82,6 +82,16 @@ pub const REGION_PROFILES: &[RegionProfile] = &[
     },
 ];
 
+impl Region {
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Eur => "EUR",
+            Self::Usa => "USA",
+            Self::Jpn => "JPN",
+        }
+    }
+}
+
 impl RegionProfile {
     pub fn from_game_code(game_code: [u8; 4]) -> Result<&'static Self, NdsError> {
         REGION_PROFILES
