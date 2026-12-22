@@ -17,7 +17,7 @@ use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
 use playdqmj1_formats::g3d::nsbta::Nsbta;
-use playdqmj1_formats::g3d::nsbtx::{Nsbtx, Tex0};
+use playdqmj1_formats::g3d::nsbtx::{Nsbtx, PaletteInfo, Tex0, TextureFormat, TextureInfo};
 use playdqmj1_formats::g3d::sbc::RenderCommand;
 use playdqmj1_formats::g3d::texture::decode_texture;
 use playdqmj1_nds::{FpkArchive, Rom};
@@ -194,6 +194,72 @@ fn resource_name_text_is_unique_and_debug_output_is_escaped() {
         format!("{:?}", ResourceName::from_padded(b"\x1b\"\x82")),
         r#""\x1b\"\x82""#
     );
+}
+
+fn tex0_with_palette_bytes(palette: [u8; 8]) -> Vec<u8> {
+    let mut block = vec![0; 0x44];
+    block[..4].copy_from_slice(b"TEX0");
+    block[0x0E] = 0x3C;
+    block[0x30] = 1;
+    block[0x34] = 0x3C;
+    block[0x38] = 0x44;
+    block.extend_from_slice(&palette);
+    block
+}
+
+#[test]
+fn oversized_textures_fail_on_their_source_before_the_image_exists() -> Result<(), FormatError> {
+    let block = tex0_with_palette_bytes([0x1F; 8]);
+    let tex0 = Tex0::parse_block(&block)?;
+    assert_eq!(tex0.palette_data(), [0x1F; 8]);
+    let decode = |format, palette_offset: Option<u32>| {
+        let texture = TextureInfo {
+            name: ResourceName::from_padded(b"big"),
+            vram_offset: 0,
+            width: 1_024,
+            height: 1_024,
+            format,
+            color0_transparent: false,
+            flags: 0,
+        };
+        let palette = palette_offset.map(|offset| PaletteInfo {
+            name: ResourceName::from_padded(b"big"),
+            offset,
+            color4_flag: false,
+        });
+        decode_texture(&tex0, &texture, palette.as_ref()).err()
+    };
+    let truncated = |expected| {
+        Some(FormatError::Truncated {
+            expected,
+            actual: 0,
+        })
+    };
+    let no_palette = |offset| {
+        Some(FormatError::InvalidBlock {
+            format: "TEX0_palette",
+            offset,
+            size: 8,
+        })
+    };
+    assert!(matches!(
+        decode(TextureFormat::None, Some(0)),
+        Some(FormatError::UnknownRecord { .. })
+    ));
+    assert_eq!(decode(TextureFormat::Direct16, None), truncated(1 << 21));
+    for (format, texel_bytes) in [
+        (TextureFormat::Color4, 1 << 18),
+        (TextureFormat::Color16, 1 << 19),
+        (TextureFormat::Color256, 1 << 20),
+        (TextureFormat::A3I5, 1 << 20),
+        (TextureFormat::A5I3, 1 << 20),
+        (TextureFormat::Compressed4x4, 1 << 18),
+    ] {
+        assert_eq!(decode(format, Some(0)), truncated(texel_bytes));
+        assert_eq!(decode(format, None), no_palette(0));
+        assert_eq!(decode(format, Some(8)), no_palette(8));
+    }
+    Ok(())
 }
 
 fn decode_bound_textures(
