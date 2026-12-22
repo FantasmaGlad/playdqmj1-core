@@ -4,6 +4,7 @@ use crate::identity::{
     CHALLENGE_NONCE_LEN, CLIENT_NONCE_LEN, KEY_ID_LEN, KeyId, MAX_NICKNAME_LEN, Nickname,
     PUBLIC_KEY_LEN, SIGNATURE_LEN, SignatureAlgorithm, read_nickname, verify_pow, write_nickname,
 };
+use crate::server_name::{MAX_SERVER_NAME_FIELD_LEN, ServerName, write_server_name};
 
 const AUTH_DOMAIN: &[u8] = b"playdqmj1-auth-v2";
 const VERSION_LEN: usize = 6;
@@ -12,7 +13,7 @@ const MAX_CLAIMS_LEN: usize =
 
 pub(crate) const MAX_AUTH_LEN: usize = MAX_CLAIMS_LEN + SIGNATURE_LEN;
 pub const AUTH_TRANSCRIPT_MAX_LEN: usize =
-    AUTH_DOMAIN.len() + CHALLENGE_NONCE_LEN + 8 + MAX_CLAIMS_LEN;
+    AUTH_DOMAIN.len() + MAX_SERVER_NAME_FIELD_LEN + CHALLENGE_NONCE_LEN + 8 + MAX_CLAIMS_LEN;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Version {
@@ -62,6 +63,7 @@ pub trait SignatureVerifier {
 }
 
 pub fn build_auth_transcript(
+    server_name: &ServerName,
     challenge_nonce: &[u8; CHALLENGE_NONCE_LEN],
     expires_at_ms: u64,
     claims: &AuthClaims,
@@ -69,6 +71,7 @@ pub fn build_auth_transcript(
     let mut bytes = [0u8; AUTH_TRANSCRIPT_MAX_LEN];
     let mut w = Writer::new(&mut bytes);
     w.write_slice(AUTH_DOMAIN)?;
+    write_server_name(&mut w, server_name)?;
     w.write_slice(challenge_nonce)?;
     w.write_u64(expires_at_ms)?;
     write_claims(&mut w, claims)?;
@@ -77,6 +80,7 @@ pub fn build_auth_transcript(
 }
 
 pub fn verify_client_auth<V: SignatureVerifier>(
+    server_name: &ServerName,
     challenge_nonce: &[u8; CHALLENGE_NONCE_LEN],
     expires_at_ms: u64,
     pow_difficulty: u8,
@@ -93,7 +97,7 @@ pub fn verify_client_auth<V: SignatureVerifier>(
         claims.pow_nonce,
         pow_difficulty,
     )?;
-    let transcript = build_auth_transcript(challenge_nonce, expires_at_ms, claims)?;
+    let transcript = build_auth_transcript(server_name, challenge_nonce, expires_at_ms, claims)?;
     if verifier.verify(
         claims.alg,
         &claims.public_key,

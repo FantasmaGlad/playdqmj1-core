@@ -1,16 +1,18 @@
 use playdqmj1_proto::{
-    AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, ClientAuth, KeyId, MAX_POW_DIFFICULTY, Nickname,
-    ProtoError, RoomCode, SignatureAlgorithm, SignatureVerifier, Version, build_auth_transcript,
-    leading_zero_bits, solve_pow, verify_client_auth, verify_pow,
+    AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, ClientAuth, KeyId, MAX_POW_DIFFICULTY,
+    MAX_SERVER_NAME_LEN, Nickname, ProtoError, RoomCode, ServerName, SignatureAlgorithm,
+    SignatureVerifier, Version, build_auth_transcript, leading_zero_bits, solve_pow,
+    verify_client_auth, verify_pow,
 };
 
-use crate::fixture::{CHALLENGE, EXPIRES_AT_MS, SIGNATURE, TestResult, claims, unhex};
+use crate::fixture::{CHALLENGE, EXPIRES_AT_MS, SERVER_NAME, SIGNATURE, TestResult, claims, unhex};
 
 const DIFFICULTY: u8 = 8;
-const TRANSCRIPT: &str = "706c617964716d6a312d617574682d7632ababababababababababababababababababababab\
-     abababababababababababab5121749701000001ec3d70cd4ca359b5e23c20d1e939f2d3d75a\
-     980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511acdcdcdcdcdcdcdcd\
-     cdcdcdcdcdcdcdcd65000000000000000753636f7574303101000200040301000080";
+const TRANSCRIPT: &str = "706c617964716d6a312d617574682d76321400706c61792e64716d6a312e77696b693a38343433ab\
+     abababababababababababababababababababababababababababababababab5121749701000001\
+     ec3d70cd4ca359b5e23c20d1e939f2d3d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325\
+     af021a68f707511acdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd65000000000000000753636f75743031\
+     01000200040301000080";
 
 struct FrozenTranscript(Vec<u8>);
 
@@ -29,9 +31,10 @@ impl SignatureVerifier for FrozenTranscript {
 #[test]
 fn authentication_accepts_the_frozen_transcript_only() -> TestResult {
     let verifier = FrozenTranscript(unhex(TRANSCRIPT)?);
+    let name = ServerName::parse(SERVER_NAME)?;
     let check = |expires_at_ms, auth: &ClientAuth| {
         let challenge = &CHALLENGE;
-        verify_client_auth(challenge, expires_at_ms, DIFFICULTY, auth, &verifier)
+        verify_client_auth(&name, challenge, expires_at_ms, DIFFICULTY, auth, &verifier)
     };
     let auth = ClientAuth {
         claims: claims()?,
@@ -64,9 +67,104 @@ fn authentication_accepts_the_frozen_transcript_only() -> TestResult {
 }
 
 #[test]
+fn a_challenge_relayed_by_another_server_is_refused() -> TestResult {
+    let verifier = FrozenTranscript(unhex(TRANSCRIPT)?);
+    let auth = ClientAuth {
+        claims: claims()?,
+        signature: SIGNATURE,
+    };
+    let check = |name: &str| -> TestResult<Result<(), ProtoError>> {
+        let name = ServerName::parse(name)?;
+        let challenge = &CHALLENGE;
+        Ok(verify_client_auth(
+            &name,
+            challenge,
+            EXPIRES_AT_MS,
+            DIFFICULTY,
+            &auth,
+            &verifier,
+        ))
+    };
+    assert_eq!(check(SERVER_NAME)?, Ok(()));
+    for name in [
+        "play.dqmj1.wiki",
+        "play.dqmj1.wiki:8444",
+        "relay.example:8443",
+    ] {
+        assert_eq!(check(name)?, Err(ProtoError::SignatureRejected), "{name}");
+    }
+    Ok(())
+}
+
+fn longest_server_name() -> String {
+    let label = "z".repeat(63);
+    let host = [&label[..], &label, &label, &label[..61]].join(".");
+    format!("{host}:65535")
+}
+
+#[test]
+fn server_names_are_a_lowercase_host_and_an_optional_port() -> TestResult {
+    let longest = longest_server_name();
+    assert_eq!(longest.len(), MAX_SERVER_NAME_LEN);
+    for name in [
+        "play.dqmj1.wiki",
+        "localhost:1",
+        "127.0.0.1:8080",
+        "xn--caf-dma.example",
+        "a",
+        &longest,
+    ] {
+        assert_eq!(ServerName::parse(name)?.as_str(), name);
+    }
+    let refused = [
+        "",
+        ".",
+        "a..b",
+        ".a",
+        "a.",
+        "-a",
+        "a-",
+        "a.-b",
+        "Play.dqmj1.wiki",
+        "café.example",
+        "a_b",
+        "a b",
+        "a/b",
+        "wss://a",
+        "user@a",
+        "a\0",
+        ":80",
+        "a:",
+        "a:0",
+        "a:080",
+        "a:+80",
+        "a: 80",
+        "a:65536",
+        "a:80:80",
+        "[::1]:80",
+        &"a".repeat(64),
+        &format!("a{longest}"),
+        &format!("{longest}0"),
+    ];
+    for name in refused {
+        let verdict = ServerName::parse(name);
+        assert_eq!(verdict, Err(ProtoError::InvalidServerName), "{name:?}");
+    }
+    let too_long = longest.replacen("z.", ".z", 1).replace(":65535", "z");
+    assert_eq!(too_long.len(), 254);
+    assert_eq!(
+        ServerName::parse(&too_long),
+        Err(ProtoError::InvalidServerName)
+    );
+    Ok(())
+}
+
+#[test]
 fn transcript_covers_every_field_and_the_challenge() -> TestResult {
     let base = claims()?;
-    let transcript = |claims: &AuthClaims| build_auth_transcript(&CHALLENGE, EXPIRES_AT_MS, claims);
+    let name = ServerName::parse(SERVER_NAME)?;
+    let transcript =
+        |claims: &AuthClaims| build_auth_transcript(&name, &CHALLENGE, EXPIRES_AT_MS, claims);
     let reference = transcript(&base)?;
     let version = base.client_version;
     let altered = [
@@ -105,18 +203,23 @@ fn transcript_covers_every_field_and_the_challenge() -> TestResult {
     for claims in &altered {
         assert_ne!(transcript(claims)?, reference, "{claims:?}");
     }
-    let other_challenge = build_auth_transcript(&[0; 32], EXPIRES_AT_MS, &base)?;
+    let other_challenge = build_auth_transcript(&name, &[0; 32], EXPIRES_AT_MS, &base)?;
     assert_ne!(other_challenge, reference);
+    let elsewhere = ServerName::parse("play.dqmj1.wiki")?;
+    let other_server = build_auth_transcript(&elsewhere, &CHALLENGE, EXPIRES_AT_MS, &base)?;
+    assert_ne!(other_server, reference);
     Ok(())
 }
 
 #[test]
-fn longest_nickname_fills_the_transcript_buffer() -> TestResult {
+fn longest_names_fill_the_transcript_buffer() -> TestResult {
     let claims = AuthClaims {
         nickname: Nickname::from_str_checked("0123456789abcdef")?,
         ..claims()?
     };
-    let transcript = build_auth_transcript(&CHALLENGE, u64::MAX, &claims)?;
+    let name = ServerName::parse(&longest_server_name())?;
+    let transcript = build_auth_transcript(&name, &CHALLENGE, u64::MAX, &claims)?;
+    assert_eq!(AUTH_TRANSCRIPT_MAX_LEN, 418);
     assert_eq!(transcript.as_bytes().len(), AUTH_TRANSCRIPT_MAX_LEN);
     Ok(())
 }

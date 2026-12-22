@@ -15,6 +15,7 @@ mod matches;
 mod orders;
 mod seed;
 mod server;
+mod server_name;
 mod sides;
 mod team;
 
@@ -53,6 +54,7 @@ pub use server::{
     AuthAccepted, MAX_ROOM_PLAYERS, MAX_SERVER_PAYLOAD, Notice, NoticeKind, QueueStatus,
     RULES_DIGEST_LEN, RoomCreated, RoomStatus, ServerHello, ServerMessage,
 };
+pub use server_name::{MAX_SERVER_NAME_LEN, ServerName};
 pub use sides::SPECTATOR_SIDE;
 pub use team::{MAX_SKILL_POINTS, MAX_STAT_VALUE, Team};
 

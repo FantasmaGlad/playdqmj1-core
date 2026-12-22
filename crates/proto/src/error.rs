@@ -19,6 +19,7 @@ pub enum ProtoError {
     InvalidRoomCode,
     InvalidRoomRole(u8),
     InvalidNickname,
+    InvalidServerName,
     InvalidTeamSize { count: usize, max: usize },
     InvalidOrigin { index: u8 },
     InvalidStats { index: u8 },
@@ -92,6 +93,7 @@ impl fmt::Display for ProtoError {
             Self::InvalidRoomCode => f.write_str("invalid room code"),
             Self::InvalidRoomRole(raw) => write!(f, "invalid room role {raw}"),
             Self::InvalidNickname => f.write_str("invalid nickname"),
+            Self::InvalidServerName => f.write_str("invalid server name"),
             Self::InvalidTeamSize { count, max } => {
                 write!(f, "invalid team size {count} (max {max})")
             }
