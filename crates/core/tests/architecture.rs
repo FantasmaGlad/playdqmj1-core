@@ -89,7 +89,10 @@ fn every_crate_has_a_layer() -> std::io::Result<()> {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let mut found = BTreeSet::new();
     for entry in std::fs::read_dir(crates)? {
-        found.insert(entry?.file_name().to_string_lossy().into_owned());
+        let entry = entry?;
+        if entry.path().join("Cargo.toml").is_file() {
+            found.insert(entry.file_name().to_string_lossy().into_owned());
+        }
     }
     assert_eq!(found, set(&LAYERS.map(|(crate_dir, ..)| crate_dir)));
     Ok(())
