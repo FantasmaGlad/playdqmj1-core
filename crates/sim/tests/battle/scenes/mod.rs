@@ -1,0 +1,21 @@
+pub mod ailments;
+pub mod blows;
+pub mod golden;
+pub mod items;
+pub mod protections;
+pub mod recovery;
+pub mod turns;
+
+use crate::fixture::Scene;
+
+pub fn all() -> Vec<Scene> {
+    let mut scenes = Vec::new();
+    scenes.extend(ailments::all());
+    scenes.extend(blows::all());
+    scenes.extend(items::all());
+    scenes.extend(protections::all());
+    scenes.extend(recovery::all());
+    scenes.extend(turns::all());
+    scenes.push(golden::battle());
+    scenes
+}

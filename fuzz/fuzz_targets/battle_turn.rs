@@ -5,18 +5,31 @@ use playdqmj1_core::formats::tables::ai::AiTables;
 use playdqmj1_core::formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
+use playdqmj1_core::proto::MAX_STAT_VALUE;
 use playdqmj1_core::sim::{
-    ActionKind, AiCandidate, BattleMode, BattlePrng, BattleRules, BattleState, Combatant,
-    CombatantFlags, EventBuffer, MAX_SLOTS, PrngState, SlotAction, StatusFlags,
-    resolve_ordered_turn, resolve_scout_attempt, select_ai_action,
+    ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
+    FighterSpec, Inventory, ItemStack, LogEvent, MAX_LOG_EVENTS, MAX_SLOTS, PrngState, ScoutTarget,
+    SimError, SkillList, TeamSpec, Traits, choose_skill, resolve_scout_attempt, resolve_turn,
+    score_skill, validate_order,
 };
+
+const MAX_TURNS: u8 = 12;
+const MAX_PLAN: u8 = 9;
+const SKILL_FORMULAS: u8 = 208;
+const ITEM_FORMULAS: [u8; 20] = [
+    39, 41, 67, 78, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 250,
+];
+const ITEM_ROWS: usize = 32;
+const AI_CLASSES: u8 = 2;
+const LOG_CEILING: usize = MAX_LOG_EVENTS / 2;
 
 struct Cursor<'a> {
     data: &'a [u8],
     pos: usize,
+    state: u32,
 }
 
-impl<'a> Cursor<'a> {
+impl Cursor<'_> {
     fn byte(&mut self) -> u8 {
         let out = self.data.get(self.pos).copied().unwrap_or(0);
         self.pos = self.pos.saturating_add(1);
@@ -30,209 +43,345 @@ impl<'a> Cursor<'a> {
     fn word(&mut self) -> u32 {
         u32::from_le_bytes([self.byte(), self.byte(), self.byte(), self.byte()])
     }
-}
 
-fn build_synthetic_catalog() -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
-    let mut dmg = vec![0u8; 256 * 8];
-    dmg[8] = 2;
-    dmg[39 * 8] = 39;
-    dmg[40 * 8] = 40;
-    dmg[41 * 8] = 41;
-    dmg[218 * 8] = 1;
-    dmg[220 * 8] = 177;
-
-    let mut tok = vec![0u8; 256 * 40];
-    tok[28..32].copy_from_slice(&0x03B1_EF61u32.to_le_bytes());
-    tok[32..34].copy_from_slice(&9999u16.to_le_bytes());
-    tok[34..36].copy_from_slice(&3u16.to_le_bytes());
-    tok[40 + 2..40 + 4].copy_from_slice(&2u16.to_le_bytes());
-    tok[40 + 12..40 + 14].copy_from_slice(&12i16.to_le_bytes());
-    tok[40 + 14..40 + 16].copy_from_slice(&99i16.to_le_bytes());
-    tok[40 + 16..40 + 18].copy_from_slice(&50i16.to_le_bytes());
-    tok[40 + 18..40 + 20].copy_from_slice(&499i16.to_le_bytes());
-    tok[40 + 20..40 + 22].copy_from_slice(&2i16.to_le_bytes());
-    tok[40 + 22] = 1;
-    tok[40 + 23] = 5;
-    tok[40 + 24] = 5;
-    tok[40 + 28..40 + 32].copy_from_slice(&0x0275_D842u32.to_le_bytes());
-    tok[40 + 32..40 + 34].copy_from_slice(&307u16.to_le_bytes());
-    tok[40 + 34..40 + 36].copy_from_slice(&3u16.to_le_bytes());
-
-    let mut ditem = vec![0u8; 16 * 8];
-    ditem[0] = 191;
-    ditem[8] = 197;
-    ditem[16] = 201;
-
-    let mut items = vec![0u8; 8 + 16 * 92];
-    items[0..4].copy_from_slice(b"ITEM");
-    items[4..8].copy_from_slice(&16u32.to_le_bytes());
-    items[8 + 5] = 30;
-    items[8 + 6] = 40;
-    items[8 + 92 + 5] = 0;
-    items[8 + 92 + 6] = 0;
-    items[8 + 184 + 5] = 10;
-    items[8 + 184 + 6] = 20;
-    (dmg, tok, ditem, items)
-}
-
-fn build_state(cur: &mut Cursor<'_>) -> BattleState {
-    let mut state = BattleState {
-        mode: BattleMode::from_raw(cur.byte()),
-        turn: u16::from(cur.byte()),
-        player_side_bit: 0,
-        enemy_side_bit: 4,
-        prng: BattlePrng::new(
-            PrngState::new(cur.word(), cur.word()),
-            PrngState::new(cur.word(), cur.word()),
-        ),
-        combatants: [Combatant::default(); MAX_SLOTS],
-    };
-    for (idx, slot) in state.combatants.iter_mut().enumerate() {
-        let max_hp = cur.half().clamp(1, 999);
-        let max_mp = cur.half().min(999);
-        *slot = Combatant {
-            flags: CombatantFlags::new(cur.byte() | CombatantFlags::ACTIVE),
-            status: StatusFlags::new(u16::from(cur.byte()) & 0x7F),
-            side: if idx < 4 { 0 } else { 1 },
-            level: cur.byte().clamp(1, 99),
-            hp: cur.half().min(max_hp),
-            max_hp,
-            initial_hp: max_hp,
-            mp: cur.half().min(max_mp),
-            max_mp,
-            attack: cur.half().min(999),
-            defense: cur.half().min(999),
-            agility: cur.half().min(999),
-            wisdom: cur.half().min(999),
-            tension_stage: cur.byte() % 5,
-            scout_rate: cur.byte(),
-            ai_tactic: cur.byte() % 4,
-            ai_intel: cur.byte() % 5,
-            evasion_tier: cur.byte() % 3,
-            crit_denom: match cur.byte() % 3 {
-                0 => 21,
-                1 => 25,
-                _ => 32,
-            },
-            status_turns: [
-                cur.byte() % 4,
-                cur.byte() % 4,
-                cur.byte() % 4,
-                cur.byte() % 2,
-            ],
-            ..Combatant::default()
-        };
+    fn noise(&mut self) -> u32 {
+        self.state ^= self.state << 13;
+        self.state ^= self.state >> 17;
+        self.state ^= self.state << 5;
+        self.state
     }
-    state
+
+    fn below(&mut self, bound: u32) -> u8 {
+        (self.noise() % bound.min(256)).to_le_bytes()[0]
+    }
+
+    fn sparse(&mut self) -> u32 {
+        match self.noise() % 4 {
+            0 => u32::MAX,
+            1 => self.noise() & self.noise(),
+            _ => self.noise() | self.noise(),
+        }
+    }
 }
 
-fn decode_action(cur: &mut Cursor<'_>, idx: usize) -> SlotAction {
-    let actor = u8::try_from(idx % MAX_SLOTS).unwrap_or(0);
-    let target = cur.byte() % 8;
-    let kind = match cur.byte() % 7 {
+struct Catalog {
+    damage: Vec<u8>,
+    tokugi: Vec<u8>,
+    damage_items: Vec<u8>,
+    items: Vec<u8>,
+}
+
+impl Catalog {
+    fn new(cur: &mut Cursor<'_>) -> Self {
+        let mut damage = vec![0u8; 256 * 8];
+        let mut tokugi = vec![0u8; 256 * 40];
+        for (id, record) in (0..=u8::MAX).zip(damage.as_chunks_mut::<8>().0) {
+            record[0] = match id {
+                0 => 0,
+                218 => 1,
+                220 => 177,
+                _ => id % SKILL_FORMULAS,
+            };
+            record[4] = cur.below(4);
+        }
+        for record in tokugi.as_chunks_mut::<40>().0 {
+            fill_skill(cur, record);
+        }
+        let mut damage_items = vec![0u8; ITEM_ROWS * 8];
+        let mut items = vec![0u8; 8 + ITEM_ROWS * 92];
+        items[..4].copy_from_slice(b"ITEM");
+        items[4..8].copy_from_slice(&32u32.to_le_bytes());
+        for (index, record) in damage_items.as_chunks_mut::<8>().0.iter_mut().enumerate() {
+            record[0] = ITEM_FORMULAS[index % ITEM_FORMULAS.len()];
+            record[4] = cur.below(4);
+        }
+        for record in items[8..].as_chunks_mut::<92>().0 {
+            record[1] = cur.below(101);
+            record[5] = cur.below(256);
+            record[6] = cur.below(256);
+        }
+        Self {
+            damage,
+            tokugi,
+            damage_items,
+            items,
+        }
+    }
+
+    fn rules(&self) -> Option<BattleRules<'_>> {
+        Some(
+            BattleRules::new(
+                DamageTable::parse(&self.damage).ok()?,
+                TokugiTable::parse(&self.tokugi).ok()?,
+            )
+            .with_items(
+                DamageItemTable::parse(&self.damage_items).ok()?,
+                ItemTable::parse(&self.items).ok()?,
+            ),
+        )
+    }
+}
+
+fn fill_skill(cur: &mut Cursor<'_>, record: &mut [u8]) {
+    for byte in &mut record[8..22] {
+        *byte = cur.below(256);
+    }
+    let cost = i16::from(cur.below(24)) - 2;
+    record[2..4].copy_from_slice(&cost.to_le_bytes());
+    record[5] = cur.below(4);
+    record[6] = cur.below(2);
+    record[22] = cur.below(32);
+    record[23] = cur.below(14);
+    record[24] = cur.below(14);
+    record[25] = cur.below(4);
+    record[28..32].copy_from_slice(&cur.sparse().to_le_bytes());
+    record[32..34].copy_from_slice(&cur.noise().to_le_bytes()[..2]);
+    record[34] = cur.below(4);
+    record[36..40].copy_from_slice(&cur.sparse().to_le_bytes());
+}
+
+fn build_fighter(cur: &mut Cursor<'_>) -> FighterSpec {
+    let wild = cur.byte().is_multiple_of(32);
+    let mut bounded = |limit: u16| {
+        let value = cur.half();
+        if wild { value } else { value % (limit + 1) }
+    };
+    let (max_hp, max_mp) = (bounded(999).max(1), bounded(999));
+    let [attack, defense, agility, wisdom] = [999; 4].map(&mut bounded);
+    let mut ids: Vec<u8> = (0..cur.byte() % 34).map(|_| cur.below(256)).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.retain(|&id| id != 0);
+    FighterSpec {
+        species_id: cur.half(),
+        family: cur.below(10),
+        level: cur.byte() % 101,
+        max_hp,
+        max_mp,
+        attack,
+        defense,
+        agility,
+        wisdom,
+        resistances: core::array::from_fn(|_| cur.below(8)),
+        traits: Traits::from_bits(cur.word() & cur.word() & Traits::KNOWN).unwrap_or_default(),
+        weapon: cur.byte() % 145,
+        skills: SkillList::new(&ids).unwrap_or_default(),
+    }
+}
+
+fn build_items(cur: &mut Cursor<'_>) -> Inventory {
+    let stacks: Vec<ItemStack> = (0u8..8)
+        .map(|index| ItemStack {
+            item_id: index * 4 + cur.below(4),
+            count: 1 + cur.below(9),
+        })
+        .collect();
+    Inventory::new(&stacks).unwrap_or_default()
+}
+
+fn build_battle(cur: &mut Cursor<'_>) -> Result<BattleState, SimError> {
+    let mode = BattleMode::from_raw(cur.byte());
+    let prng = BattlePrng::new(
+        PrngState::new(cur.word(), cur.word()),
+        PrngState::new(cur.word(), cur.word()),
+    );
+    let sizes = cur.byte();
+    let mut team = |size: u8| -> Vec<FighterSpec> {
+        (0..(size & 7).min(4)).map(|_| build_fighter(cur)).collect()
+    };
+    let teams = [team(sizes ^ 3), team((sizes >> 4) ^ 3)];
+    let stocks = [build_items(cur), build_items(cur)];
+    let side = |index: usize| TeamSpec {
+        fighters: &teams[index],
+        items: stocks[index],
+    };
+    BattleState::start(mode, prng, [side(0), side(1)])
+}
+
+fn build_order(cur: &mut Cursor<'_>, state: &BattleState, actor: u8) -> BattleOrder {
+    let pick = cur.byte();
+    let kind = match cur.byte() % 16 {
         0 => ActionKind::Attack,
         1 => ActionKind::Defend,
         2 => ActionKind::PsycheUp,
-        3 => ActionKind::Skill(1),
-        4 => ActionKind::Skill(39 + (cur.byte() % 3)),
-        5 => ActionKind::Item(cur.byte() % 3),
-        _ => ActionKind::Attack,
+        3 => ActionKind::Skill(pick),
+        _ if actor % 4 == 3 => ActionKind::Item(
+            state
+                .inventory(actor / 4)
+                .map(Inventory::as_slice)
+                .and_then(|stacks| stacks.get(usize::from(pick % 8)))
+                .map_or(pick, |stack| stack.item_id),
+        ),
+        _ => ActionKind::Skill(
+            (0..=u8::MAX)
+                .map(|offset| pick.wrapping_add(offset))
+                .find(|&id| knows(state, actor, id))
+                .unwrap_or(pick),
+        ),
     };
-    SlotAction {
+    BattleOrder {
         actor,
-        target,
+        target: cur.byte() % 9,
         kind,
-        critical: (cur.byte() & 1) != 0,
+    }
+}
+
+fn knows(state: &BattleState, actor: u8, id: u8) -> bool {
+    state.learned_skill(actor) == Some(id) || id % 7 == actor % 7
+}
+
+fn check_views(state: &BattleState) {
+    for slot in 0..=u8::MAX {
+        let Some(view) = state.monster_view(slot) else {
+            continue;
+        };
+        assert!(view.hp <= view.max_hp && view.mp <= view.max_mp);
+        for value in [
+            view.max_hp,
+            view.max_mp,
+            view.attack,
+            view.defense,
+            view.agility,
+            view.wisdom,
+        ] {
+            assert!(value <= MAX_STAT_VALUE);
+        }
+        assert!(view.tension <= 4);
+    }
+}
+
+fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>) {
+    let mut before = BattleLog::new();
+    let _ = before.push(LogEvent::Left { target: 0 });
+    let (mut first, mut second) = (*base, *base);
+    let (mut told, mut retold) = (before.clone(), before.clone());
+    let outcome = resolve_turn(&mut first, plan, rules, &mut told);
+    assert_eq!(resolve_turn(&mut second, plan, rules, &mut retold), outcome);
+    assert_eq!((first, &told), (second, &retold));
+    let refused = plan
+        .iter()
+        .any(|order| validate_order(base, order, rules).is_err());
+    match outcome {
+        Ok(summary) => {
+            assert!(!refused);
+            assert_eq!(summary.digest, first.state_digest());
+            assert_eq!(
+                summary.draws,
+                first.prng().draws.wrapping_sub(base.prng().draws)
+            );
+        }
+        Err(_) => {
+            assert_eq!(first, *base);
+            assert_eq!(told, before);
+        }
+    }
+}
+
+fn play_turn(cur: &mut Cursor<'_>, state: &mut BattleState, rules: &BattleRules<'_>) {
+    let count = cur.byte() % (MAX_PLAN + 1);
+    let plan: Vec<BattleOrder> = (0..count)
+        .map(|index| build_order(cur, state, index))
+        .collect();
+    check_plan(state, &plan, rules);
+    let mut acting = [false; MAX_SLOTS];
+    let mut valid = Vec::with_capacity(plan.len());
+    for order in plan {
+        let verdict = validate_order(state, &order, rules);
+        if !rules.supports(order.kind) {
+            assert!(verdict.is_err());
+        }
+        if verdict.is_ok() && !core::mem::replace(&mut acting[usize::from(order.actor)], true) {
+            valid.push(order);
+        }
+    }
+    let mut log = BattleLog::new();
+    let resolved = resolve_turn(state, &valid, rules, &mut log);
+    assert!(resolved.is_ok(), "{resolved:?}");
+    assert!(log.as_slice().len() <= LOG_CEILING);
+}
+
+fn check_scouting(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>) {
+    let mut state = *base;
+    let mut log = BattleLog::new();
+    let party = [cur.byte() % 9, cur.byte() % 9, cur.byte() % 9];
+    let target = ScoutTarget {
+        slot: cur.byte() % 9,
+        rate: cur.byte(),
+        owned_count: cur.half(),
+    };
+    if resolve_scout_attempt(&mut state, &party, target, rules, &mut log).is_err() {
+        assert_eq!(state, *base);
+        assert_eq!(log, BattleLog::new());
+    } else {
+        assert_eq!(log.as_slice().len(), 1);
+    }
+}
+
+fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>) {
+    let action = [0u8; 256].map(|_| cur.below(u32::from(AI_CLASSES)));
+    let correct = [0u8; 2_048].map(|_| cur.below(3));
+    let intel = [0u8; 2_560].map(|_| cur.below(4));
+    let mut pattern = [0xFFu8; 240 * AI_CLASSES as usize];
+    let filled = (usize::from(cur.byte()) * 6).min(pattern.len());
+    for rule in pattern[..filled].as_chunks_mut::<6>().0 {
+        let condition = u16::try_from(cur.noise() % 320).unwrap_or(0);
+        rule[..2].copy_from_slice(&condition.to_le_bytes());
+        rule[2..].copy_from_slice(&cur.word().to_le_bytes());
+    }
+    let target = [0u8; 1_280];
+    let tables = AiTables::parse(
+        &action,
+        &correct,
+        &intel,
+        &pattern,
+        &target,
+        &target[..768],
+        &target[..32],
+    );
+    let Ok(tables) = tables else {
+        return;
+    };
+    for slot in 0..=8 {
+        let mind = AiMind {
+            tactic: cur.byte() % 5,
+            instinct: cur.byte() % 4,
+        };
+        let mut state = *base;
+        if score_skill(&mut state, slot, mind, cur.byte(), &tables, rules).is_err() {
+            assert_eq!(state, *base);
+        }
+        let mut state = *base;
+        match choose_skill(&mut state, slot, mind, &tables, rules) {
+            Ok(choice) => assert!(choice.score.is_none_or(|score| score >= 0)),
+            Err(_) => assert_eq!(state, *base),
+        }
     }
 }
 
 fuzz_target!(|data: &[u8]| {
-    let (dmg_raw, tok_raw, ditem_raw, item_raw) = build_synthetic_catalog();
-    let (Ok(dmg), Ok(tok), Ok(ditem), Ok(items)) = (
-        DamageTable::parse(&dmg_raw),
-        TokugiTable::parse(&tok_raw),
-        DamageItemTable::parse(&ditem_raw),
-        ItemTable::parse(&item_raw),
-    ) else {
+    let mut cur = Cursor {
+        data,
+        pos: 0,
+        state: 1,
+    };
+    cur.state = cur.word() | 1;
+    let catalog = Catalog::new(&mut cur);
+    let Some(rules) = catalog.rules() else {
         return;
     };
-    let ai_action = [0u8; 256];
-    let ai_correct = [0u8; 2_048];
-    let ai_intel = [1u8; 2_560];
-    let ai_pattern = [0xFFu8; 240];
-    let ai_ally = [0u8; 1_280];
-    let ai_enemy = [0u8; 768];
-    let ai_item = [0u8; 32];
-    let Ok(ai) = AiTables::parse(
-        &ai_action,
-        &ai_correct,
-        &ai_intel,
-        &ai_pattern,
-        &ai_ally,
-        &ai_enemy,
-        &ai_item,
-    ) else {
+    let Ok(mut state) = build_battle(&mut cur) else {
         return;
     };
-    let rules = BattleRules::new(dmg, tok)
-        .with_items(ditem, items)
-        .with_ai(ai);
-
-    let mut cur = Cursor { data, pos: 0 };
-    let base = build_state(&mut cur);
-    let action_count = usize::from(cur.byte() % 9);
-    let mut actions = [SlotAction {
-        actor: 0,
-        target: 4,
-        kind: ActionKind::Attack,
-        critical: false,
-    }; MAX_SLOTS];
-    for (idx, slot) in actions.iter_mut().take(action_count).enumerate() {
-        *slot = decode_action(&mut cur, idx);
+    check_views(&state);
+    for _ in 0..cur.byte() % (MAX_TURNS + 1) {
+        if state.winner().is_some() {
+            break;
+        }
+        play_turn(&mut cur, &mut state, &rules);
+        check_views(&state);
     }
-
-    let mut s1 = base;
-    let mut s2 = base;
-    let mut ev1 = EventBuffer::new();
-    let mut ev2 = EventBuffer::new();
-    let r1 = resolve_ordered_turn(&mut s1, &actions[..action_count], &rules, &mut ev1);
-    let r2 = resolve_ordered_turn(&mut s2, &actions[..action_count], &rules, &mut ev2);
-    assert_eq!(r1, r2);
-    assert_eq!(s1, s2);
-    assert_eq!(ev1, ev2);
-    for unit in &s1.combatants {
-        assert!(unit.hp <= unit.max_hp);
-        assert!(unit.mp <= unit.max_mp);
+    check_scouting(&mut cur, &state, &rules);
+    if state.winner().is_none() {
+        check_minds(&mut cur, &state, &rules);
     }
-
-    let mut s_scout = base;
-    let mut ev_scout = EventBuffer::new();
-    let _ = resolve_scout_attempt(
-        &mut s_scout,
-        &[0, 1, 2],
-        4,
-        u16::from(cur.byte() % 4),
-        &rules,
-        &mut ev_scout,
-    );
-
-    let mut cands = [
-        AiCandidate {
-            tokugi_id: 0,
-            target: 4,
-            score: 0,
-        },
-        AiCandidate {
-            tokugi_id: 1,
-            target: 4,
-            score: 0,
-        },
-        AiCandidate {
-            tokugi_id: 218,
-            target: 0,
-            score: 0,
-        },
-    ];
-    let mut prng = base.prng;
-    let _ = select_ai_action(&ai, &rules, &base, 0, &mut cands, &mut prng);
 });

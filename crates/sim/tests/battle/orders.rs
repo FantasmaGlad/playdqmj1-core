@@ -1,0 +1,251 @@
+use playdqmj1_formats::tables::growth::DamageTable;
+use playdqmj1_formats::tables::skill::TokugiTable;
+use playdqmj1_sim::{
+    ActionKind, BattleLog, BattleOrder, BattleRules, BattleState, LogEvent, SimError, resolve_turn,
+    validate_order,
+};
+
+use crate::fixture::tables::Tables;
+use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give};
+use crate::scenes::{self, ailments, items, turns};
+
+fn started() -> Result<BattleState, SimError> {
+    Scene::new(
+        "orders",
+        (1, 2),
+        [
+            vec![fighter(&[1, 32, 37, 110, 220])],
+            vec![fighter(&[1]), fighter(&[1])],
+        ],
+    )
+    .stock(0, 1, 1)
+    .start()
+}
+
+fn verdict(state: &BattleState, order: BattleOrder) -> Result<Result<(), SimError>, Fault> {
+    let tables = Tables::synthetic();
+    Ok(validate_order(state, &order, &tables.rules()?))
+}
+
+#[test]
+fn malformed_orders_name_their_fault() -> Result<(), Fault> {
+    let state = started()?;
+    let unknown = |slot, tokugi_id| SimError::UnknownSkill { slot, tokugi_id };
+    for (order, fault) in [
+        (attack(9, 4), SimError::InvalidSlot { slot: 9 }),
+        (attack(1, 4), SimError::InactiveSlot { slot: 1 }),
+        (attack(3, 4), SimError::InactiveSlot { slot: 3 }),
+        (attack(0, 6), SimError::InactiveSlot { slot: 6 }),
+        (attack(0, 200), SimError::InvalidSlot { slot: 200 }),
+        (attack(0, 0), SimError::InvalidTarget { slot: 0 }),
+        (cast(0, 1, 0), SimError::InvalidTarget { slot: 0 }),
+        (cast(0, 32, 4), SimError::InvalidTarget { slot: 4 }),
+        (cast(0, 9, 4), unknown(0, 9)),
+        (cast(4, 32, 4), unknown(4, 32)),
+        (
+            cast(0, 3, 4),
+            SimError::UnsupportedFormula {
+                tokugi_id: 3,
+                formula: 250,
+            },
+        ),
+        (give(0, 1, 0), SimError::NotAnItemSlot { slot: 0 }),
+        (give(9, 1, 0), SimError::InvalidSlot { slot: 9 }),
+        (give(3, 6, 0), SimError::ItemUnavailable { item_id: 6 }),
+        (give(7, 1, 4), SimError::ItemUnavailable { item_id: 1 }),
+        (give(3, 1, 4), SimError::InvalidTarget { slot: 4 }),
+        (give(3, 1, 1), SimError::InactiveSlot { slot: 1 }),
+        (give(3, 40, 0), SimError::InvalidItem { item_id: 40 }),
+        (
+            give(3, 5, 0),
+            SimError::UnsupportedItem {
+                item_id: 5,
+                formula: 250,
+            },
+        ),
+    ] {
+        assert_eq!(verdict(&state, order)?, Err(fault), "{order:?}");
+    }
+    for order in [
+        attack(0, 5),
+        cast(0, 1, 4),
+        cast(0, 32, 0),
+        defend(4),
+        give(3, 1, 0),
+    ] {
+        assert_eq!(verdict(&state, order)?, Ok(()), "{order:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn mana_is_checked_at_order_time() -> Result<(), Fault> {
+    let drained = turns::lost_action().play()?.state;
+    assert_eq!(
+        verdict(&drained, cast(0, 1, 4))?,
+        Err(SimError::InsufficientMp {
+            slot: 0,
+            required: 3,
+            available: 0,
+        })
+    );
+    Ok(())
+}
+
+#[test]
+fn theft_is_refused_in_solo_battles_only() -> Result<(), Fault> {
+    let teams = || [vec![fighter(&[110])], vec![fighter(&[])]];
+    let arena = Scene::new("theft", (1, 1), teams()).start()?;
+    assert_eq!(verdict(&arena, cast(0, 110, 4))?, Ok(()));
+    let solo = Scene::new("theft", (1, 1), teams()).in_solo().start()?;
+    assert_eq!(
+        verdict(&solo, cast(0, 110, 4))?,
+        Err(SimError::UnsupportedInSolo { tokugi_id: 110 })
+    );
+    Ok(())
+}
+
+fn refuse(state: &BattleState, orders: &[BattleOrder], fault: SimError) -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let mut after = *state;
+    let mut log = BattleLog::new();
+    log.push(LogEvent::Left { target: 6 })?;
+    let before = log.clone();
+    let outcome = resolve_turn(&mut after, orders, &tables.rules()?, &mut log);
+    assert_eq!(outcome, Err(fault));
+    assert_eq!(after, *state);
+    assert_eq!(log, before);
+    Ok(())
+}
+
+#[test]
+fn a_refused_plan_draws_nothing_and_changes_nothing() -> Result<(), Fault> {
+    let state = started()?;
+    refuse(
+        &state,
+        &[attack(0, 4), attack(0, 5)],
+        SimError::DuplicateActor { slot: 0 },
+    )?;
+    refuse(
+        &state,
+        &[attack(0, 4), attack(4, 5)],
+        SimError::InvalidTarget { slot: 5 },
+    )?;
+    refuse(
+        &state,
+        &[attack(0, 4); 9],
+        SimError::TooManyActions { count: 9, max: 8 },
+    )?;
+    let asleep = ailments::sleep_and_blows().up_to(1).play()?.state;
+    refuse(
+        &asleep,
+        &[attack(0, 4), cast(4, 9, 0)],
+        SimError::UnknownSkill {
+            slot: 4,
+            tokugi_id: 9,
+        },
+    )?;
+    let fallen = items::revival().up_to(1).play()?.state;
+    refuse(
+        &fallen,
+        &[attack(0, 4), attack(1, 4)],
+        SimError::FallenActor { slot: 1 },
+    )
+}
+
+#[test]
+fn a_finished_battle_accepts_no_more_orders() -> Result<(), Fault> {
+    let over = turns::victory_stops_the_turn().play()?.state;
+    refuse(&over, &[attack(0, 4)], SimError::BattleOver)
+}
+
+#[test]
+fn an_empty_plan_only_ends_the_turn() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let mut state = started()?;
+    let mut log = BattleLog::new();
+    let summary = resolve_turn(&mut state, &[], &tables.rules()?, &mut log)?;
+    assert_eq!((summary.turn, summary.draws), (1, 0));
+    assert_eq!(log.as_slice(), [LogEvent::TurnEnded { turn: 1 }]);
+    Ok(())
+}
+
+#[test]
+fn support_covers_every_family_and_nothing_else() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    for row in crate::fixture::catalog::SKILLS {
+        assert!(rules.supports(ActionKind::Skill(row.id)), "{}", row.id);
+    }
+    for row in crate::fixture::catalog::ITEMS {
+        assert!(rules.supports(ActionKind::Item(row.id)), "{}", row.id);
+    }
+    assert!(!rules.supports(ActionKind::Skill(3)));
+    assert!(!rules.supports(ActionKind::Item(5)));
+    assert!(!rules.supports(ActionKind::Item(40)));
+    Ok(())
+}
+
+#[test]
+fn formulas_run_from_zero_to_two_hundred_and_seven() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    for formula in 0..=u8::MAX {
+        tables.damage[3 * 8] = formula;
+        tables.damage_items[5 * 8] = formula;
+        let rules = tables.rules()?;
+        let skill = !matches!(formula, 191..=205 | 208..);
+        assert_eq!(rules.supports(ActionKind::Skill(3)), skill, "{formula}");
+        let item = matches!(formula, 39 | 41 | 67 | 78 | 191..=205);
+        assert_eq!(rules.supports(ActionKind::Item(5)), item, "{formula}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_truncated_catalog_is_refused_before_any_draw() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let state = started()?;
+    let short = BattleRules::new(
+        DamageTable::parse(&tables.damage[..255 * 8])?,
+        TokugiTable::parse(&tables.tokugi)?,
+    );
+    let mut after = state;
+    assert_eq!(
+        resolve_turn(&mut after, &[defend(0)], &short, &mut BattleLog::new()),
+        Err(SimError::IncompleteCatalog {
+            name: "DamageTbl",
+            rows: 255,
+        })
+    );
+    assert_eq!(after, state);
+    let bare = BattleRules::new(
+        DamageTable::parse(&tables.damage)?,
+        TokugiTable::parse(&tables.tokugi)?,
+    );
+    assert_eq!(
+        validate_order(&state, &give(3, 1, 0), &bare),
+        Err(SimError::MissingCatalog { name: "ItemTbl" })
+    );
+    Ok(())
+}
+
+#[test]
+fn every_validated_plan_of_the_scenes_resolves() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    for scene in scenes::all() {
+        let mut state = scene.start()?;
+        for orders in &scene.turns {
+            for order in orders {
+                assert_eq!(
+                    validate_order(&state, order, &rules),
+                    Ok(()),
+                    "{}: {order:?}",
+                    scene.name
+                );
+            }
+            resolve_turn(&mut state, orders, &rules, &mut BattleLog::new())?;
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,118 @@
+use playdqmj1_sim::{ChangeSource, Effect, LogEvent, LossCause, MissCause, SideEffect};
+
+use crate::fixture::Fault;
+use crate::fixture::events::{actors, ended, events, hit, missed};
+use crate::scenes::{blows, items, protections, recovery};
+
+#[test]
+fn a_reflected_blow_strikes_its_sender() -> Result<(), Fault> {
+    let onto = |from, onto| LogEvent::Reflected { from, onto };
+    for (scene, turn, sender) in [
+        (protections::counter(), 0, 0),
+        (protections::mirror(), 1, 0),
+        (protections::headwind(), 1, 1),
+        (protections::interception(), 0, 0),
+        (protections::reflecting_tier(), 0, 0),
+        (protections::reflected_group(), 0, 0),
+    ] {
+        let turn = events(&scene, turn)?;
+        assert!(turn.contains(&onto(4, sender)), "{}", scene.name);
+        let returned = turn.iter().any(|event| {
+            matches!(
+                event,
+                LogEvent::Damaged { target, source: ChangeSource::Reflection, .. }
+                    if *target == sender
+            )
+        });
+        assert!(returned, "{}", scene.name);
+    }
+    let sheltered = events(&protections::reflecting_tier(), 0)?;
+    assert!(sheltered.contains(&onto(4, 1)));
+    assert!(
+        !sheltered
+            .iter()
+            .any(|event| matches!(event, LogEvent::Damaged { target: 1, .. }))
+    );
+    Ok(())
+}
+
+#[test]
+fn an_absorbing_tier_turns_damage_into_health() -> Result<(), Fault> {
+    let turn = events(&protections::absorbing_tier(), 1)?;
+    assert!(turn.iter().any(|event| matches!(
+        event,
+        LogEvent::Healed {
+            target: 4,
+            source: ChangeSource::Absorption,
+            ..
+        }
+    )));
+    Ok(())
+}
+
+#[test]
+fn single_use_protections_are_consumed() -> Result<(), Fault> {
+    let warded = events(&protections::ward(), 1)?;
+    assert!(warded.contains(&missed(4, MissCause::Warded)));
+    assert!(warded.contains(&ended(4, Effect::ActionWard, LossCause::Consumed)));
+    let shrouded = events(&protections::shroud(), 1)?;
+    assert!(shrouded.contains(&missed(4, MissCause::Shrouded)));
+    assert!(shrouded.contains(&ended(4, Effect::Shroud, LossCause::TurnEnd)));
+    let blown = events(&protections::headwind(), 1)?;
+    assert!(blown.contains(&LogEvent::SideEffectChanged {
+        side: 1,
+        effect: SideEffect::Headwind,
+        active: false,
+    }));
+    Ok(())
+}
+
+#[test]
+fn a_revived_fighter_waits_for_the_next_turn() -> Result<(), Fault> {
+    let turn = events(&recovery::revived_in_the_turn(), 0)?;
+    assert_eq!(actors(&turn), [4, 0]);
+    assert!(turn.contains(&LogEvent::Revived { target: 1 }));
+    Ok(())
+}
+
+#[test]
+fn items_report_their_use_and_leave_the_stock() -> Result<(), Fault> {
+    let used = |item_id, consumed| LogEvent::ItemUsed {
+        actor: 3,
+        item_id,
+        consumed,
+    };
+    let scene = items::kept_or_spent();
+    assert!(events(&scene, 0)?.contains(&used(0, false)));
+    let report = scene.play()?;
+    let spent = (1..5)
+        .map(|turn| events(&scene, turn))
+        .collect::<Result<Vec<_>, _>>()?
+        .iter()
+        .filter(|turn| turn.contains(&used(8, true)))
+        .count();
+    assert_eq!(spent, 2);
+    let stock = report.state.inventory(0).ok_or("no inventory")?;
+    assert_eq!((stock.count(0), stock.count(8)), (1, 1));
+    for item_id in [1, 6, 8, 11, 12, 15, 17] {
+        let turn = events(&items::on_the_fallen(item_id), 2)?;
+        assert_eq!(turn[0], missed(1, MissCause::NoEffect), "item {item_id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_riposte_answers_with_a_plain_attack() -> Result<(), Fault> {
+    let turn = events(&blows::riposte(), 0)?;
+    assert!(turn.iter().any(|event| matches!(
+        event,
+        LogEvent::Damaged {
+            target: 0,
+            source: ChangeSource::Riposte,
+            ..
+        }
+    )));
+    let recoil = events(&blows::scaled_blows(), 2)?;
+    assert!(recoil.contains(&hit(0, 77, ChangeSource::Recoil)));
+    Ok(())
+}

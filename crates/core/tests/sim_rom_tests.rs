@@ -4,70 +4,16 @@ use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::{
-    ActionKind, ActionOutcome, AiCandidate, BattleMode, BattlePrng, BattleRules, BattleState,
-    Combatant, CombatantFlags, EventBuffer, PrngState, SlotAction, end_turn,
-    eval_scout_contribution_bp, resolve_action, resolve_turn, select_ai_action,
+    ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
+    ChangeSource, FighterSpec, Inventory, LogEvent, PrngState, SkillList, TeamSpec, choose_skill,
+    resolve_turn, supports_ai_condition,
 };
 
-fn sample_unit(side: u8, hp: u16, atk: u16, def: u16, wis: u16) -> Combatant {
-    Combatant {
-        flags: CombatantFlags::new(CombatantFlags::ACTIVE),
-        side,
-        species_id: 1,
-        level: 5,
-        hp,
-        max_hp: hp,
-        mp: 20,
-        max_mp: 20,
-        attack: atk,
-        defense: def,
-        agility: 25,
-        wisdom: wis,
-        ..Combatant::default()
-    }
-}
+type Fault = Box<dyn std::error::Error>;
 
-fn first_battle_state() -> BattleState {
-    let mut state = BattleState {
-        mode: BattleMode::Solo,
-        player_side_bit: 0,
-        enemy_side_bit: 4,
-        ..BattleState::default()
-    };
-    state.combatants[0] = Combatant {
-        flags: CombatantFlags::new(CombatantFlags::ACTIVE | CombatantFlags::WAKE_ON_DAMAGE),
-        side: 0,
-        species_id: 144,
-        level: 1,
-        hp: 29,
-        max_hp: 29,
-        mp: 12,
-        max_mp: 12,
-        attack: 16,
-        defense: 8,
-        agility: 11,
-        wisdom: 8,
-        ..Combatant::default()
-    };
-    state.combatants[4] = Combatant {
-        flags: CombatantFlags::new(CombatantFlags::ACTIVE | CombatantFlags::WAKE_ON_DAMAGE),
-        side: 1,
-        species_id: 1,
-        level: 1,
-        hp: 6,
-        max_hp: 8,
-        mp: 0,
-        max_mp: 0,
-        attack: 8,
-        defense: 5,
-        agility: 10,
-        wisdom: 12,
-        ..Combatant::default()
-    };
-    state
-}
+const ITEM_COUNT: u8 = 19;
 
-fn read_eur_rom() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+fn read_eur_rom() -> Result<Vec<u8>, Fault> {
     let path = std::env::var_os("PLAYDQMJ1_ROM_EUR")
         .map(std::path::PathBuf::from)
         .ok_or("PLAYDQMJ1_ROM_EUR must hold the path of a EUR ROM")?;
@@ -75,249 +21,164 @@ fn read_eur_rom() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         .map_err(|err| format!("PLAYDQMJ1_ROM_EUR {}: {err}", path.display()).into())
 }
 
-fn parse_rules(bytes: &[u8]) -> Result<BattleRules<'_>, Box<dyn std::error::Error>> {
-    let rom = Rom::parse(bytes)?;
-    let fs = rom.nitrofs();
-    let dmg_raw = fs
-        .file_by_path("DamageTbl.bin")
-        .ok_or("missing DamageTbl.bin")??;
-    let tok_raw = fs
-        .file_by_path("TokugiDataTbl.bin")
-        .ok_or("missing TokugiDataTbl.bin")??;
+fn table<'a>(rom: &Rom<'a>, name: &str) -> Result<&'a [u8], Fault> {
+    Ok(rom.nitrofs().file_by_path(name).ok_or(name)??)
+}
+
+fn parse_rules<'a>(rom: &Rom<'a>) -> Result<BattleRules<'a>, Fault> {
     Ok(BattleRules::new(
-        DamageTable::parse(dmg_raw)?,
-        TokugiTable::parse(tok_raw)?,
+        DamageTable::parse(table(rom, "DamageTbl.bin")?)?,
+        TokugiTable::parse(table(rom, "TokugiDataTbl.bin")?)?,
+    )
+    .with_items(
+        DamageItemTable::parse(table(rom, "DamageItemTbl.bin")?)?,
+        ItemTable::parse(table(rom, "ItemTbl.bin")?)?,
     ))
 }
 
-#[test]
-#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
-fn resolves_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>> {
-    let bytes = read_eur_rom()?;
-    let rules = parse_rules(&bytes)?;
-    let mut state = BattleState {
-        mode: BattleMode::Solo,
-        player_side_bit: 0,
-        enemy_side_bit: 4,
-        prng: BattlePrng::new(PrngState::new(100, 0xDEAD_BEEF), PrngState::default()),
-        ..BattleState::default()
+fn parse_minds<'a>(rom: &Rom<'a>) -> Result<AiTables<'a>, Fault> {
+    Ok(AiTables::parse(
+        table(rom, "AI_ActionTBL.bin")?,
+        table(rom, "AI_CorrectTbl.bin")?,
+        table(rom, "AI_IntelTBL.bin")?,
+        table(rom, "AI_PatternTbl.bin")?,
+        table(rom, "AI_TargetSelectAllyTbl.bin")?,
+        table(rom, "AI_TargetSelectEnemyTbl.bin")?,
+        table(rom, "AI_TargetSelectItemTbl.bin")?,
+    )?)
+}
+
+fn first_battle(prng: PrngState) -> Result<BattleState, Fault> {
+    let hero = FighterSpec {
+        species_id: 144,
+        max_hp: 29,
+        max_mp: 12,
+        attack: 16,
+        defense: 8,
+        agility: 11,
+        wisdom: 8,
+        skills: SkillList::new(&[1])?,
+        ..FighterSpec::default()
     };
-    state.combatants[0] = sample_unit(0, 60, 22, 16, 18);
-    state.combatants[4] = sample_unit(1, 35, 14, 10, 12);
+    let wild = FighterSpec {
+        max_hp: 8,
+        attack: 8,
+        defense: 5,
+        agility: 10,
+        wisdom: 12,
+        ..FighterSpec::default()
+    };
+    let team = |fighters| TeamSpec {
+        fighters,
+        items: Inventory::default(),
+    };
+    Ok(BattleState::start(
+        BattleMode::Solo,
+        BattlePrng::new(prng, PrngState::default()),
+        [team(&[hero]), team(&[wild])],
+    )?)
+}
 
-    let mut events = EventBuffer::new();
-    let summary = resolve_turn(
-        &mut state,
-        &[
-            SlotAction {
-                actor: 0,
-                target: 4,
-                kind: ActionKind::Attack,
-                critical: false,
-            },
-            SlotAction {
-                actor: 4,
-                target: 0,
-                kind: ActionKind::Skill(1),
-                critical: false,
-            },
+const fn order(actor: u8, target: u8, kind: ActionKind) -> BattleOrder {
+    BattleOrder {
+        actor,
+        target,
+        kind,
+    }
+}
+
+struct Recorded {
+    start: PrngState,
+    end: PrngState,
+    orders: &'static [BattleOrder],
+    target: u8,
+    amount: u16,
+    hp: u16,
+}
+
+const RECORDED: [Recorded; 3] = [
+    Recorded {
+        start: PrngState::new(0x4256, 0x0F0C_31EC),
+        end: PrngState::new(0x425C, 0xB55C_5975),
+        orders: &[order(4, 0, ActionKind::Attack)],
+        target: 0,
+        amount: 3,
+        hp: 26,
+    },
+    Recorded {
+        start: PrngState::new(0x42DC, 0xA9AF_E4E2),
+        end: PrngState::new(0x42E2, 0xFECD_06D1),
+        orders: &[order(0, 4, ActionKind::Attack)],
+        target: 4,
+        amount: 8,
+        hp: 0,
+    },
+    Recorded {
+        start: PrngState::new(0x40B6, 0x6DD4_0746),
+        end: PrngState::new(0x40BE, 0xDA93_BAEA),
+        orders: &[
+            order(0, 0, ActionKind::Defend),
+            order(4, 0, ActionKind::Attack),
         ],
-        &rules,
-        &mut events,
-    )?;
-    assert_eq!(summary.turn, 1);
-    assert_eq!(summary.events_written, 2);
-    assert_ne!(summary.pre_digest, summary.post_digest);
-    assert!(summary.prng_draws >= 3);
-    Ok(())
-}
+        target: 0,
+        amount: 1,
+        hp: 28,
+    },
+];
 
 #[test]
 #[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
-fn resolves_first_battle_attack_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>>
-{
-    let bytes = read_eur_rom()?;
-    let rules = parse_rules(&bytes)?;
-    let mut state = first_battle_state();
-    let mut events = EventBuffer::new();
-
-    state.prng.solo = PrngState::new(0x425A, 0xE635_2858);
-    resolve_action(
-        &mut state,
-        SlotAction {
-            actor: 4,
-            target: 0,
-            kind: ActionKind::Attack,
-            critical: false,
-        },
-        &rules,
-        &mut events,
-    )?;
-    assert_eq!(state.prng.solo, PrngState::new(0x425C, 0xB55C_5975));
-    assert_eq!(
-        events.as_slice()[0].outcome,
-        ActionOutcome::HitDamage { amount: 3 }
-    );
-    assert_eq!(state.combatants[0].hp, 26);
-    assert!(
-        !state.combatants[0]
-            .flags
-            .contains(CombatantFlags::WAKE_ON_DAMAGE)
-    );
-
-    state.prng.solo = PrngState::new(0x42E0, 0x9511_E697);
-    resolve_action(
-        &mut state,
-        SlotAction {
-            actor: 0,
-            target: 4,
-            kind: ActionKind::Attack,
-            critical: false,
-        },
-        &rules,
-        &mut events,
-    )?;
-    assert_eq!(state.prng.solo, PrngState::new(0x42E2, 0xFECD_06D1));
-    assert_eq!(
-        events.as_slice()[1].outcome,
-        ActionOutcome::HitDamage { amount: 8 }
-    );
-    end_turn(&mut state);
-    assert_eq!(state.combatants[4].hp, 0);
-    assert!(
-        !state.combatants[4]
-            .flags
-            .contains(CombatantFlags::WAKE_ON_DAMAGE)
-    );
-    assert_eq!(state.turn, 1);
-    Ok(())
-}
-
-#[test]
-#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
-fn resolves_first_battle_defend_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>>
-{
-    let bytes = read_eur_rom()?;
-    let rules = parse_rules(&bytes)?;
-    let mut state = first_battle_state();
-    let mut events = EventBuffer::new();
-
-    state.prng.solo = PrngState::new(0x4091, 0x14DE_BEC1);
-    resolve_action(
-        &mut state,
-        SlotAction {
-            actor: 0,
-            target: 0,
-            kind: ActionKind::Defend,
-            critical: false,
-        },
-        &rules,
-        &mut events,
-    )?;
-    assert_eq!(state.prng.solo, PrngState::new(0x4091, 0x14DE_BEC1));
-    assert_eq!(events.as_slice()[0].outcome, ActionOutcome::Guarded);
-    assert!(state.combatants[0].is_guarding());
-
-    state.prng.solo = PrngState::new(0x40BC, 0x84F8_71E6);
-    resolve_action(
-        &mut state,
-        SlotAction {
-            actor: 4,
-            target: 0,
-            kind: ActionKind::Attack,
-            critical: false,
-        },
-        &rules,
-        &mut events,
-    )?;
-    assert_eq!(state.prng.solo, PrngState::new(0x40BE, 0xDA93_BAEA));
-    assert_eq!(
-        events.as_slice()[1].outcome,
-        ActionOutcome::HitDamage { amount: 1 }
-    );
-    end_turn(&mut state);
-    assert_eq!(state.combatants[0].hp, 28);
-    assert_eq!(state.combatants[4].hp, 6);
-    assert!(!state.combatants[0].is_guarding());
-    assert!(
-        !state.combatants[0]
-            .flags
-            .contains(CombatantFlags::WAKE_ON_DAMAGE)
-    );
-    assert!(
-        state.combatants[4]
-            .flags
-            .contains(CombatantFlags::WAKE_ON_DAMAGE)
-    );
-    Ok(())
-}
-
-#[test]
-#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
-fn resolves_items_scout_psyche_up_and_ai_with_eur_rom_tables()
--> Result<(), Box<dyn std::error::Error>> {
+fn first_battle_blows_match_the_recorded_damage() -> Result<(), Fault> {
     let bytes = read_eur_rom()?;
     let rom = Rom::parse(&bytes)?;
-    let fs = rom.nitrofs();
-    let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {
-        Ok(fs.file_by_path(name).ok_or(name)??)
-    };
-    let ai = AiTables::parse(
-        get("AI_ActionTBL.bin")?,
-        get("AI_CorrectTbl.bin")?,
-        get("AI_IntelTBL.bin")?,
-        get("AI_PatternTbl.bin")?,
-        get("AI_TargetSelectAllyTbl.bin")?,
-        get("AI_TargetSelectEnemyTbl.bin")?,
-        get("AI_TargetSelectItemTbl.bin")?,
-    )?;
-    assert_eq!(ai.pattern_group_count(), 131);
-    let rules = BattleRules::new(
-        DamageTable::parse(get("DamageTbl.bin")?)?,
-        TokugiTable::parse(get("TokugiDataTbl.bin")?)?,
-    )
-    .with_items(
-        DamageItemTable::parse(get("DamageItemTbl.bin")?)?,
-        ItemTable::parse(get("ItemTbl.bin")?)?,
-    )
-    .with_ai(ai);
-
-    let mut state = first_battle_state();
-    state.combatants[4].initial_hp = 6;
-    state.combatants[4].scout_rate = 100;
-    assert_eq!(
-        eval_scout_contribution_bp(7, &state.combatants[0], &state.combatants[4], 0),
-        3_595
-    );
-
-    let mut ev = EventBuffer::new();
-    state.prng.solo = PrngState::new(0x40A2, 0x06B5_028A);
-    resolve_action(
-        &mut state,
-        SlotAction {
-            actor: 0,
-            target: 0,
-            kind: ActionKind::PsycheUp,
+    let rules = parse_rules(&rom)?;
+    for recorded in RECORDED {
+        let mut state = first_battle(recorded.start)?;
+        let mut log = BattleLog::new();
+        resolve_turn(&mut state, recorded.orders, &rules, &mut log)?;
+        assert_eq!(state.prng().solo, recorded.end);
+        assert!(log.as_slice().contains(&LogEvent::Damaged {
+            target: recorded.target,
+            amount: recorded.amount,
+            source: ChangeSource::Action,
             critical: false,
-        },
-        &rules,
-        &mut ev,
-    )?;
-    assert_eq!(state.combatants[0].tension_stage, 1);
+        }));
+        let view = state
+            .monster_view(recorded.target)
+            .ok_or("missing fighter")?;
+        assert_eq!(view.hp, recorded.hp);
+    }
+    Ok(())
+}
 
-    let mut cands = [
-        AiCandidate {
-            tokugi_id: 0,
-            target: 4,
-            score: 0,
-        },
-        AiCandidate {
-            tokugi_id: 218,
-            target: 0,
-            score: 0,
-        },
-    ];
-    let mut prng = state.prng;
-    assert!(select_ai_action(&ai, &rules, &state, 0, &mut cands, &mut prng).is_some());
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn every_skill_and_item_of_the_rom_is_supported() -> Result<(), Fault> {
+    let bytes = read_eur_rom()?;
+    let rom = Rom::parse(&bytes)?;
+    let rules = parse_rules(&rom)?;
+    for tokugi_id in 0..=u8::MAX {
+        assert!(rules.supports(ActionKind::Skill(tokugi_id)), "{tokugi_id}");
+    }
+    for item_id in 0..ITEM_COUNT {
+        assert!(rules.supports(ActionKind::Item(item_id)), "{item_id}");
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn a_fighter_chooses_a_skill_from_the_rom_tables() -> Result<(), Fault> {
+    let bytes = read_eur_rom()?;
+    let rom = Rom::parse(&bytes)?;
+    let rules = parse_rules(&rom)?;
+    let minds = parse_minds(&rom)?;
+    assert_eq!(minds.pattern_group_count(), 131);
+    let mut state = first_battle(PrngState::new(0x40A2, 0x06B5_028A))?;
+    let choice = choose_skill(&mut state, 0, AiMind::default(), &minds, &rules)?;
+    assert_eq!((choice.skill_id, choice.score), (1, Some(226)));
+    assert_eq!(state.prng().solo, PrngState::new(0x4294, 0xB3E5_8EE0));
+    let known = (0..320).filter(|&id| supports_ai_condition(id)).count();
+    assert_eq!(known, 58);
     Ok(())
 }

@@ -1,0 +1,246 @@
+mod condition;
+mod scene;
+
+use playdqmj1_formats::tables::ai::{
+    AI_PATTERN_RULES, AI_RULE_TERMINATOR, AI_SCORE_VETO, AiPatternRule, AiTables,
+};
+
+use crate::effects::Effect;
+use crate::engine::Engine;
+use crate::error::SimError;
+use crate::gate::mp_cost;
+use crate::report::BattleLog;
+use crate::rules::{BattleRules, SKILL_ATTACK};
+use crate::spec::MAX_KNOWN_SKILLS;
+use crate::state::{BattleState, MAX_SLOTS};
+use condition::{Condition, Query};
+
+const MAX_CANDIDATES: usize = MAX_KNOWN_SKILLS + 3;
+const PLAIN_TACTIC: u8 = 3;
+const MAX_INSTINCT: u8 = 2;
+const VARIED_TACTIC: u8 = 1;
+const WIT_BOUNDS: [u16; 4] = [20, 300, 690, 850];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct AiMind {
+    pub tactic: u8,
+    pub instinct: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AiScore {
+    pub score: Option<i16>,
+    pub missing_conditions: u16,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AiChoice {
+    pub skill_id: u8,
+    pub score: Option<i16>,
+    pub missing_conditions: u16,
+}
+
+struct Judge<'a, 'r, 't> {
+    engine: Engine<'a, 'r>,
+    tables: &'a AiTables<'t>,
+    slot: u8,
+    tactic: u8,
+    level: u8,
+    intel: u8,
+}
+
+pub fn supports_ai_condition(condition_id: u16) -> bool {
+    Condition::from_id(condition_id).is_some()
+}
+
+pub fn score_skill(
+    state: &mut BattleState,
+    slot: u8,
+    mind: AiMind,
+    skill_id: u8,
+    tables: &AiTables<'_>,
+    rules: &BattleRules<'_>,
+) -> Result<AiScore, SimError> {
+    let mut next = *state;
+    let mut log = BattleLog::new();
+    let score = Judge::new(&mut next, slot, mind, tables, rules, &mut log)?.score(skill_id)?;
+    *state = next;
+    Ok(score)
+}
+
+pub fn choose_skill(
+    state: &mut BattleState,
+    slot: u8,
+    mind: AiMind,
+    tables: &AiTables<'_>,
+    rules: &BattleRules<'_>,
+) -> Result<AiChoice, SimError> {
+    let mut next = *state;
+    let mut log = BattleLog::new();
+    let mut judge = Judge::new(&mut next, slot, mind, tables, rules, &mut log)?;
+    if judge.engine.uses_enemy_column(slot) {
+        return Err(SimError::ScriptedFighter { slot });
+    }
+    let choice = judge.choose()?;
+    *state = next;
+    Ok(choice)
+}
+
+fn wit(wisdom: u16) -> u8 {
+    WIT_BOUNDS
+        .iter()
+        .zip(0u8..)
+        .find(|(bound, _)| wisdom <= **bound)
+        .map_or(4, |(_, level)| level)
+}
+
+impl<'a, 'r, 't> Judge<'a, 'r, 't> {
+    fn new(
+        state: &'a mut BattleState,
+        slot: u8,
+        mind: AiMind,
+        tables: &'a AiTables<'t>,
+        rules: &'a BattleRules<'r>,
+        log: &'a mut BattleLog,
+    ) -> Result<Self, SimError> {
+        rules.require_complete()?;
+        if !state.occupied(slot)?.is_up() {
+            return Err(SimError::FallenActor { slot });
+        }
+        if mind.tactic > PLAIN_TACTIC || mind.instinct > MAX_INSTINCT {
+            return Err(SimError::InvalidMind { slot });
+        }
+        let engine = Engine {
+            state,
+            rules,
+            log,
+            chosen: [SKILL_ATTACK; MAX_SLOTS],
+        };
+        let (level, intel) = if engine.uses_enemy_column(slot) {
+            (mind.instinct, mind.instinct * 2)
+        } else {
+            let level = wit(engine.fighter(slot).base.wisdom);
+            (level, level)
+        };
+        Ok(Self {
+            engine,
+            tables,
+            slot,
+            tactic: mind.tactic,
+            level,
+            intel,
+        })
+    }
+
+    fn score(&mut self, skill_id: u8) -> Result<AiScore, SimError> {
+        let missing = SimError::MissingCatalog { name: "AiTables" };
+        let mut total = AiScore {
+            score: None,
+            missing_conditions: 0,
+        };
+        let mut score = self
+            .tables
+            .tactic_correction(skill_id, self.tactic)
+            .ok_or(missing)?;
+        let class = self
+            .tables
+            .action_class(usize::from(skill_id))
+            .ok_or(missing)?;
+        let repeated = self.engine.fighter(self.slot).last_skill == Some(skill_id);
+        if self.tactic == VARIED_TACTIC && repeated && skill_id != SKILL_ATTACK {
+            return Ok(total);
+        }
+        let query = Query {
+            slot: self.slot,
+            skill: self.engine.rules.skill(skill_id)?,
+            tactic: self.tactic,
+            careless: self.level == 0,
+        };
+        for index in 0..AI_PATTERN_RULES {
+            let rule = self.tables.pattern_rule(class, index).ok_or(missing)?;
+            if rule.condition_id == AI_RULE_TERMINATOR {
+                break;
+            }
+            if !self.tables.intel_allows(rule.condition_id, self.intel) {
+                continue;
+            }
+            let Some(condition) = Condition::from_id(rule.condition_id) else {
+                total.missing_conditions += 1;
+                continue;
+            };
+            let delta = self.weigh(rule, condition, &query)?;
+            if delta == AI_SCORE_VETO {
+                return Ok(total);
+            }
+            score = score.wrapping_add(delta);
+        }
+        total.score = Some(score);
+        Ok(total)
+    }
+
+    fn weigh(
+        &mut self,
+        rule: AiPatternRule,
+        condition: Condition,
+        query: &Query,
+    ) -> Result<i16, SimError> {
+        let holds = self.engine.meets(condition, query)?;
+        Ok(match (condition, holds) {
+            (Condition::Bargain, true) => self.bargain(query),
+            (Condition::Bargain, false) => 0,
+            (_, true) => rule.score_if_true,
+            (_, false) => rule.score_if_false,
+        })
+    }
+
+    fn bargain(&self, query: &Query) -> i16 {
+        let cost = mp_cost(self.engine.fighter(self.slot), &query.skill);
+        let gain = 50i32.checked_div(cost).unwrap_or(50) + 50 - cost * 2;
+        i16::try_from(gain.max(0)).unwrap_or(i16::MAX)
+    }
+
+    fn choose(&mut self) -> Result<AiChoice, SimError> {
+        let fighter = self.engine.fighter(self.slot);
+        let committed =
+            fighter.has(Effect::PreparedRevival) || fighter.has(Effect::PreparedHealing);
+        if self.tactic == PLAIN_TACTIC || committed {
+            return Ok(AiChoice {
+                skill_id: SKILL_ATTACK,
+                score: None,
+                missing_conditions: 0,
+            });
+        }
+        let mut ranked = [(SKILL_ATTACK, AI_SCORE_VETO); MAX_CANDIDATES];
+        let mut missing_conditions = 0u16;
+        let skills = self.engine.fighter(self.slot).skills;
+        let learned = self.engine.fighter(self.slot).learned_skill();
+        let known = skills.as_slice().iter().copied().chain(learned);
+        for (entry, skill_id) in ranked
+            .iter_mut()
+            .zip(core::iter::once(SKILL_ATTACK).chain(known))
+        {
+            let judged = self.score(skill_id)?;
+            missing_conditions = missing_conditions.saturating_add(judged.missing_conditions);
+            *entry = (skill_id, judged.score.unwrap_or(AI_SCORE_VETO));
+        }
+        self.rank(&mut ranked);
+        let (skill_id, score) = ranked[0];
+        let score = (score >= 0).then_some(score);
+        Ok(AiChoice {
+            skill_id: score.map_or(SKILL_ATTACK, |_| skill_id),
+            score,
+            missing_conditions,
+        })
+    }
+
+    fn rank(&mut self, ranked: &mut [(u8, i16); MAX_CANDIDATES]) {
+        for first in 0..MAX_CANDIDATES {
+            for second in first..MAX_CANDIDATES {
+                let (held, rival) = (ranked[first].1, ranked[second].1);
+                if held < rival || (held == rival && self.engine.draw() & 1 == 1) {
+                    ranked.swap(first, second);
+                }
+            }
+        }
+    }
+}

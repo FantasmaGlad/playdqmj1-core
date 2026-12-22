@@ -21,14 +21,68 @@ pub enum SimError {
         tokugi_id: u8,
         formula: u8,
     },
+    UnsupportedItem {
+        item_id: u8,
+        formula: u8,
+    },
     InsufficientMp {
         slot: u8,
         required: u16,
         available: u16,
     },
+    IncompleteCatalog {
+        name: &'static str,
+        rows: usize,
+    },
+    BattleOver,
+    FallenActor {
+        slot: u8,
+    },
+    InvalidTarget {
+        slot: u8,
+    },
+    NotAnItemSlot {
+        slot: u8,
+    },
+    UnknownSkill {
+        slot: u8,
+        tokugi_id: u8,
+    },
+    UnsupportedInSolo {
+        tokugi_id: u8,
+    },
+    ScriptedFighter {
+        slot: u8,
+    },
+    InvalidMind {
+        slot: u8,
+    },
+    ItemUnavailable {
+        item_id: u8,
+    },
+    InvalidFighter {
+        side: u8,
+        member: u8,
+    },
+    InvalidTeamSize {
+        side: u8,
+        count: usize,
+        max: usize,
+    },
+    TooManyActions {
+        count: usize,
+        max: usize,
+    },
+    DuplicateActor {
+        slot: u8,
+    },
     EventBufferFull {
         capacity: usize,
     },
+    InvalidEffects,
+    InvalidStages,
+    InvalidSkills,
+    InvalidInventory,
 }
 
 impl fmt::Display for SimError {
@@ -42,6 +96,9 @@ impl fmt::Display for SimError {
             Self::UnsupportedFormula { tokugi_id, formula } => {
                 write!(f, "unsupported formula {formula} for tokugi {tokugi_id}")
             }
+            Self::UnsupportedItem { item_id, formula } => {
+                write!(f, "unsupported formula {formula} for item {item_id}")
+            }
             Self::InsufficientMp {
                 slot,
                 required,
@@ -50,9 +107,46 @@ impl fmt::Display for SimError {
                 f,
                 "slot {slot} lacks mp: required {required}, available {available}"
             ),
+            Self::IncompleteCatalog { name, rows } => {
+                write!(f, "battle catalog {name} holds only {rows} rows")
+            }
+            Self::BattleOver => f.write_str("the battle is already over"),
+            Self::FallenActor { slot } => write!(f, "slot {slot} has fallen and cannot act"),
+            Self::InvalidTarget { slot } => write!(f, "slot {slot} cannot be targeted this way"),
+            Self::NotAnItemSlot { slot } => write!(f, "slot {slot} cannot use items"),
+            Self::UnknownSkill { slot, tokugi_id } => {
+                write!(f, "slot {slot} does not know tokugi {tokugi_id}")
+            }
+            Self::UnsupportedInSolo { tokugi_id } => {
+                write!(f, "tokugi {tokugi_id} steals in solo battles")
+            }
+            Self::ScriptedFighter { slot } => {
+                write!(f, "slot {slot} follows a scripted action pattern")
+            }
+            Self::InvalidMind { slot } => write!(f, "slot {slot} has no such tactic or instinct"),
+            Self::ItemUnavailable { item_id } => write!(f, "item {item_id} is out of stock"),
+            Self::InvalidFighter { side, member } => {
+                write!(f, "member {member} of side {side} is out of range")
+            }
+            Self::InvalidTeamSize { side, count, max } => {
+                write!(
+                    f,
+                    "side {side} fields {count} combatants, expected 1 to {max}"
+                )
+            }
+            Self::TooManyActions { count, max } => {
+                write!(f, "turn holds {count} actions, at most {max} allowed")
+            }
+            Self::DuplicateActor { slot } => {
+                write!(f, "slot {slot} acts more than once in the turn")
+            }
             Self::EventBufferFull { capacity } => {
                 write!(f, "turn event buffer exceeded capacity {capacity}")
             }
+            Self::InvalidEffects => f.write_str("effect level or counter out of range"),
+            Self::InvalidStages => f.write_str("stat stage or counter out of range"),
+            Self::InvalidSkills => f.write_str("skill list too long, unsorted or repeated"),
+            Self::InvalidInventory => f.write_str("item stacks too many, unsorted or empty"),
         }
     }
 }

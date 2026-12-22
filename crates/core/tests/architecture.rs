@@ -46,50 +46,14 @@ fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_owned()).collect()
 }
 
-fn assert_layer(crate_dir: &str, normal: &[&str], dev: &[&str]) -> Result<(), String> {
-    let actual = declared(crate_dir)?;
-    let expected = Dependencies {
-        normal: set(normal),
-        dev: set(dev),
-        build: BTreeSet::new(),
-    };
-    if actual == expected {
-        Ok(())
-    } else {
-        Err(format!(
-            "{crate_dir}: expected {expected:?}, found {actual:?}"
-        ))
-    }
-}
+type Layer = (
+    &'static str,
+    &'static [&'static str],
+    &'static [&'static str],
+);
 
-#[test]
-fn nds_depends_only_on_the_digest() -> Result<(), String> {
-    assert_layer("nds", &["sha2"], &[])
-}
-
-#[test]
-fn formats_reads_bytes_without_library_dependencies() -> Result<(), String> {
-    assert_layer("formats", &[], &["playdqmj1-nds"])
-}
-
-#[test]
-fn save_depends_only_on_formats() -> Result<(), String> {
-    assert_layer("save", &["playdqmj1-formats"], &[])
-}
-
-#[test]
-fn sim_depends_only_on_formats() -> Result<(), String> {
-    assert_layer("sim", &["playdqmj1-formats"], &[])
-}
-
-#[test]
-fn proto_depends_only_on_sim_and_the_digest() -> Result<(), String> {
-    assert_layer("proto", &["playdqmj1-sim", "sha2"], &[])
-}
-
-#[test]
-fn facade_reexports_every_library() -> Result<(), String> {
-    assert_layer(
+const LAYERS: [Layer; 6] = [
+    (
         "core",
         &[
             "playdqmj1-formats",
@@ -99,5 +63,34 @@ fn facade_reexports_every_library() -> Result<(), String> {
             "playdqmj1-sim",
         ],
         &[],
-    )
+    ),
+    ("formats", &[], &["playdqmj1-nds"]),
+    ("nds", &["sha2"], &[]),
+    ("proto", &["playdqmj1-sim", "sha2"], &[]),
+    ("save", &["playdqmj1-formats"], &[]),
+    ("sim", &["playdqmj1-formats"], &[]),
+];
+
+#[test]
+fn each_crate_declares_the_dependencies_of_its_layer() -> Result<(), String> {
+    for (crate_dir, normal, dev) in LAYERS {
+        let expected = Dependencies {
+            normal: set(normal),
+            dev: set(dev),
+            build: BTreeSet::new(),
+        };
+        assert_eq!(declared(crate_dir)?, expected, "{crate_dir}");
+    }
+    Ok(())
+}
+
+#[test]
+fn every_crate_has_a_layer() -> std::io::Result<()> {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut found = BTreeSet::new();
+    for entry in std::fs::read_dir(crates)? {
+        found.insert(entry?.file_name().to_string_lossy().into_owned());
+    }
+    assert_eq!(found, set(&LAYERS.map(|(crate_dir, ..)| crate_dir)));
+    Ok(())
 }
