@@ -150,12 +150,11 @@ fn server_names_are_a_lowercase_host_and_an_optional_port() -> TestResult {
         let verdict = ServerName::parse(name);
         assert_eq!(verdict, Err(ProtoError::InvalidServerName), "{name:?}");
     }
-    let too_long = longest.replacen("z.", ".z", 1).replace(":65535", "z");
+    let label = "z".repeat(63);
+    let too_long = [&label[..], &label, &label, &label[..62]].join(".");
     assert_eq!(too_long.len(), 254);
-    assert_eq!(
-        ServerName::parse(&too_long),
-        Err(ProtoError::InvalidServerName)
-    );
+    let refused = Err(ProtoError::InvalidServerName);
+    assert_eq!(ServerName::parse(&too_long), refused);
     Ok(())
 }
 
