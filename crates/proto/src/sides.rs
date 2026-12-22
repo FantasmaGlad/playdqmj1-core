@@ -37,6 +37,14 @@ pub(crate) const fn check_side(side: u8) -> Result<u8, ProtoError> {
     }
 }
 
+pub(crate) const fn check_viewer(viewer: u8) -> Result<u8, ProtoError> {
+    if viewer <= SPECTATOR_SIDE {
+        Ok(viewer)
+    } else {
+        Err(ProtoError::InvalidSide(viewer))
+    }
+}
+
 pub(crate) const fn winner_code(winner: BattleWinner) -> Result<u8, ProtoError> {
     match winner {
         BattleWinner::Side(side) => check_side(side),

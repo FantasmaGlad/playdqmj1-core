@@ -52,6 +52,7 @@ coded_enum! {
         Envenom,
         Regeneration,
         Trait,
+        Cost,
     }
 }
 
@@ -159,6 +160,19 @@ pub enum LogEvent {
     BattleEnded {
         winner: BattleWinner,
     },
+}
+
+impl LogEvent {
+    pub const fn secret_of(self) -> Option<u8> {
+        match self {
+            Self::MpChanged {
+                target,
+                source: ChangeSource::Cost | ChangeSource::Trait,
+                ..
+            } => Some(target),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]

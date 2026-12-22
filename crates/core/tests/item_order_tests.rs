@@ -43,7 +43,7 @@ fn sent_events(state: &BattleState, log: &BattleLog) -> TestResult<Vec<LogEvent>
         turn_digest: turn_digest(&[0; SEED_LEN], 1, 0, state.state_digest()),
         next_deadline_ms: None,
         board: Board::new(&[own], &[foe], sides)?,
-        events: Events::new(log.as_slice()),
+        events: Events::new(log.as_slice(), 1)?,
     });
     let mut frame = vec![0; MAX_SERVER_FRAME];
     let len = encode_server_frame(&resolved, &mut frame)?;

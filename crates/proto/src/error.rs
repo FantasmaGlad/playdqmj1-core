@@ -34,6 +34,7 @@ pub enum ProtoError {
     InvalidEventCount { count: usize, max: usize },
     InvalidEventTag(u8),
     InvalidEventCode(u8),
+    HiddenEvent { slot: u8 },
     InvalidEffectLevel(u8),
     InvalidStageLevel(i8),
     InvalidTension(u8),
@@ -120,6 +121,9 @@ impl fmt::Display for ProtoError {
             }
             Self::InvalidEventTag(raw) => write!(f, "invalid event tag {raw}"),
             Self::InvalidEventCode(raw) => write!(f, "invalid event code {raw:#04x}"),
+            Self::HiddenEvent { slot } => {
+                write!(f, "event known to the owner of slot {slot} only")
+            }
             Self::InvalidEffectLevel(raw) => write!(f, "invalid effect level {raw}"),
             Self::InvalidStageLevel(raw) => write!(f, "invalid stat stage {raw}"),
             Self::InvalidTension(raw) => write!(f, "invalid tension stage {raw}"),

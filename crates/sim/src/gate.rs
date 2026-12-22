@@ -154,7 +154,7 @@ impl Engine<'_, '_> {
         self.log.push(LogEvent::MpChanged {
             target: slot,
             delta: saturate_i16(delta),
-            source: ChangeSource::Action,
+            source: ChangeSource::Cost,
         })
     }
 }

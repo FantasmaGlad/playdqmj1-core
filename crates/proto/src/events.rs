@@ -5,6 +5,7 @@ use playdqmj1_sim::{LogEvent, MAX_LOG_EVENTS};
 use crate::codec::{Reader, Writer};
 use crate::error::ProtoError;
 use crate::log_event::{MAX_EVENT_LEN, read_event, write_event};
+use crate::sides::{check_viewer, side_of};
 
 pub(crate) const MAX_EVENTS_LEN: usize = 2 + MAX_LOG_EVENTS * MAX_EVENT_LEN;
 
@@ -13,21 +14,37 @@ pub struct Events<'a>(Source<'a>);
 
 #[derive(Clone, Copy)]
 enum Source<'a> {
-    Log(&'a [LogEvent]),
+    Log { log: &'a [LogEvent], viewer: u8 },
     Frame(&'a [u8]),
 }
 
 impl<'a> Events<'a> {
-    pub const fn new(log: &'a [LogEvent]) -> Self {
-        Self(Source::Log(log))
+    pub fn new(log: &'a [LogEvent], viewer: u8) -> Result<Self, ProtoError> {
+        let viewer = check_viewer(viewer)?;
+        Ok(Self(Source::Log { log, viewer }))
+    }
+
+    pub(crate) fn check_viewer(&self, viewer: u8) -> Result<(), ProtoError> {
+        let mut owners = self.iter().filter_map(LogEvent::secret_of);
+        match owners.find(|&slot| side_of(slot) != viewer) {
+            Some(slot) => Err(ProtoError::HiddenEvent { slot }),
+            None => Ok(()),
+        }
     }
 
     pub fn iter(&self) -> EventIter<'a> {
         EventIter(match self.0 {
-            Source::Log(log) => Cursor::Log(log.iter()),
+            Source::Log { log, viewer } => Cursor::Log {
+                log: log.iter(),
+                viewer,
+            },
             Source::Frame(bytes) => Cursor::Frame(Reader::new(bytes)),
         })
     }
+}
+
+fn is_shown(event: LogEvent, viewer: u8) -> bool {
+    event.secret_of().is_none_or(|slot| side_of(slot) == viewer)
 }
 
 impl<'a> IntoIterator for &Events<'a> {
@@ -58,7 +75,10 @@ pub struct EventIter<'a>(Cursor<'a>);
 
 #[derive(Debug)]
 enum Cursor<'a> {
-    Log(core::slice::Iter<'a, LogEvent>),
+    Log {
+        log: core::slice::Iter<'a, LogEvent>,
+        viewer: u8,
+    },
     Frame(Reader<'a>),
 }
 
@@ -67,7 +87,7 @@ impl Iterator for EventIter<'_> {
 
     fn next(&mut self) -> Option<LogEvent> {
         match &mut self.0 {
-            Cursor::Log(log) => log.next().copied(),
+            Cursor::Log { log, viewer } => log.copied().find(|&event| is_shown(event, *viewer)),
             Cursor::Frame(reader) => read_event(reader).ok(),
         }
     }
