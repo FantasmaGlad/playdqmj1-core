@@ -17,7 +17,7 @@ pub const FAT_MAGIC: [u8; 4] = *b"FAT ";
 pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 pub const MAX_SDAT_RECORDS: usize = 8_192;
 pub const SDAT_HEADER_LEN: usize = 0x40;
-const RECORD_COUNT_OFFSET: usize = 40;
+const DATA_COUNT_OFFSET: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SeqInfo {
@@ -111,10 +111,11 @@ impl<'a> Sdat<'a> {
 
 fn record_table<'a>(
     block: &'a [u8],
+    count_offset: usize,
     format: &'static str,
     max: usize,
 ) -> Result<&'a [[u8; 4]], FormatError> {
-    let count = read_u32_le(block, RECORD_COUNT_OFFSET)? as usize;
+    let count = read_u32_le(block, count_offset)? as usize;
     if count > max {
         return Err(FormatError::TooManyRecords {
             table: format,
@@ -122,7 +123,7 @@ fn record_table<'a>(
             max,
         });
     }
-    let start = RECORD_COUNT_OFFSET + 4;
+    let start = count_offset + 4;
     let end = start + count * 4;
     let table = block.get(start..end).ok_or(FormatError::Truncated {
         expected: end,

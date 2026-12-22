@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 
-use crate::audio::{DATA_MAGIC, record_table};
+use crate::audio::{DATA_COUNT_OFFSET, DATA_MAGIC, record_table};
 use crate::error::{FormatError, read_u16_le, read_u32_le};
 use crate::nitro::NitroHeader;
 
@@ -70,7 +70,7 @@ impl<'a> Swar<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let header = NitroHeader::parse(data, SWAR_MAGIC, 60)?;
         let block = header.first_block(data, DATA_MAGIC, "SWAR")?;
-        let offsets = record_table(block, "SWAR", MAX_WAVES)?;
+        let offsets = record_table(block, DATA_COUNT_OFFSET, "SWAR", MAX_WAVES)?;
         let offset_of = |entry: &[u8; 4]| u32::from_le_bytes(*entry) as usize;
         let waves = offsets
             .iter()

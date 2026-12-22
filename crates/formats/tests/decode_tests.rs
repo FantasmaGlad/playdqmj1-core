@@ -318,6 +318,21 @@ fn ima_adpcm_follows_the_step_table_and_rejects_bad_headers() -> Result<(), Form
     Ok(())
 }
 
+#[test]
+fn sdat_lists_are_measured_before_their_entries_are_read() {
+    let mut archive = symbol_archive(&[], &[]);
+    let info_at = archive.windows(4).position(|w| w == b"INFO").unwrap_or(0);
+    archive[info_at + 8..info_at + 12].copy_from_slice(&60u32.to_le_bytes());
+    archive[info_at + 60..info_at + 64].copy_from_slice(&8_192u32.to_le_bytes());
+    assert_eq!(
+        Sdat::parse(&archive),
+        Err(FormatError::Truncated {
+            expected: 64 + 8_192 * 4,
+            actual: 64,
+        })
+    );
+}
+
 fn symbol_archive(name_offsets: &[u32], names: &[u8]) -> Vec<u8> {
     let len = |bytes: usize| u32::try_from(bytes).unwrap_or(u32::MAX).to_le_bytes();
     let mut symb = b"SYMB".to_vec();

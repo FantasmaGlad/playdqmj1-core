@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 
-use crate::audio::{DATA_MAGIC, record_table};
+use crate::audio::{DATA_COUNT_OFFSET, DATA_MAGIC, record_table};
 use crate::error::{FormatError, read_u16_le};
 use crate::nitro::NitroHeader;
 
@@ -188,7 +188,7 @@ impl<'a> Sbnk<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let header = NitroHeader::parse(data, SBNK_MAGIC, 60)?;
         let block = header.first_block(data, DATA_MAGIC, "SBNK")?;
-        let instruments = record_table(block, "SBNK", MAX_INSTRUMENTS)?
+        let instruments = record_table(block, DATA_COUNT_OFFSET, "SBNK", MAX_INSTRUMENTS)?
             .iter()
             .map(|&entry| instrument_record(data, entry))
             .collect::<Result<_, _>>()?;

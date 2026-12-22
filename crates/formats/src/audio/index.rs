@@ -4,7 +4,7 @@ use core::ops::Range;
 
 use crate::audio::{
     BankInfo, FAT_MAGIC, INFO_MAGIC, MAX_SDAT_RECORDS, SDAT_HEADER_LEN, SDAT_MAGIC, SYMB_MAGIC,
-    SdatFatEntry, SeqInfo, StrmInfo, WaveArcInfo,
+    SdatFatEntry, SeqInfo, StrmInfo, WaveArcInfo, record_table,
 };
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
 use crate::nitro::NitroHeader;
@@ -161,18 +161,10 @@ fn parse_sequence_symbols(data: &[u8]) -> Result<Vec<Option<String>>, FormatErro
     if list_off == 0 {
         return Ok(Vec::new());
     }
-    let count = read_u32_le(symb, list_off)? as usize;
-    if count > MAX_SDAT_RECORDS {
-        return Err(FormatError::TooManyRecords {
-            table: "SDAT_SYMB",
-            count,
-            max: MAX_SDAT_RECORDS,
-        });
-    }
     let mut symbols = Vec::new();
     let mut name_bytes = 0usize;
-    for idx in 0..count {
-        let name_off = read_u32_le(symb, list_off + 4 + idx * 4)? as usize;
+    for &entry in record_table(symb, list_off, "SDAT_SYMB", MAX_SDAT_RECORDS)? {
+        let name_off = u32::from_le_bytes(entry) as usize;
         if name_off == 0 {
             symbols.push(None);
             continue;
@@ -281,27 +273,19 @@ where
     if rel_offset == 0 {
         return Ok(Vec::new());
     }
-    let count = read_u32_le(info, rel_offset)? as usize;
-    if count > MAX_SDAT_RECORDS {
-        return Err(FormatError::TooManyRecords {
-            table: "SDAT_INFO",
-            count,
-            max: MAX_SDAT_RECORDS,
-        });
-    }
-    let mut items = Vec::with_capacity(count);
-    for idx in 0..count {
-        let entry_rel = read_u32_le(info, rel_offset + 4 + idx * 4)? as usize;
-        if entry_rel == 0 {
-            items.push(None);
-            continue;
-        }
-        let rec = info.get(entry_rel..).ok_or(FormatError::InvalidBlock {
-            format: "SDAT_INFO",
-            offset: entry_rel,
-            size: 0,
-        })?;
-        items.push(Some(decode(rec)?));
-    }
-    Ok(items)
+    record_table(info, rel_offset, "SDAT_INFO", MAX_SDAT_RECORDS)?
+        .iter()
+        .map(|&entry| {
+            let offset = u32::from_le_bytes(entry) as usize;
+            if offset == 0 {
+                return Ok(None);
+            }
+            let record = info.get(offset..).ok_or(FormatError::InvalidBlock {
+                format: "SDAT_INFO",
+                offset,
+                size: 0,
+            })?;
+            decode(record).map(Some)
+        })
+        .collect()
 }
