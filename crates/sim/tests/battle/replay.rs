@@ -1,10 +1,12 @@
 use std::fmt::Write as _;
 
 use playdqmj1_sim::{
-    BattleState, Effect, FighterSpec, LogEvent, MAX_VITALITY, MonsterView, StatKind,
+    BattleLog, BattleState, Effect, FighterSpec, LogEvent, MAX_VITALITY, MonsterView, StatKind,
+    resolve_turn,
 };
 
-use crate::fixture::{Fault, Scene};
+use crate::fixture::tables::Tables;
+use crate::fixture::{Fault, Scene, attack, cast, defend, fighter};
 use crate::scenes;
 
 const OBSERVED: &str = include_str!("observed.txt");
@@ -236,3 +238,75 @@ const GOLDEN_DIGESTS: [u64; 4] = [
     7_273_971_391_713_987_448,
     14_753_903_464_718_858_453,
 ];
+
+fn digest_after(scene: &Scene, tables: &Tables) -> Result<(BattleState, u64), Fault> {
+    let rules = tables.rules()?;
+    let mut state = scene.start()?;
+    for orders in &scene.turns {
+        resolve_turn(&mut state, orders, &rules, &mut BattleLog::new())?;
+    }
+    Ok((state, state.state_digest()))
+}
+
+#[test]
+fn the_digest_covers_a_learned_skill() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    tables.damage.copy_within(9 * 8..10 * 8, 10 * 8);
+    tables.tokugi.copy_within(9 * 40..10 * 40, 10 * 40);
+    let lesson = |skill| {
+        let pupil = FighterSpec {
+            agility: 900,
+            ..fighter(&[197])
+        };
+        Scene::new(
+            "lesson",
+            (81, 0x1D1D_1D1D),
+            [vec![fighter(&[9, 10])], vec![pupil]],
+        )
+        .turn(&[cast(4, 197, 4), cast(0, skill, 4)])
+        .turn(&[defend(0), defend(4)])
+    };
+    let (first, digest) = digest_after(&lesson(9), &tables)?;
+    let (second, other) = digest_after(&lesson(10), &tables)?;
+    let (first, second) = (first.monster_view(4), second.monster_view(4));
+    assert_eq!(first.and_then(|view| view.learned_skill), Some(9));
+    assert_eq!(second.and_then(|view| view.learned_skill), Some(10));
+    let forget = |view: Option<MonsterView>| {
+        view.map(|view| MonsterView {
+            learned_skill: None,
+            ..view
+        })
+    };
+    assert_eq!(forget(first), forget(second));
+    assert_ne!(digest, other);
+    Ok(())
+}
+
+#[test]
+fn the_digest_covers_a_seal_left_by_a_victory() -> Result<(), Fault> {
+    let swift = FighterSpec {
+        agility: 999,
+        ..fighter(&[172])
+    };
+    let doomed = FighterSpec {
+        max_hp: 1,
+        agility: 0,
+        ..fighter(&[])
+    };
+    let scene = Scene::new(
+        "sealed_victory",
+        (82, 0x1E1E_1E1E),
+        [vec![swift, fighter(&[])], vec![doomed]],
+    )
+    .turn(&[cast(0, 172, 4), attack(1, 4), defend(4)]);
+    let sealing = Tables::synthetic();
+    let mut idle = Tables::synthetic();
+    idle.damage[172 * 8] = 180;
+    let (first, digest) = digest_after(&scene, &sealing)?;
+    let (second, other) = digest_after(&scene, &idle)?;
+    assert_eq!(first.side_view(0).map(|side| side.sealed), Some(true));
+    assert_eq!(second.side_view(0).map(|side| side.sealed), Some(false));
+    assert_eq!(first.monster_view(1), second.monster_view(1));
+    assert_ne!(digest, other);
+    Ok(())
+}

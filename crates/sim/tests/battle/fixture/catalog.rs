@@ -271,6 +271,7 @@ pub const SKILLS: &[SkillRow] = &[
         ..power(135, 130, 0)
     },
     grouped(power(136, 131, Flag::BULWARKED)),
+    grouped(power(137, 132, Flag::BULWARKED)),
     stance(147, 142, STANCE),
     stance(148, 1, STANCE),
     stance(149, 143, STANCE),

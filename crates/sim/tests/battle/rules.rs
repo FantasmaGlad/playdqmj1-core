@@ -1,11 +1,12 @@
 use playdqmj1_sim::{
-    ActionKind, BattleWinner, ChangeSource, Effect, LogEvent, LossCause, LostCause, MissCause,
-    PrngState, SideEffect, StatKind,
+    ActionKind, BattleLog, BattleWinner, ChangeSource, Effect, LogEvent, LossCause, LostCause,
+    MissCause, PrngState, SideEffect, StatKind, resolve_turn,
 };
 
 use crate::fixture::events::{actors, ended, events, gained, hit, lost, missed, started};
-use crate::fixture::{Fault, IDLE, Scene, attack, fighter};
-use crate::scenes::{ailments, blows, turns};
+use crate::fixture::tables::Tables;
+use crate::fixture::{Fault, IDLE, Scene, attack, cast, defend, fighter, idlers};
+use crate::scenes::{ailments, arms, blows, turns};
 
 #[test]
 fn only_a_physical_blow_wakes_a_sleeper() -> Result<(), Fault> {
@@ -267,5 +268,129 @@ fn initiative_is_drawn_in_slot_order() -> Result<(), Fault> {
         let turn = events(&scene, 0)?;
         assert_eq!(actors(&turn), expected, "{seed}");
     }
+    Ok(())
+}
+
+#[test]
+fn a_guarding_fighter_does_not_riposte() -> Result<(), Fault> {
+    let riposted = |turn| -> Result<bool, Fault> {
+        Ok(events(&arms::guarded_riposte(), turn)?.iter().any(|event| {
+            matches!(
+                event,
+                LogEvent::Damaged {
+                    source: ChangeSource::Riposte,
+                    ..
+                }
+            )
+        }))
+    };
+    assert_eq!([riposted(0)?, riposted(1)?], [false, true]);
+    Ok(())
+}
+
+#[test]
+fn a_heal_prefers_the_ally_that_can_revive() -> Result<(), Fault> {
+    let turn = events(&arms::favoured_reviver(), 1)?;
+    assert!(turn.contains(&started(0, 2, ActionKind::Skill(32))));
+    Ok(())
+}
+
+#[test]
+fn wild_fighters_share_no_skill_reserved_to_one_of_them() -> Result<(), Fault> {
+    let reserved: Vec<u8> = [
+        5..=12,
+        14..=16,
+        29..=31,
+        34..=36,
+        38..=38,
+        41..=41,
+        43..=43,
+        45..=45,
+        47..=47,
+        49..=49,
+        51..=51,
+        53..=53,
+        55..=55,
+        57..=57,
+        59..=60,
+        62..=62,
+        65..=65,
+        68..=68,
+        72..=81,
+        83..=83,
+        85..=85,
+        87..=87,
+        89..=89,
+        91..=91,
+        93..=93,
+        95..=95,
+        97..=97,
+        101..=103,
+        105..=106,
+        124..=125,
+        127..=128,
+        130..=131,
+        133..=134,
+        136..=137,
+        139..=140,
+        142..=143,
+        145..=146,
+        151..=157,
+        160..=161,
+        163..=164,
+        166..=170,
+        175..=176,
+        178..=178,
+        182..=183,
+        190..=190,
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let mut tables = Tables::synthetic();
+    for skill in 1..=u8::MAX {
+        if [218, 220, 233, 234, 235, 244, 245].contains(&skill) {
+            continue;
+        }
+        let (row, model) = (usize::from(skill), 9);
+        tables.damage.copy_within(model * 8..model * 8 + 8, row * 8);
+        tables
+            .tokugi
+            .copy_within(model * 40..model * 40 + 40, row * 40);
+        let rules = tables.rules()?;
+        let wild = vec![fighter(&[skill]); 2];
+        let scene = Scene::new("wild", (3, 0x5D5D_5D5D), [vec![fighter(&[])], wild]).in_solo();
+        let mut state = scene.start()?;
+        let mut log = BattleLog::new();
+        let orders = [defend(0), cast(4, skill, 0), cast(5, skill, 0)];
+        resolve_turn(&mut state, &orders, &rules, &mut log)?;
+        let swung = log.as_slice().iter().any(|event| {
+            matches!(
+                event,
+                LogEvent::ActionStarted {
+                    kind: ActionKind::Attack,
+                    ..
+                }
+            )
+        });
+        assert_eq!(swung, reserved.contains(&skill), "{skill}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_turn_counter_wraps() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let still = Scene::new("still", (1, 1), [vec![fighter(&[])], vec![fighter(&[])]]);
+    let mut state = still.start()?;
+    let orders = idlers(&state, &[]);
+    let mut log = BattleLog::new();
+    for _ in 0..u16::MAX {
+        resolve_turn(&mut state, &orders, &rules, &mut log)?;
+    }
+    assert_eq!(state.turn(), u16::MAX);
+    resolve_turn(&mut state, &orders, &rules, &mut log)?;
+    assert_eq!(state.turn(), 0);
     Ok(())
 }

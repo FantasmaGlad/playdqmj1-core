@@ -1,4 +1,5 @@
 pub mod ailments;
+pub mod arms;
 pub mod blows;
 pub mod golden;
 pub mod items;
@@ -11,6 +12,7 @@ use crate::fixture::Scene;
 pub fn all() -> Vec<Scene> {
     let mut scenes = Vec::new();
     scenes.extend(ailments::all());
+    scenes.extend(arms::all());
     scenes.extend(blows::all());
     scenes.extend(items::all());
     scenes.extend(protections::all());

@@ -249,9 +249,15 @@ pub fn breaths() -> Scene {
 }
 
 pub fn levels() -> Scene {
-    versus("levels", 37, fighter(&[135, 136]), vec![sturdy(&[]); 3])
-        .turn(&[cast(0, 135, 4)])
-        .turn(&[cast(0, 136, 4)])
+    versus(
+        "levels",
+        37,
+        fighter(&[135, 136, 137]),
+        vec![sturdy(&[]); 3],
+    )
+    .turn(&[cast(0, 135, 4)])
+    .turn(&[cast(0, 136, 4)])
+    .turn(&[cast(0, 137, 4)])
 }
 
 pub fn spent_mana() -> Scene {

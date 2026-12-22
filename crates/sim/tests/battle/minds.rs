@@ -1,7 +1,7 @@
 use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_sim::{
-    ActionKind, AiMind, AiScore, BattleLog, BattleState, FighterSpec, SimError, choose_skill,
-    resolve_turn, score_skill, supports_ai_condition, validate_order,
+    ActionKind, AiMind, AiScore, BattleLog, BattleState, Effect, FighterSpec, SimError,
+    choose_skill, resolve_turn, score_skill, supports_ai_condition, validate_order,
 };
 
 use crate::fixture::catalog;
@@ -305,4 +305,154 @@ fn unsupported_conditions_stay_reported() {
     let supported = (0..320).filter(|&id| supports_ai_condition(id)).count();
     assert_eq!(supported, 58);
     assert!(!supports_ai_condition(276));
+}
+
+#[test]
+fn wisdom_selects_the_column_of_known_rules() -> Result<(), Fault> {
+    for (wisdom, level) in [
+        (0, 0),
+        (20, 0),
+        (21, 1),
+        (300, 1),
+        (301, 2),
+        (690, 2),
+        (691, 3),
+        (850, 3),
+        (851, 4),
+        (999, 4),
+    ] {
+        let sage = FighterSpec {
+            wisdom,
+            ..fighter(&[WATCHED_SKILL])
+        };
+        let scene = Scene::new("wisdom", (1, 2), [vec![sage], vec![fighter(&[])]]);
+        for column in 0..5 {
+            let mut script = Script::new(&[(0, 1, 0)]);
+            script.intel[..5].fill(0);
+            script.intel[column] = 1;
+            let seen = score(&mut scene.start()?, &script, AiMind::default())??;
+            let expected = i16::from(column == level);
+            assert_eq!(seen.score, Some(expected), "{wisdom} {column}");
+        }
+    }
+    Ok(())
+}
+
+fn facing(own: FighterSpec, foes: Vec<FighterSpec>) -> Result<BattleState, SimError> {
+    Scene::new("facing", (1, 2), [vec![own], foes]).start()
+}
+
+#[test]
+fn conditions_hold_from_their_exact_bound() -> Result<(), Fault> {
+    let sage = FighterSpec {
+        wisdom: 300,
+        ..fighter(&[WATCHED_SKILL])
+    };
+    let quick = |agility| {
+        vec![FighterSpec {
+            agility,
+            ..fighter(&[])
+        }]
+    };
+    for (gap, outpaced) in [(49, false), (50, true), (89, true)] {
+        let state = facing(sage, quick(100 + gap))?;
+        assert_eq!(holds(&state, 250)?, outpaced, "{gap}");
+    }
+    let tiers = |tiers: &[u8]| {
+        tiers
+            .iter()
+            .map(|&tier| FighterSpec {
+                resistances: [tier; 28],
+                ..fighter(&[])
+            })
+            .collect::<Vec<_>>()
+    };
+    for (resisted, firm, firmer) in [
+        (&[2, 2][..], false, false),
+        (&[3], true, false),
+        (&[4], true, false),
+        (&[4, 5], true, false),
+        (&[5], true, true),
+        (&[4, 5, 6], true, true),
+    ] {
+        let state = facing(sage, tiers(resisted))?;
+        let seen = (holds(&state, 175)?, holds(&state, 176)?);
+        assert_eq!(seen, (firm, firmer), "{resisted:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_bargain_weighs_the_cost_of_a_skill_that_fells() -> Result<(), Fault> {
+    let sage = FighterSpec {
+        wisdom: 300,
+        ..fighter(&[WATCHED_SKILL])
+    };
+    let foe = |max_hp| {
+        vec![FighterSpec {
+            max_hp,
+            ..fighter(&[])
+        }]
+    };
+    for (cost, expected) in [(0i16, 100), (1, 98), (3, 60), (10, 35), (24, 4), (26, 0)] {
+        let mut tables = Tables::synthetic();
+        let record = usize::from(WATCHED_SKILL) * 40;
+        tables.tokugi[record + 2..record + 4].copy_from_slice(&cost.to_le_bytes());
+        let rules = tables.rules()?;
+        let script = Script::new(&[(304, 7, 7)]);
+        let rate = |max_hp| -> Result<Option<i16>, Fault> {
+            let mut state = facing(sage, foe(max_hp))?;
+            let (mind, ai) = (AiMind::default(), script.tables()?);
+            Ok(score_skill(&mut state, 0, mind, WATCHED_SKILL, &ai, &rules)?.score)
+        };
+        assert_eq!(rate(1)?, Some(expected), "{cost}");
+        assert_eq!(rate(999)?, Some(0), "{cost}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_poisoned_ally_is_watched_two_doses_from_its_fall() -> Result<(), Fault> {
+    let (mut close, mut safe) = ([0, 0], 0);
+    for (skill, share) in [(155, 16), (156, 6)] {
+        for max_hp in (20..400).step_by(7) {
+            let weak = FighterSpec {
+                max_hp,
+                agility: 0,
+                wisdom: 300,
+                ..fighter(&[WATCHED_SKILL])
+            };
+            let scene = Scene::new(
+                "poisoned",
+                (u32::from(max_hp), 0x5E5E_5E5E),
+                [vec![weak], vec![fighter(&[skill]); 2]],
+            )
+            .turn(&[cast(4, skill, 0)])
+            .turn(&[attack(4, 0)]);
+            for count in 1..=2 {
+                let state = scene.up_to(count).play()?.state;
+                let view = state.monster_view(0).ok_or("missing fighter")?;
+                if state.winner().is_some() || view.effects.level(Effect::Poison) == 0 {
+                    continue;
+                }
+                let expected = view.hp <= (view.max_hp / share).max(1) * 2;
+                assert_eq!(
+                    holds(&state, 278)?,
+                    expected,
+                    "{skill} {max_hp} {}",
+                    view.hp
+                );
+                if expected {
+                    close[usize::from(skill == 156)] += 1;
+                } else {
+                    safe += 1;
+                }
+            }
+        }
+    }
+    assert!(
+        close.iter().all(|&count| count > 0) && safe > 0,
+        "{close:?}"
+    );
+    Ok(())
 }
