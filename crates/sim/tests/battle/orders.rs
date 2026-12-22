@@ -6,7 +6,7 @@ use playdqmj1_sim::{
 };
 
 use crate::fixture::tables::Tables;
-use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give, order};
+use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give, idlers, order};
 use crate::scenes::{self, ailments, items, turns};
 
 fn started() -> Result<BattleState, SimError> {
@@ -93,7 +93,8 @@ fn mana_is_checked_at_order_time() -> Result<(), Fault> {
     let rules = tables.rules()?;
     let mut next = drained;
     let mut log = BattleLog::new();
-    let orders = [cast(0, 1, 4), defend(4)];
+    let mut orders = vec![cast(0, 1, 4)];
+    orders.extend(idlers(&next, &orders));
     resolve_turn(&mut next, &orders, &rules, &mut log)?;
     assert!(log.as_slice().contains(&LogEvent::ActionLost {
         actor: 0,
@@ -250,13 +251,19 @@ fn a_finished_battle_accepts_no_more_orders() -> Result<(), Fault> {
 }
 
 #[test]
-fn an_empty_plan_only_ends_the_turn() -> Result<(), Fault> {
+fn a_standing_fighter_without_an_order_refuses_the_turn() -> Result<(), Fault> {
+    let state = started()?;
+    let whole = [attack(0, 4), attack(4, 0), attack(5, 0)];
+    let missing = |slot| SimError::MissingOrder { slot };
+    refuse(&state, &[], missing(0))?;
+    refuse(&state, &whole[1..], missing(0))?;
+    refuse(&state, &[whole[0], whole[2]], missing(4))?;
+    refuse(&state, &whole[..2], missing(5))?;
+    refuse(&state, &[whole[0], give(3, 1, 0)], missing(4))?;
     let tables = Tables::synthetic();
-    let mut state = started()?;
-    let mut log = BattleLog::new();
-    let summary = resolve_turn(&mut state, &[], &tables.rules()?, &mut log)?;
-    assert_eq!((summary.turn, summary.draws), (1, 0));
-    assert_eq!(log.as_slice(), [LogEvent::TurnEnded { turn: 1 }]);
+    let mut next = state;
+    resolve_turn(&mut next, &whole, &tables.rules()?, &mut BattleLog::new())?;
+    assert_eq!(next.turn(), 1);
     Ok(())
 }
 

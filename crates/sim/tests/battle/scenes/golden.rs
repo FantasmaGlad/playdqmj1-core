@@ -25,6 +25,7 @@ pub fn battle() -> Scene {
         (12_345, 0x6789_ABCD),
         [vec![hero, frail, hero], vec![reflecting, foe, foe]],
     )
+    .seeded(0x9E37_79B1)
     .stock(0, 1, 2)
     .stock(1, 4, 1)
     .turn(&[

@@ -5,7 +5,7 @@ use playdqmj1_sim::{
 
 use crate::fixture::catalog::Flag;
 use crate::fixture::tables::Tables;
-use crate::fixture::{Fault, Scene, attack, cast, fighter, give, order};
+use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give, order};
 use crate::scenes;
 
 const BUSIEST_TURN: usize = 81;
@@ -107,7 +107,7 @@ fn a_foreign_table_cannot_push_tension_past_its_limit() -> Result<(), Fault> {
             [vec![lucky], vec![fighter(&[])]],
         );
         let mut state = scene.start()?;
-        let orders = [order(0, 0, ActionKind::PsycheUp)];
+        let orders = [order(0, 0, ActionKind::PsycheUp), defend(4)];
         resolve_turn(&mut state, &orders, &rules, &mut BattleLog::new())?;
         reached.push(state.monster_view(0).ok_or("missing fighter")?.tension);
     }

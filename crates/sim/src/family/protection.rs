@@ -99,6 +99,14 @@ impl Engine<'_, '_> {
         })
     }
 
+    pub fn dismiss_interceptor(&mut self, slot: u8) -> Step {
+        let side = side_of(slot);
+        if self.state.sides[side].interceptor == Some(slot) {
+            self.dismiss_side_interceptor(side)?;
+        }
+        Ok(())
+    }
+
     pub fn dismiss_side_interceptor(&mut self, side: usize) -> Step {
         if self.state.sides[side].interceptor.take().is_some() {
             self.log_side(side, SideEffect::Interceptor, false)?;

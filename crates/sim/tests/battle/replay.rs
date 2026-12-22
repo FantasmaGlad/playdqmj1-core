@@ -105,11 +105,11 @@ impl Track {
         }
     }
 
-    fn revive(&mut self) {
+    fn reset(&mut self, alive: bool) {
         *self = Self {
             mp: self.mp,
             max: self.max,
-            alive: true,
+            alive,
             ..Self::default()
         };
     }
@@ -155,12 +155,9 @@ fn follow(tracks: &mut [Track], event: LogEvent) {
             }
         }
         LogEvent::TensionChanged { target, stage } => tracks[usize::from(target)].tension = stage,
-        LogEvent::Fainted { target } => {
-            tracks[usize::from(target)].alive = false;
-            tracks[usize::from(target)].hp = 0;
-        }
+        LogEvent::Fainted { target } => tracks[usize::from(target)].reset(false),
         LogEvent::Left { target } => tracks[usize::from(target)].alive = false,
-        LogEvent::Revived { target } => tracks[usize::from(target)].revive(),
+        LogEvent::Revived { target } => tracks[usize::from(target)].reset(true),
         _ => {}
     }
 }
@@ -234,8 +231,8 @@ fn two_identical_battles_share_their_log_and_digest() -> Result<(), Fault> {
 }
 
 const GOLDEN_DIGESTS: [u64; 4] = [
-    4_212_923_066_864_172_776,
-    2_832_669_037_238_580_063,
-    10_290_184_005_593_803_415,
-    3_717_525_165_151_147_203,
+    7_092_198_169_931_322_088,
+    3_417_140_978_836_120_297,
+    7_273_971_391_713_987_448,
+    14_753_903_464_718_858_453,
 ];

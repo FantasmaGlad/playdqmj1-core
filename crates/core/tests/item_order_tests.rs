@@ -9,6 +9,7 @@ use playdqmj1_core::proto::{
 use playdqmj1_core::sim::{
     ActionKind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
     FighterSpec, Inventory, ItemStack, LogEvent, TeamSpec, item_slot, resolve_turn, validate_order,
+    validate_orders,
 };
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -84,7 +85,14 @@ fn an_item_order_and_its_event_cross_the_protocol() -> TestResult {
         kind: ActionKind::Item(HERB),
     };
     validate_order(&state, &given, &rules)?;
-    let orders = sent_orders(&[given])?;
+    let defend = |slot| BattleOrder {
+        actor: slot,
+        target: slot,
+        kind: ActionKind::Defend,
+    };
+    let mut orders = sent_orders(&[defend(4), given])?;
+    validate_orders(&state, 1, &orders, &rules)?;
+    orders.push(defend(0));
     let mut log = BattleLog::new();
     resolve_turn(&mut state, &orders, &rules, &mut log)?;
     let used = LogEvent::ItemUsed {

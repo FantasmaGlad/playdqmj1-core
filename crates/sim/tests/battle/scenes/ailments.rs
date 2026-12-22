@@ -47,7 +47,9 @@ fn trio(name: &'static str, seed: u32, skills: &[u8]) -> Scene {
 }
 
 pub fn sleep_and_blows() -> Scene {
-    let mut scene = duel("sleep_and_blows", 2, &[61]).turn(&[cast(0, 61, 4)]);
+    let mut scene = duel("sleep_and_blows", 2, &[61])
+        .seeded(0xDAA6_6D13)
+        .turn(&[cast(0, 61, 4)]);
     for _ in 0..5 {
         scene = scene.turn(&[attack(0, 4), defend(4)]);
     }
@@ -71,7 +73,9 @@ pub fn paralysis() -> Scene {
 }
 
 pub fn confusion() -> Scene {
-    let mut scene = trio("confusion", 6, &[67]).turn(&[cast(0, 67, 4), cast(1, 67, 5)]);
+    let mut scene = trio("confusion", 6, &[67])
+        .seeded(0x2E2A_C0EA)
+        .turn(&[cast(0, 67, 4), cast(1, 67, 5)]);
     for _ in 0..5 {
         scene = scene.turn(&[cast(4, 67, 0), cast(5, 67, 0)]);
     }
@@ -111,6 +115,7 @@ pub fn seals() -> Scene {
 
 pub fn pinned() -> Scene {
     duel("pinned", 11, &[174])
+        .seeded(0x9E37_79B1)
         .turn(&[cast(0, 174, 4)])
         .turn(&[attack(0, 4), attack(4, 0)])
         .turn(&[attack(0, 4), attack(4, 0)])

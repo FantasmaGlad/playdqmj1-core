@@ -1,7 +1,7 @@
-use playdqmj1_sim::{FighterSpec, Traits};
+use playdqmj1_sim::{ActionKind, FighterSpec, Traits};
 
 use super::ailments::duel;
-use crate::fixture::{Scene, attack, cast, defend, fighter};
+use crate::fixture::{Scene, attack, cast, defend, fighter, order};
 
 pub fn all() -> Vec<Scene> {
     vec![
@@ -16,6 +16,8 @@ pub fn all() -> Vec<Scene> {
         barrier(),
         headwind(),
         interception(),
+        interception_until_the_fall(),
+        conditions_until_the_fall(),
         reflecting_tier(),
         absorbing_tier(),
         reflected_group(),
@@ -130,6 +132,49 @@ pub fn interception() -> Scene {
     )
     .turn(&[cast(4, 180, 4), cast(0, 72, 4)])
     .turn(&[cast(0, 72, 4)])
+}
+
+pub fn interception_until_the_fall() -> Scene {
+    let dragon = |agility| FighterSpec {
+        agility,
+        ..fighter(&[72])
+    };
+    let shield = FighterSpec {
+        max_hp: 30,
+        ..fighter(&[180])
+    };
+    Scene::new(
+        "interception_until_the_fall",
+        (70, 0x4444_4444),
+        [
+            vec![dragon(400), dragon(50)],
+            vec![shield, fighter(&[]), fighter(&[])],
+        ],
+    )
+    .turn(&[cast(4, 180, 4), cast(0, 72, 4), cast(1, 72, 4)])
+}
+
+pub fn conditions_until_the_fall() -> Scene {
+    let marked = FighterSpec {
+        max_hp: 130,
+        agility: 900,
+        ..fighter(&[44, 48, 66])
+    };
+    Scene::new(
+        "conditions_until_the_fall",
+        (71, 0x4545_4545),
+        [
+            vec![marked, fighter(&[40]), fighter(&[])],
+            vec![fighter(&[9, 42, 155]); 3],
+        ],
+    )
+    .turn(&[cast(0, 44, 0)])
+    .turn(&[cast(0, 48, 0), cast(4, 155, 0)])
+    .turn(&[cast(0, 66, 0)])
+    .turn(&[order(0, 0, ActionKind::PsycheUp)])
+    .turn(&[attack(4, 0), attack(5, 0), attack(6, 0)])
+    .turn(&[cast(4, 9, 1)])
+    .turn(&[cast(1, 40, 0)])
 }
 
 pub fn reflecting_tier() -> Scene {

@@ -15,7 +15,7 @@ pub fn all() -> Vec<Scene> {
         unshaken_sleeper(),
     ];
     scenes.extend((10u8..13).map(cure));
-    scenes.extend([1, 6, 8, 11, 12, 15, 17].map(on_the_fallen));
+    scenes.extend([1, 6, 8, 11, 12, 14, 15, 16, 17, 18].map(on_the_fallen));
     scenes
 }
 
@@ -97,9 +97,11 @@ pub fn overtaken_revival() -> Scene {
 }
 
 pub fn kept_or_spent() -> Scene {
-    let mut scene = wounded("kept_or_spent", 87).stock(0, 0, 1).stock(0, 8, 3);
-    scene.seed.1 = 0xE2AC_0EFF;
-    scene = scene.turn(&[give(3, 0, 0)]);
+    let mut scene = wounded("kept_or_spent", 87)
+        .seeded(0xDAA6_6D13)
+        .stock(0, 0, 1)
+        .stock(0, 8, 3)
+        .turn(&[give(3, 0, 0)]);
     for _ in 0..4 {
         scene = scene.turn(&[give(3, 8, 0)]);
     }
@@ -137,7 +139,10 @@ pub fn on_the_fallen(item_id: u8) -> Scene {
         8 => "fallen_and_filled",
         11 => "fallen_and_loosened",
         12 => "fallen_and_cured",
+        14 => "fallen_and_sharpened",
         15 => "fallen_and_fortified",
+        16 => "fallen_and_fortified_side",
+        18 => "fallen_and_screened_side",
         _ => "fallen_and_screened",
     };
     wounded(name, 82)

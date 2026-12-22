@@ -271,7 +271,10 @@ impl Engine<'_, '_> {
         if self.fighter(slot).hp != 0 || !self.is_up(slot) {
             return Ok(());
         }
-        self.fighter_mut(slot).standing = Standing::Down;
-        self.log.push(LogEvent::Fainted { target: slot })
+        let fighter = self.fighter_mut(slot);
+        fighter.standing = Standing::Down;
+        fighter.reset_condition();
+        self.log.push(LogEvent::Fainted { target: slot })?;
+        self.dismiss_interceptor(slot)
     }
 }

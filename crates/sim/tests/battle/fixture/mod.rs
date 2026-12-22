@@ -8,6 +8,8 @@ use playdqmj1_sim::{
 };
 use tables::Tables;
 
+pub const IDLE: u8 = 235;
+
 pub type Fault = Box<dyn std::error::Error>;
 
 #[derive(Clone)]
@@ -26,6 +28,9 @@ pub struct Report {
 }
 
 pub fn fighter(skills: &[u8]) -> FighterSpec {
+    let mut skills = skills.to_vec();
+    skills.push(IDLE);
+    skills.sort_unstable();
     FighterSpec {
         family: 5,
         level: 20,
@@ -35,7 +40,7 @@ pub fn fighter(skills: &[u8]) -> FighterSpec {
         defense: 100,
         agility: 100,
         wisdom: 200,
-        skills: SkillList::new(skills).unwrap_or_default(),
+        skills: SkillList::new(&skills).unwrap_or_default(),
         ..FighterSpec::default()
     }
 }
@@ -64,6 +69,14 @@ pub const fn order(actor: u8, target: u8, kind: ActionKind) -> BattleOrder {
     }
 }
 
+pub fn idlers(state: &BattleState, orders: &[BattleOrder]) -> Vec<BattleOrder> {
+    (0..8)
+        .filter(|&slot| state.foe_view(slot).is_some_and(|view| view.alive))
+        .filter(|&slot| orders.iter().all(|order| order.actor != slot))
+        .map(|slot| cast(slot, IDLE, slot))
+        .collect()
+}
+
 impl Scene {
     pub fn new(name: &'static str, seed: (u32, u32), teams: [Vec<FighterSpec>; 2]) -> Self {
         Self {
@@ -81,13 +94,22 @@ impl Scene {
         self
     }
 
+    pub fn seeded(mut self, value: u32) -> Self {
+        self.seed.1 = value;
+        self
+    }
+
     pub fn stock(mut self, side: usize, item_id: u8, count: u8) -> Self {
         self.items[side].push(ItemStack { item_id, count });
         self
     }
 
     pub fn turn(mut self, orders: &[BattleOrder]) -> Self {
-        self.turns.push(orders.to_vec());
+        let mut orders = orders.to_vec();
+        if let Ok(Report { state, .. }) = self.play() {
+            orders.extend(idlers(&state, &orders));
+        }
+        self.turns.push(orders);
         self
     }
 

@@ -1,10 +1,10 @@
 use playdqmj1_sim::{
     ActionKind, BattleWinner, ChangeSource, Effect, LogEvent, LossCause, LostCause, MissCause,
-    SideEffect, StatKind,
+    PrngState, SideEffect, StatKind,
 };
 
-use crate::fixture::Fault;
 use crate::fixture::events::{actors, ended, events, gained, hit, lost, missed, started};
+use crate::fixture::{Fault, IDLE, Scene, attack, fighter};
 use crate::scenes::{ailments, blows, turns};
 
 #[test]
@@ -73,16 +73,8 @@ fn confusion_replaces_the_order_and_costs_no_mana() -> Result<(), Fault> {
         })
         .filter(|kind| *kind != ActionKind::Skill(67))
         .collect();
-    assert_eq!(
-        replaced,
-        [
-            ActionKind::Skill(235),
-            ActionKind::Skill(233),
-            ActionKind::Skill(233),
-            ActionKind::Skill(233),
-            ActionKind::Skill(233),
-        ]
-    );
+    let expected = [235, 235, 233, 234, 235, 233, 233].map(ActionKind::Skill);
+    assert_eq!(replaced, expected);
     Ok(())
 }
 
@@ -93,14 +85,14 @@ fn poison_strikes_after_each_bearers_own_action() -> Result<(), Fault> {
     assert_eq!(
         turn[..8],
         [
-            guard(6),
-            gained(6, Effect::Guard, 1),
-            hit(6, 50, ChangeSource::Envenom),
-            guard(5),
-            gained(5, Effect::Guard, 1),
             guard(4),
             gained(4, Effect::Guard, 1),
             hit(4, 50, ChangeSource::Envenom),
+            guard(5),
+            gained(5, Effect::Guard, 1),
+            guard(6),
+            gained(6, Effect::Guard, 1),
+            hit(6, 50, ChangeSource::Envenom),
         ]
     );
     Ok(())
@@ -141,15 +133,12 @@ fn blind_and_dodged_blows_are_told_apart() -> Result<(), Fault> {
 #[test]
 fn a_critical_blow_is_flagged() -> Result<(), Fault> {
     let turn = events(&blows::criticals(), 4)?;
-    assert_eq!(
-        turn[1],
-        LogEvent::Damaged {
-            target: 5,
-            amount: 194,
-            source: ChangeSource::Action,
-            critical: true,
-        }
-    );
+    assert!(turn.contains(&LogEvent::Damaged {
+        target: 5,
+        amount: 204,
+        source: ChangeSource::Action,
+        critical: true,
+    }));
     Ok(())
 }
 
@@ -159,7 +148,11 @@ fn a_fallen_target_is_replaced_by_a_standing_one() -> Result<(), Fault> {
     let targets: Vec<u8> = turn
         .iter()
         .filter_map(|event| match event {
-            LogEvent::ActionStarted { target, .. } => Some(*target),
+            LogEvent::ActionStarted {
+                actor: 0..3,
+                target,
+                ..
+            } => Some(*target),
             _ => None,
         })
         .collect();
@@ -202,7 +195,7 @@ fn stages_expire_on_their_own_counter() -> Result<(), Fault> {
 #[test]
 fn initiative_follows_priorities_then_paces() -> Result<(), Fault> {
     let turn = events(&turns::priorities(), 0)?;
-    assert_eq!(actors(&turn), [4, 5, 6, 2, 1, 0]);
+    assert_eq!(actors(&turn), [4, 5, 6, 1, 2, 0]);
     let paced = events(&turns::paces(), 0)?;
     assert_eq!(actors(&paced), [4, 1, 0]);
     Ok(())
@@ -214,7 +207,11 @@ fn a_repeated_side_skill_becomes_an_attack_for_wild_fighters() -> Result<(), Fau
     let kinds = |side: u8| {
         turn.iter()
             .filter_map(|event| match event {
-                LogEvent::ActionStarted { actor, kind, .. } if actor / 4 == side => Some(*kind),
+                LogEvent::ActionStarted { actor, kind, .. }
+                    if actor / 4 == side && *kind != ActionKind::Skill(IDLE) =>
+                {
+                    Some(*kind)
+                }
                 _ => None,
             })
             .collect::<Vec<_>>()
@@ -246,5 +243,29 @@ fn the_turn_stops_at_victory() -> Result<(), Fault> {
             },
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn initiative_is_drawn_in_slot_order() -> Result<(), Fault> {
+    let members = [0u8, 1, 2, 4, 5, 6];
+    for seed in 0..200u32 {
+        let value = seed.wrapping_mul(0x9E37_79B1);
+        let scene = Scene::new(
+            "draws",
+            (seed, value),
+            [vec![fighter(&[]); 3], vec![fighter(&[]); 3]],
+        )
+        .turn(&members.map(|slot| attack(slot, 4 - slot / 4 * 4)));
+        let mut prng = PrngState::new(seed, value);
+        let mut scores = members.map(|slot| (100 * (prng.next_u32() % 51 + 50) / 100, slot));
+        scores.sort_by_key(|&(score, _)| std::cmp::Reverse(score));
+        if scores.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+            continue;
+        }
+        let expected = scores.map(|(_, slot)| slot);
+        let turn = events(&scene, 0)?;
+        assert_eq!(actors(&turn), expected, "{seed}");
+    }
     Ok(())
 }

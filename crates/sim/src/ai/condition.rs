@@ -24,7 +24,6 @@ pub(super) struct Query {
 pub(super) enum Condition {
     Always,
     Never,
-    FirstTurn,
     Allowed,
     CannotPay,
     Sealed(Effect),
@@ -68,8 +67,7 @@ impl Condition {
     pub const fn from_id(id: u16) -> Option<Self> {
         Some(match id {
             0 => Self::Always,
-            4 | 6 | 277 | 279 => Self::Never,
-            5 => Self::FirstTurn,
+            4..=6 | 277 | 279 => Self::Never,
             8 => Self::Allowed,
             9 => Self::CannotPay,
             11 => Self::Sealed(Effect::SpellSeal),
@@ -184,7 +182,6 @@ impl Engine<'_, '_> {
         let fighter = self.fighter(query.slot);
         match condition {
             Condition::Always => true,
-            Condition::FirstTurn => self.state.turn == 0,
             Condition::Allowed => !query.skill.is_reserved() && !self.uses_enemy_column(query.slot),
             Condition::CannotPay => !can_afford(fighter, mp_cost(fighter, &query.skill)),
             Condition::Sealed(effect) | Condition::Holds(effect) => fighter.has(effect),

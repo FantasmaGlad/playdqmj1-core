@@ -120,7 +120,7 @@ impl Engine<'_, '_> {
 
     fn line_up(&mut self, plan: &Plan) -> Result<Lineup, SimError> {
         let mut lineup = Lineup::default();
-        for side in [1, 0] {
+        for side in [0, 1] {
             for slot in self.side_members(side).iter() {
                 if plan[usize::from(slot)].is_some() {
                     let score = self.initiative_score(slot, self.chosen[usize::from(slot)])?;

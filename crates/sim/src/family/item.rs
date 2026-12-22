@@ -54,6 +54,19 @@ impl ItemRule {
             _ => return None,
         })
     }
+
+    const fn is_wasted_on_fallen(self) -> bool {
+        matches!(
+            self,
+            Self::RaiseAttack
+                | Self::Fortify {
+                    reaches_fallen: true
+                }
+                | Self::RaiseBarrier {
+                    reaches_fallen: true
+                }
+        )
+    }
 }
 
 impl Engine<'_, '_> {
@@ -202,6 +215,13 @@ impl Engine<'_, '_> {
     }
 
     fn strengthen_by_item(&mut self, target: u8, item: Item, up: bool) -> Result<bool, SimError> {
+        if !up {
+            let wasted = item.rule.is_wasted_on_fallen();
+            if wasted {
+                self.draw();
+            }
+            return Ok(wasted);
+        }
         match item.rule {
             ItemRule::RaiseAttack => {
                 let level = self.fighter(target).stages.get(StatKind::Attack).level;
@@ -209,16 +229,13 @@ impl Engine<'_, '_> {
             }
             ItemRule::SealSpells => {
                 let skill = self.rules.skill(SPELL_SEALING_SKILL)?;
-                if !up || !self.succeeds(&skill, target) {
+                if !self.succeeds(&skill, target) {
                     return Ok(false);
                 }
                 let turns = self.lasting(Lasting::LONG);
                 self.gain(target, Effect::SpellSeal, 1, turns)?;
             }
-            ItemRule::Fortify { reaches_fallen } => {
-                if !up && !reaches_fallen {
-                    return Ok(false);
-                }
+            ItemRule::Fortify { .. } => {
                 if self.has(target, Effect::WeakenedResistance) {
                     self.lose(target, Effect::WeakenedResistance, LossCause::Dispelled)?;
                 } else {
@@ -226,10 +243,7 @@ impl Engine<'_, '_> {
                     self.gain(target, Effect::FortifiedResistance, 1, turns)?;
                 }
             }
-            ItemRule::RaiseBarrier { reaches_fallen } => {
-                if !up && !reaches_fallen {
-                    return Ok(false);
-                }
+            ItemRule::RaiseBarrier { .. } => {
                 let level = self.fighter(target).effects.level(Effect::BreathBarrier);
                 let turns = self.lasting(Lasting::LONG);
                 self.gain(target, Effect::BreathBarrier, (level + 1).min(2), turns)?;

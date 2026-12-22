@@ -1,6 +1,6 @@
 use playdqmj1_sim::{ActionKind, ChangeSource, Effect, LogEvent, LossCause, LostCause, MissCause};
 
-use super::{Fault, Scene};
+use super::{Fault, IDLE, Scene};
 
 pub fn events(scene: &Scene, turn: usize) -> Result<Vec<LogEvent>, Fault> {
     let report = scene.play()?;
@@ -53,7 +53,9 @@ pub fn actors(events: &[LogEvent]) -> Vec<u8> {
     events
         .iter()
         .filter_map(|event| match event {
-            LogEvent::ActionStarted { actor, .. } => Some(*actor),
+            LogEvent::ActionStarted { actor, kind, .. } if *kind != ActionKind::Skill(IDLE) => {
+                Some(*actor)
+            }
             _ => None,
         })
         .collect()

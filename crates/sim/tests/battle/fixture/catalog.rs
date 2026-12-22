@@ -91,7 +91,7 @@ const fn blow(id: u8, formula: u8) -> SkillRow {
         flags: TECHNIQUE,
         cap: 9_999,
         tension: 3,
-        weapon: 0x1C,
+        weapon: 0x11C,
         ..skill(id, formula)
     }
 }

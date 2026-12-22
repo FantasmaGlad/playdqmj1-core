@@ -4,7 +4,7 @@ use crate::effects::Effect;
 use crate::engine::{Engine, Step};
 use crate::family::Flow;
 use crate::report::LossCause;
-use crate::state::{StatKind, side_of};
+use crate::state::StatKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Ailment {
@@ -224,13 +224,6 @@ impl Engine<'_, '_> {
 
     pub fn disarm(&mut self, victim: u8) -> Step {
         self.lose_all(victim, &GUARDS, LossCause::Replaced)
-    }
-
-    fn dismiss_interceptor(&mut self, slot: u8) -> Step {
-        if self.state.sides[side_of(slot)].interceptor == Some(slot) {
-            self.dismiss_side_interceptor(side_of(slot))?;
-        }
-        Ok(())
     }
 
     pub fn press_pinned(&mut self, deed: &Deed, proof: u8) -> Step {

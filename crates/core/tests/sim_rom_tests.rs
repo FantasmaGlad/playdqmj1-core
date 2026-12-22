@@ -5,8 +5,8 @@ use playdqmj1_core::formats::tables::skill::TokugiTable;
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::{
     ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
-    ChangeSource, FighterSpec, Inventory, LogEvent, PrngState, SkillList, TeamSpec, choose_skill,
-    resolve_turn, supports_ai_condition,
+    ChangeSource, FighterSpec, Inventory, LogEvent, PrngState, SkillList, TeamSpec, Traits,
+    choose_skill, resolve_turn, supports_ai_condition,
 };
 
 type Fault = Box<dyn std::error::Error>;
@@ -57,7 +57,8 @@ fn first_battle(prng: PrngState) -> Result<BattleState, Fault> {
         defense: 8,
         agility: 11,
         wisdom: 8,
-        skills: SkillList::new(&[1])?,
+        traits: Traits::from_bits(Traits::ACTS_FIRST).ok_or("trait")?,
+        skills: SkillList::new(&[1, 235])?,
         ..FighterSpec::default()
     };
     let wild = FighterSpec {
@@ -66,6 +67,7 @@ fn first_battle(prng: PrngState) -> Result<BattleState, Fault> {
         defense: 5,
         agility: 10,
         wisdom: 12,
+        skills: SkillList::new(&[235])?,
         ..FighterSpec::default()
     };
     let team = |fighters| TeamSpec {
@@ -87,6 +89,8 @@ const fn order(actor: u8, target: u8, kind: ActionKind) -> BattleOrder {
     }
 }
 
+const IDLE: ActionKind = ActionKind::Skill(235);
+
 struct Recorded {
     start: PrngState,
     end: PrngState,
@@ -98,17 +102,17 @@ struct Recorded {
 
 const RECORDED: [Recorded; 3] = [
     Recorded {
-        start: PrngState::new(0x4256, 0x0F0C_31EC),
+        start: PrngState::new(0x4254, 0x765D_62A7),
         end: PrngState::new(0x425C, 0xB55C_5975),
-        orders: &[order(4, 0, ActionKind::Attack)],
+        orders: &[order(0, 0, IDLE), order(4, 0, ActionKind::Attack)],
         target: 0,
         amount: 3,
         hp: 26,
     },
     Recorded {
-        start: PrngState::new(0x42DC, 0xA9AF_E4E2),
+        start: PrngState::new(0x42DA, 0xE104_F3FA),
         end: PrngState::new(0x42E2, 0xFECD_06D1),
-        orders: &[order(0, 4, ActionKind::Attack)],
+        orders: &[order(0, 4, ActionKind::Attack), order(4, 4, IDLE)],
         target: 4,
         amount: 8,
         hp: 0,

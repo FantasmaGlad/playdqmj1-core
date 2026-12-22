@@ -6,13 +6,17 @@ use playdqmj1_sim::{
 
 use crate::fixture::catalog;
 use crate::fixture::tables::Tables;
-use crate::fixture::{Fault, Scene, attack, cast, fighter, order};
+use crate::fixture::{Fault, IDLE, Scene, attack, cast, fighter, order};
 
 const VETO: i16 = i16::MIN;
 const DEFAULT_CLASS: usize = 0;
 const WATCHED_CLASS: usize = 1;
 const WATCHED_SKILL: u8 = 1;
 const TARGET_DRAW: u32 = 1;
+
+const fn pairs(tied: u32) -> u32 {
+    tied * (tied + 1) / 2
+}
 
 struct Script {
     action: [u8; 256],
@@ -98,14 +102,14 @@ const fn rated(score: Option<i16>, missing_conditions: u16) -> AiScore {
 #[test]
 fn a_score_adds_the_correction_and_every_known_rule() -> Result<(), Fault> {
     let mut state = duel().start()?;
-    let script = Script::new(&[(5, 40, -40), (21, 7, -7), (3, 500, 500), (56, 9, 1)]).correct(
+    let script = Script::new(&[(0, 40, -40), (21, 7, -7), (3, 500, 500), (56, 9, 1)]).correct(
         WATCHED_SKILL,
         0,
         100,
     );
     let seen = score(&mut state, &script, AiMind::default())?;
     assert_eq!(seen, Ok(rated(Some(134), 1)));
-    let vetoed = Script::new(&[(5, VETO, 0), (0, 50, 0)]);
+    let vetoed = Script::new(&[(0, VETO, 0), (0, 50, 0)]);
     let seen = score(&mut state, &vetoed, AiMind::default())?;
     assert_eq!(seen, Ok(rated(None, 0)));
     Ok(())
@@ -113,8 +117,8 @@ fn a_score_adds_the_correction_and_every_known_rule() -> Result<(), Fault> {
 
 #[test]
 fn a_rule_beyond_the_fighters_wit_is_skipped() -> Result<(), Fault> {
-    let mut script = Script::new(&[(5, 40, 0), (0, 2, 0)]);
-    script.intel[5 * 5 + 1] = 0;
+    let mut script = Script::new(&[(8, 40, 0), (0, 2, 0)]);
+    script.intel[8 * 5 + 1] = 0;
     let seen = score(&mut duel().start()?, &script, AiMind::default())?;
     assert_eq!(seen, Ok(rated(Some(2), 0)));
     Ok(())
@@ -139,7 +143,7 @@ fn a_varied_tactic_never_repeats_the_last_skill() -> Result<(), Fault> {
 fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
-    let script = Script::new(&[(5, 40, 0)]).correct(66, 2, 25);
+    let script = Script::new(&[(0, 40, 0)]).correct(66, 2, 25);
     let mind = AiMind {
         tactic: 2,
         instinct: 0,
@@ -150,15 +154,16 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
         (choice.order, choice.score),
         (cast(0, WATCHED_SKILL, 4), Some(40))
     );
-    let refused = Script::new(&[(5, VETO, 0)])
+    let refused = Script::new(&[(0, VETO, 0)])
         .correct(0, 2, -1)
         .correct(32, 2, -1)
         .correct(61, 2, -1)
-        .correct(66, 2, -1);
+        .correct(66, 2, -1)
+        .correct(IDLE, 2, -1);
     let mut state = duel().start()?;
     let choice = choose_skill(&mut state, 0, mind, &refused.tables()?, &rules)?;
     assert_eq!((choice.order, choice.score), (attack(0, 4), None));
-    assert_eq!(state.prng().draws, 445 + TARGET_DRAW);
+    assert_eq!(state.prng().draws, pairs(5) + pairs(28) + TARGET_DRAW);
     let mut state = duel().start()?;
     let plain = AiMind { tactic: 3, ..mind };
     let choice = choose_skill(&mut state, 0, plain, &script.tables()?, &rules)?;
@@ -274,7 +279,7 @@ fn conditions_follow_the_battlefield() -> Result<(), Fault> {
         .state;
     for (condition, state, expected) in [
         (0, &start, true),
-        (5, &start, true),
+        (5, &start, false),
         (5, &slept, false),
         (8, &start, true),
         (9, &start, false),

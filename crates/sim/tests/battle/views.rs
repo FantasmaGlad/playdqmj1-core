@@ -1,5 +1,5 @@
 use playdqmj1_sim::{
-    ActiveEffect, BattleState, FighterSpec, FoeView, MonsterView, Stage, StatKind,
+    ActiveEffect, BattleState, Effect, FighterSpec, FoeView, MonsterView, Stage, StageSet, StatKind,
 };
 
 use crate::fixture::{Fault, Scene, cast, fighter};
@@ -59,5 +59,34 @@ fn a_memorized_skill_is_shown_to_its_owner_and_can_be_ordered() -> Result<(), Fa
         [learned(0)?, learned(1)?, learned(2)?],
         [None, Some(9), Some(9)]
     );
+    Ok(())
+}
+
+#[test]
+fn a_fallen_fighter_keeps_no_condition() -> Result<(), Fault> {
+    let mut fallen = 0;
+    for scene in scenes::all() {
+        for count in 1..=scene.turns.len() {
+            let state = scene.up_to(count).play()?.state;
+            for (own, foe) in views(&state) {
+                if foe.alive {
+                    continue;
+                }
+                fallen += 1;
+                let bare = (own.effects.iter().count(), own.stages, own.tension);
+                assert_eq!(bare, (0, StageSet::default(), 0), "{}", scene.name);
+                let side = state.side_view(own.slot / 4).ok_or("side")?;
+                assert_ne!(side.interceptor, Some(own.slot), "{}", scene.name);
+            }
+        }
+    }
+    let marked = scenes::protections::conditions_until_the_fall();
+    let before = marked.up_to(4).play()?.state;
+    let view = before.monster_view(0).ok_or("missing fighter")?;
+    assert!(view.tension > 0 && view.effects.has(Effect::SpellMirror));
+    assert!(view.stages != StageSet::default() && view.effects.has(Effect::Poison));
+    let after = marked.up_to(5).play()?.state;
+    assert_eq!(after.monster_view(0).map(|view| view.hp), Some(0));
+    assert!(fallen > 20, "{fallen}");
     Ok(())
 }

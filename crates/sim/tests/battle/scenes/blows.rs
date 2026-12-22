@@ -30,6 +30,7 @@ pub fn all() -> Vec<Scene> {
         deaths(),
         sacrifice(),
         riposte(),
+        drain_before_a_riposte(),
         lethal_weapon(),
         draining_weapon(),
         trait_ailments(),
@@ -50,11 +51,6 @@ fn sturdy(skills: &[u8]) -> FighterSpec {
 
 fn versus(name: &'static str, seed: u32, striker: FighterSpec, victims: Vec<FighterSpec>) -> Scene {
     Scene::new(name, (seed, 0x1357_9BDF), [vec![striker], victims])
-}
-
-fn reseeded(mut scene: Scene, value: u32) -> Scene {
-    scene.seed.1 = value;
-    scene
 }
 
 pub fn scaled_blows() -> Scene {
@@ -114,11 +110,12 @@ pub fn gambles() -> Scene {
 }
 
 pub fn assassination() -> Scene {
-    let mut scene = versus("assassination", 25, fighter(&[106]), vec![sturdy(&[]); 3]);
+    let victims = vec![sturdy(&[]); 3];
+    let mut scene = versus("assassination", 25, fighter(&[106]), victims).seeded(0x8DDE_6C64);
     for target in [4, 5, 6, 4, 5, 6] {
         scene = scene.turn(&[cast(0, 106, target)]);
     }
-    reseeded(scene, 0x8DDE_6C64)
+    scene
 }
 
 pub fn shared_wounds() -> Scene {
@@ -143,7 +140,7 @@ pub fn dodges() -> Scene {
         traits: traits(Traits::EVASIVE),
         ..sturdy(&[])
     };
-    let mut scene = versus("dodges", 28, fighter(&[]), vec![nimble]);
+    let mut scene = versus("dodges", 28, fighter(&[]), vec![nimble]).seeded(0x9E37_79B1);
     for _ in 0..6 {
         scene = scene.turn(&[attack(0, 4)]);
     }
@@ -151,11 +148,13 @@ pub fn dodges() -> Scene {
 }
 
 pub fn veil() -> Scene {
-    let mut scene = duel("veil", 29, &[165]).turn(&[cast(4, 165, 4)]);
+    let mut scene = duel("veil", 29, &[165])
+        .seeded(0x5336_8A6A)
+        .turn(&[cast(4, 165, 4)]);
     for _ in 0..5 {
         scene = scene.turn(&[attack(0, 4)]);
     }
-    reseeded(scene, 0x5336_8A6A)
+    scene
 }
 
 pub fn criticals() -> Scene {
@@ -164,7 +163,7 @@ pub fn criticals() -> Scene {
         traits: traits(Traits::CRITICAL_MASTER),
         ..fighter(&[44])
     };
-    let mut scene = versus("criticals", 30, lucky, vec![sturdy(&[]); 3]);
+    let mut scene = versus("criticals", 30, lucky, vec![sturdy(&[]); 3]).seeded(0xE377_9B10);
     for target in [4, 5, 6, 4, 5, 6, 4, 5] {
         scene = scene.turn(&[attack(0, target)]);
     }
@@ -293,6 +292,7 @@ pub fn deaths() -> Scene {
         fighter(&[29]),
         vec![tier(1), tier(4), tier(5)],
     )
+    .seeded(0x9E37_79B1)
     .turn(&[cast(0, 29, 5)])
     .turn(&[cast(0, 29, 6)])
     .turn(&[cast(0, 29, 4)])
@@ -322,11 +322,12 @@ pub fn lethal_weapon() -> Scene {
         weapon: 123,
         ..fighter(&[])
     };
-    let mut scene = versus("lethal_weapon", 60, armed, vec![sturdy(&[]); 3]);
+    let victims = vec![sturdy(&[]); 3];
+    let mut scene = versus("lethal_weapon", 60, armed, victims).seeded(0xDAA6_6D13);
     for target in [4, 5, 6, 4, 5, 6, 4, 5, 6] {
         scene = scene.turn(&[attack(0, target)]);
     }
-    reseeded(scene, 0xF1BB_CD8C)
+    scene
 }
 
 pub fn draining_weapon() -> Scene {
@@ -336,6 +337,22 @@ pub fn draining_weapon() -> Scene {
     };
     versus("draining_weapon", 45, armed, vec![sturdy(&[])])
         .turn(&[cast(0, 152, 4)])
+        .turn(&[attack(0, 4)])
+}
+
+pub fn drain_before_a_riposte() -> Scene {
+    let armed = FighterSpec {
+        weapon: 124,
+        ..fighter(&[])
+    };
+    let wary = FighterSpec {
+        defense: 40,
+        traits: traits(Traits::RIPOSTE),
+        ..sturdy(&[])
+    };
+    versus("drain_before_a_riposte", 48, armed, vec![wary])
+        .turn(&[attack(4, 0)])
+        .turn(&[attack(0, 4)])
         .turn(&[attack(0, 4)])
 }
 

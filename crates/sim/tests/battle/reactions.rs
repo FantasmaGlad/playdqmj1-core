@@ -102,6 +102,72 @@ fn items_report_their_use_and_leave_the_stock() -> Result<(), Fault> {
 }
 
 #[test]
+fn an_item_leaves_no_effect_on_the_fallen() -> Result<(), Fault> {
+    for item_id in [14, 16, 18] {
+        let report = items::on_the_fallen(item_id).play()?;
+        let (_, log) = report.turns.last().ok_or("no turn")?;
+        let marked = log.as_slice().iter().any(|event| {
+            matches!(
+                event,
+                LogEvent::EffectGained { target: 1, .. } | LogEvent::StageChanged { target: 1, .. }
+            )
+        });
+        assert!(!marked, "item {item_id}");
+        let stock = report.state.inventory(0).ok_or("no inventory")?;
+        assert_eq!(stock.count(item_id), 0, "item {item_id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_draining_weapon_feeds_on_its_own_blow() -> Result<(), Fault> {
+    for turn in [1, 2] {
+        let turn = events(&blows::drain_before_a_riposte(), turn)?;
+        let amount = |wanted: u8, blow: ChangeSource| {
+            turn.iter().find_map(|event| match event {
+                LogEvent::Damaged {
+                    target,
+                    amount,
+                    source,
+                    ..
+                } if *target == wanted && *source == blow => Some(*amount),
+                _ => None,
+            })
+        };
+        let struck = amount(4, ChangeSource::Action).ok_or("no blow")?;
+        let answered = amount(0, ChangeSource::Riposte).ok_or("no riposte")?;
+        assert_ne!(struck / 2, answered / 2);
+        assert!(turn.contains(&LogEvent::Healed {
+            target: 0,
+            amount: struck / 2,
+            source: ChangeSource::Trait,
+        }));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_fallen_interceptor_shields_nobody() -> Result<(), Fault> {
+    let turn = events(&protections::interception_until_the_fall(), 0)?;
+    let at = |wanted: LogEvent| turn.iter().position(|event| *event == wanted);
+    let fallen = at(LogEvent::Fainted { target: 4 }).ok_or("no fall")?;
+    let lowered = LogEvent::SideEffectChanged {
+        side: 1,
+        effect: SideEffect::Interceptor,
+        active: false,
+    };
+    assert_eq!(at(lowered), Some(fallen + 1));
+    let struck = |events: &[LogEvent], wanted: u8| {
+        events
+            .iter()
+            .any(|event| matches!(event, LogEvent::Damaged { target, .. } if *target == wanted))
+    };
+    assert!(!struck(&turn[..fallen], 5) && !struck(&turn[..fallen], 6));
+    assert!(struck(&turn[fallen..], 5) && struck(&turn[fallen..], 6));
+    Ok(())
+}
+
+#[test]
 fn a_riposte_answers_with_a_plain_attack() -> Result<(), Fault> {
     let turn = events(&blows::riposte(), 0)?;
     assert!(turn.iter().any(|event| matches!(
@@ -113,6 +179,6 @@ fn a_riposte_answers_with_a_plain_attack() -> Result<(), Fault> {
         }
     )));
     let recoil = events(&blows::scaled_blows(), 2)?;
-    assert!(recoil.contains(&hit(0, 77, ChangeSource::Recoil)));
+    assert!(recoil.contains(&hit(0, 76, ChangeSource::Recoil)));
     Ok(())
 }

@@ -95,7 +95,6 @@ impl Engine<'_, '_> {
         self.log_failures(&answer, &[actor])?;
         self.drop_if_spent(actor)?;
         self.drop_tension(target)?;
-        deed.hits = answer.hits;
         Ok(())
     }
 }

@@ -46,11 +46,9 @@ pub(crate) fn validate_plan(
             max: MAX_SLOTS,
         });
     }
-    check_distinct(orders, |order| {
-        check_running(state)?;
-        check_order(state, order, rules)
-    })?;
-    Ok(())
+    check_running(state)?;
+    let ordered = check_distinct(orders, |order| check_order(state, order, rules))?;
+    check_complete(state, ordered, |_| true)
 }
 
 fn check_running(state: &BattleState) -> Result<(), SimError> {
