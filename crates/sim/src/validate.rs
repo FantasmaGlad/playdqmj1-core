@@ -25,14 +25,14 @@ pub fn validate_orders(
     rules: &BattleRules<'_>,
 ) -> Result<(), SimError> {
     check_running(state)?;
-    check_distinct(orders, |order| {
+    let ordered = check_distinct(orders, |order| {
         if side_of(order.actor) != usize::from(side) {
             return Err(SimError::OtherSide { slot: order.actor });
         }
         check_order(state, order, rules)?;
         check_price(state, order, rules)
     })?;
-    Ok(())
+    check_complete(state, ordered, |slot| side_of(slot) == usize::from(side))
 }
 
 pub(crate) fn validate_plan(
@@ -77,6 +77,20 @@ fn check_distinct(
         }
     }
     Ok(ordered)
+}
+
+fn check_complete(
+    state: &BattleState,
+    ordered: [bool; MAX_SLOTS],
+    concerned: impl Fn(u8) -> bool,
+) -> Result<(), SimError> {
+    let members = (0u8..).zip(&state.fighters).zip(ordered);
+    for ((slot, fighter), ordered) in members {
+        if fighter.is_up() && concerned(slot) && !ordered {
+            return Err(SimError::MissingOrder { slot });
+        }
+    }
+    Ok(())
 }
 
 fn check_order(

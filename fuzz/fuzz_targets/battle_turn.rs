@@ -303,6 +303,10 @@ fn check_sides(state: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_
             .copied()
             .filter(|order| order.actor / 4 == side)
             .collect();
+        let complete = (0..3)
+            .map(|index| side * 4 + index)
+            .filter(|&slot| state.foe_view(slot).is_some_and(|view| view.alive))
+            .all(|slot| own.iter().any(|order| order.actor == slot));
         let mut slots: Vec<u8> = own.iter().map(|order| order.actor).collect();
         slots.sort_unstable();
         slots.dedup();
@@ -310,7 +314,7 @@ fn check_sides(state: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_
             .iter()
             .all(|order| validate_order(state, order, rules).is_ok());
         let accepted = validate_orders(state, side, &own, rules).is_ok();
-        assert_eq!(accepted, sound && slots.len() == own.len());
+        assert_eq!(accepted, complete && sound && slots.len() == own.len());
         if own.len() != plan.len() {
             assert!(validate_orders(state, side, plan, rules).is_err());
         }

@@ -79,6 +79,9 @@ pub enum SimError {
     DuplicateActor {
         slot: u8,
     },
+    MissingOrder {
+        slot: u8,
+    },
     EventBufferFull {
         capacity: usize,
     },
@@ -144,6 +147,7 @@ impl fmt::Display for SimError {
             Self::DuplicateActor { slot } => {
                 write!(f, "slot {slot} acts more than once in the turn")
             }
+            Self::MissingOrder { slot } => write!(f, "slot {slot} stands without an order"),
             Self::EventBufferFull { capacity } => {
                 write!(f, "turn event buffer exceeded capacity {capacity}")
             }

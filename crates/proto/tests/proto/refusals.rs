@@ -223,7 +223,7 @@ fn lobby_answers_out_of_range_are_refused() -> TestResult {
             (0, 0, ProtoError::InvalidErrorCode(0)),
             (0, 15, ProtoError::InvalidErrorCode(15)),
             (1, 0, ProtoError::InvalidErrorDetail(0)),
-            (1, 10, ProtoError::InvalidErrorDetail(10)),
+            (1, 11, ProtoError::InvalidErrorDetail(11)),
             (2, 1, ProtoError::InvalidErrorDetail(0x0107)),
         ],
     );

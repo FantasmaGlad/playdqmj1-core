@@ -34,6 +34,7 @@ coded_enum! {
         NotEnoughMp = 7,
         MissingItem = 8,
         DuplicateOrder = 9,
+        MissingOrder = 10,
     }
 }
 
@@ -98,6 +99,7 @@ impl ActionFault {
                 Some(Self::MissingItem)
             }
             SimError::DuplicateActor { .. } => Some(Self::DuplicateOrder),
+            SimError::MissingOrder { .. } => Some(Self::MissingOrder),
             SimError::MissingCatalog { .. }
             | SimError::IncompleteCatalog { .. }
             | SimError::BattleOver

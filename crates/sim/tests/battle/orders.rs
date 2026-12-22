@@ -173,7 +173,11 @@ fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
     assert_eq!(check(0, &first), Ok(()));
     assert_eq!(check(0, &[attack(0, 4)]), Ok(()));
     assert_eq!(check(1, &second), Ok(()));
-    assert_eq!(check(0, &[]), Ok(()));
+    let missing = |slot| Err(SimError::MissingOrder { slot });
+    assert_eq!(check(0, &[]), missing(0));
+    assert_eq!(check(0, &[give(3, 1, 0)]), missing(0));
+    assert_eq!(check(1, &[defend(5)]), missing(4));
+    assert_eq!(check(1, &[defend(4)]), missing(5));
     let foreign = |slot| Err(SimError::OtherSide { slot });
     assert_eq!(check(1, &first), foreign(0));
     assert_eq!(check(0, &second), foreign(4));
@@ -197,6 +201,25 @@ fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
     let mut turn = state;
     let orders = [first, second].concat();
     resolve_turn(&mut turn, &orders, &rules, &mut BattleLog::new())?;
+    Ok(())
+}
+
+#[test]
+fn a_fallen_fighter_needs_no_order() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let fallen = items::revival().up_to(1).play()?.state;
+    let standing: Vec<u8> = (0..3)
+        .filter(|&slot| fallen.foe_view(slot).is_some_and(|view| view.alive))
+        .collect();
+    assert_eq!(standing, [0, 2]);
+    let orders = [defend(0), defend(2)];
+    assert_eq!(validate_orders(&fallen, 0, &orders, &rules), Ok(()));
+    let over = turns::victory_stops_the_turn().play()?.state;
+    for side in [0, 1] {
+        let refused = Err(SimError::BattleOver);
+        assert_eq!(validate_orders(&over, side, &[], &rules), refused);
+    }
     Ok(())
 }
 

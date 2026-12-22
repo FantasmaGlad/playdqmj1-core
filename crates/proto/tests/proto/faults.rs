@@ -98,6 +98,7 @@ fn refused_orders_have_a_detail_unless_the_server_is_at_fault() {
             SimError::DuplicateActor { slot },
             ActionFault::DuplicateOrder,
         ),
+        (SimError::MissingOrder { slot }, ActionFault::MissingOrder),
     ];
     for (error, fault) in blamed {
         assert_eq!(ActionFault::from_order_error(error), Some(fault), "{error}");

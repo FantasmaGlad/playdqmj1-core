@@ -382,7 +382,7 @@ impl Source<'_> {
 
     fn fault(&mut self) -> ProtocolErrorFrame {
         let code = self.pick(ProtocolErrorCode::ALL);
-        let detail = u16::from(self.below(9)) + 1;
+        let detail = u16::from(self.below(10)) + 1;
         ProtocolErrorFrame {
             code,
             detail: ErrorDetail::from_raw(code, detail).expect("listed detail"),
