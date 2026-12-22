@@ -13,6 +13,7 @@ pub fn all() -> Vec<Scene> {
         overtaken_revival(),
         kept_or_spent(),
         unshaken_sleeper(),
+        wild_supplies(),
     ];
     scenes.extend((10u8..13).map(cure));
     scenes.extend([1, 6, 8, 11, 12, 14, 15, 16, 17, 18].map(on_the_fallen));
@@ -115,6 +116,14 @@ pub fn unshaken_sleeper() -> Scene {
         .turn(&[cast(4, 61, 2)])
         .turn(&[give(3, 11, 2)])
         .turn(&[give(3, 12, 2)])
+}
+
+pub fn wild_supplies() -> Scene {
+    wounded("wild_supplies", 100)
+        .in_solo()
+        .stock(1, 1, 1)
+        .turn(&[attack(0, 4), give(7, 1, 4)])
+        .turn(&[attack(0, 4), give(7, 1, 4)])
 }
 
 pub fn cure(item_id: u8) -> Scene {

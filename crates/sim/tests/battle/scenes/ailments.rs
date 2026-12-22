@@ -2,7 +2,7 @@ use playdqmj1_sim::FighterSpec;
 
 use crate::fixture::{Scene, attack, cast, defend, fighter};
 
-const RIDDEN: [u8; 7] = [112, 113, 114, 115, 116, 109, 117];
+const RIDDEN: [u8; 10] = [112, 113, 114, 115, 116, 109, 117, 104, 118, 119];
 
 pub fn all() -> Vec<Scene> {
     let mut scenes = vec![
@@ -218,6 +218,9 @@ pub fn rider(tokugi_id: u8) -> Scene {
         (116, "bewildering_blow"),
         (109, "stunning_blow"),
         (117, "weakening_blow"),
+        (104, "cracking_blow"),
+        (118, "slowing_blow"),
+        (119, "dulling_blow"),
     ];
     let name = names
         .iter()

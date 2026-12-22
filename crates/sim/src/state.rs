@@ -2,12 +2,13 @@ use crate::coded::coded_enum;
 use crate::digest::Fnv1a64;
 use crate::error::SimError;
 use crate::fighter::{Fighter, Standing};
-use crate::prng::BattlePrng;
+use crate::prng::{BattlePrng, PrngState};
 use crate::spec::Inventory;
 use crate::view::{FoeView, MonsterView, SideView};
 
 pub const MAX_SLOTS: usize = 8;
-pub const SIDE_SLOTS: usize = MAX_SLOTS / 2;
+pub(crate) const SIDE_COUNT: usize = 2;
+pub const SIDE_SLOTS: usize = MAX_SLOTS / SIDE_COUNT;
 pub const MAX_TEAM_SIZE: usize = SIDE_SLOTS - 1;
 pub const RESISTANCE_COUNT: usize = 28;
 
@@ -73,7 +74,7 @@ pub struct BattleState {
     pub(crate) turn: u16,
     pub(crate) prng: BattlePrng,
     pub(crate) fighters: [Fighter; MAX_SLOTS],
-    pub(crate) sides: [Side; 2],
+    pub(crate) sides: [Side; SIDE_COUNT],
     pub(crate) trail: Trail,
 }
 
@@ -106,8 +107,12 @@ impl BattleState {
         &self.prng
     }
 
-    pub const fn prng_mut(&mut self) -> &mut BattlePrng {
-        &mut self.prng
+    pub const fn generator(&self) -> PrngState {
+        self.prng.generator(self.mode.uses_synced_prng())
+    }
+
+    pub const fn set_prng(&mut self, prng: BattlePrng) {
+        self.prng = prng;
     }
 
     pub(crate) fn occupied(&self, slot: u8) -> Result<&Fighter, SimError> {
@@ -191,7 +196,6 @@ impl BattleState {
             self.prng.solo.value,
             self.prng.synced.counter,
             self.prng.synced.value,
-            self.prng.draws,
         ]);
         for fighter in &self.fighters {
             fighter.hash_into(&mut hasher);

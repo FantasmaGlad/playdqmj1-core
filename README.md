@@ -5,12 +5,16 @@
 <h1 align="center">playdqmj1-core</h1>
 
 <p align="center">
+  <b>English</b> · <a href="docs/README.fr.md">Français</a> · <a href="docs/README.ja.md">日本語</a>
+</p>
+
+<p align="center">
   Game formats, deterministic battles and network protocol of PlayDQMJ1, as Rust libraries.
 </p>
 
 <p align="center">
   <a href="https://play.dqmj1.wiki"><b>Play</b></a> ·
-  <a href="https://github.com/FantasmaGlad/playdqmj1-client"><b>The game</b></a> ·
+  <a href="https://github.com/FantasmaGlad/playdqmj1-client"><b>The client</b></a> ·
   <a href="docs/SECURITY.md">Security</a>
 </p>
 
@@ -22,7 +26,9 @@
 ## Install
 
 ```sh
-cargo add --git https://github.com/FantasmaGlad/playdqmj1-core playdqmj1-core
+cargo add --git \
+  https://github.com/FantasmaGlad/playdqmj1-core \
+  playdqmj1-core
 ```
 
 No game data is included. Reading a ROM needs your own copy of the game.
@@ -31,11 +37,15 @@ No game data is included. Reading a ROM needs your own copy of the game.
 
 Report a vulnerability privately: [security policy](docs/SECURITY.md).
 
+## Contributing
+
+Read the [contributing guide](docs/CONTRIBUTING.md) and the [code of conduct](docs/CODE_OF_CONDUCT.md) first.
+
 ## Related
 
 | Repository | Content |
 | :--- | :--- |
-| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | The game, for desktop and browser |
+| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | The client, for desktop and browser |
 | [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | [play.dqmj1.wiki](https://play.dqmj1.wiki) |
 | [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | PvP server and public API |
 | [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM tools and verification |
@@ -43,4 +53,4 @@ Report a vulnerability privately: [security policy](docs/SECURITY.md).
 
 ## License
 
-MIT: [LICENSE](LICENSE). The cover art belongs to Square Enix and is not covered by this license.
+MIT: [LICENSE](LICENSE). It covers neither the cover art nor the game Dragon Quest Monsters: Joker: all rights to both belong to SQUARE ENIX. PlayDQMJ1 is an unofficial fan project, not affiliated with SQUARE ENIX.

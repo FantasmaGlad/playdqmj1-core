@@ -294,7 +294,7 @@ pub fn started(your_side: u8, board: &Board) -> Result<MatchStarted, ProtoError>
     })
 }
 
-pub const LOG: [LogEvent; 21] = [
+pub const LOG: [LogEvent; 22] = [
     LogEvent::ActionStarted {
         actor: 0,
         target: 4,
@@ -334,6 +334,11 @@ pub const LOG: [LogEvent; 21] = [
         target: 2,
         delta: -3,
         source: ChangeSource::Action,
+    },
+    LogEvent::MpChanged {
+        target: 1,
+        delta: -4,
+        source: ChangeSource::Cost,
     },
     LogEvent::Reflected { from: 4, onto: 0 },
     LogEvent::EffectGained {
@@ -379,15 +384,15 @@ pub const LOG: [LogEvent; 21] = [
     },
 ];
 
-pub fn resolved<'a>(board: &Board, log: &'a [LogEvent]) -> TurnResolved<'a> {
-    TurnResolved {
+pub fn resolved<'a>(board: &Board, log: &'a [LogEvent]) -> Result<TurnResolved<'a>, ProtoError> {
+    Ok(TurnResolved {
         match_id: MATCH_ID,
         turn: 0x0102,
         turn_digest: [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88],
         next_deadline_ms: NonZeroU64::new(NOW_MS),
         board: *board,
-        events: Events::new(log),
-    }
+        events: Events::new(log, board.viewer())?,
+    })
 }
 
 pub const ENDED: MatchEnded = MatchEnded {
@@ -495,10 +500,10 @@ fn match_messages() -> TestResult<Vec<ServerMessage<'static>>> {
             match_id: MATCH_ID,
             turn: 0x0203,
         },
-        ServerMessage::TurnResolved(resolved(&player_board()?, &LOG)),
+        ServerMessage::TurnResolved(resolved(&player_board()?, &LOG)?),
         ServerMessage::TurnResolved(TurnResolved {
             next_deadline_ms: None,
-            ..resolved(&spectator_board()?, &[])
+            ..resolved(&spectator_board()?, &[])?
         }),
         ServerMessage::MatchEnded(ENDED),
         ServerMessage::MatchEnded(CANCELLED),

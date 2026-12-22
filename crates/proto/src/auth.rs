@@ -41,6 +41,13 @@ pub struct ClientAuth {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AuthChallenge {
+    pub nonce: [u8; CHALLENGE_NONCE_LEN],
+    pub expires_at_ms: u64,
+    pub pow_difficulty: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AuthTranscript {
     bytes: [u8; AUTH_TRANSCRIPT_MAX_LEN],
     len: usize,
@@ -81,23 +88,33 @@ pub fn build_auth_transcript(
 
 pub fn verify_client_auth<V: SignatureVerifier>(
     server_name: &ServerName,
-    challenge_nonce: &[u8; CHALLENGE_NONCE_LEN],
-    expires_at_ms: u64,
-    pow_difficulty: u8,
+    challenge: &AuthChallenge,
+    now_ms: u64,
     auth: &ClientAuth,
     verifier: &V,
 ) -> Result<(), ProtoError> {
+    let AuthChallenge {
+        nonce,
+        expires_at_ms,
+        pow_difficulty,
+    } = challenge;
+    if now_ms >= *expires_at_ms {
+        return Err(ProtoError::ChallengeExpired {
+            expires_at_ms: *expires_at_ms,
+            now_ms,
+        });
+    }
     let claims = &auth.claims;
     if KeyId::derive(claims.alg, &claims.public_key) != claims.key_id {
         return Err(ProtoError::KeyIdMismatch);
     }
     verify_pow(
-        challenge_nonce,
+        nonce,
         &claims.client_nonce,
         claims.pow_nonce,
-        pow_difficulty,
+        *pow_difficulty,
     )?;
-    let transcript = build_auth_transcript(server_name, challenge_nonce, expires_at_ms, claims)?;
+    let transcript = build_auth_transcript(server_name, nonce, *expires_at_ms, claims)?;
     if verifier.verify(
         claims.alg,
         &claims.public_key,

@@ -14,7 +14,7 @@ use crate::report::{BattleLog, BattleOrder};
 use crate::rules::{BattleRules, SKILL_ATTACK};
 use crate::spec::MAX_KNOWN_SKILLS;
 use crate::state::{BattleState, MAX_SLOTS};
-use crate::validate::check_order;
+use crate::validate::{check_order, check_running, is_playable};
 use condition::{Condition, Query};
 
 const MAX_CANDIDATES: usize = MAX_KNOWN_SKILLS + 3;
@@ -106,6 +106,7 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
         rules: &'a BattleRules<'r>,
         log: &'a mut BattleLog,
     ) -> Result<Self, SimError> {
+        check_running(state)?;
         if !state.occupied(slot)?.is_up() {
             return Err(SimError::FallenActor { slot });
         }
@@ -220,6 +221,9 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
             .iter_mut()
             .zip(core::iter::once(SKILL_ATTACK).chain(known))
         {
+            if !is_playable(self.engine.state, skill_id, self.engine.rules) {
+                continue;
+            }
             let judged = self.score(skill_id)?;
             missing_conditions = missing_conditions.saturating_add(judged.missing_conditions);
             *entry = (skill_id, judged.score.unwrap_or(AI_SCORE_VETO));

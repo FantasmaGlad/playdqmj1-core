@@ -93,10 +93,19 @@ check_verification() {
   check "an attestation of another tag" "is not attested by $identity" "${run[@]}"
 }
 
+check_notes() {
+  local notes="$scripts/../release/notes.md" fingerprint
+  fingerprint=$(gpg --batch --quiet --show-keys --with-colons "$scripts/../release/playdqmj1-release-key.asc" | awk -F: '$1 == "fpr" {print $10; exit}')
+  check "the notes give the fingerprint of the release key" accepted grep -qxF "\`$fingerprint\`" <(tr -d ' ' < "$notes")
+  check "the notes accept a signature of this key only" accepted grep -qF 'gpgv --keyring ./release.gpg SHA256SUMS.asc SHA256SUMS &&' "$notes"
+}
+
 check_draft() {
-  local run=("$scripts/draft-release.sh" "$work/dist" v1.0.0 "$scripts/../release/notes.md")
+  local run verified
   create_files
   "$scripts/verify-release.sh" "$work/dist" v1.0.0 "$commit" > /dev/null
+  verified=$(sha256sum < "$work/dist/SHA256SUMS" | cut -d ' ' -f 1)
+  run=("$scripts/draft-release.sh" "$work/dist" v1.0.0 "$scripts/../release/notes.md" "$verified")
   : > "$work/calls"
   : > "$work/releases"
   check "a first draft" "draft created" "${run[@]}"
@@ -108,8 +117,14 @@ check_draft() {
   : > "$work/calls"
   check "a published release" "already published" "${run[@]}"
   check "a published release is left alone" accepted test -z "$(grep -E 'DELETE|release create' "$work/calls" || true)"
+  echo extra > "$work/dist/extra"
+  check "a file added after verification" "the files to publish are not the verified ones" "${run[@]}"
+  rm "$work/dist/extra"
   echo altered >> "$work/dist/playdqmj1-core.tar.gz"
   check "a file altered after verification" "the files changed after verification" "${run[@]}"
+  verified=$(cd "$work/dist" && find . -type f ! -name SHA256SUMS -printf '%P\n' | sort | xargs sha256sum --)
+  echo "$verified" > "$work/dist/SHA256SUMS"
+  check "a file altered with its checksum" "is not the one that the verification wrote" "${run[@]}"
 }
 
 runs() {
@@ -223,6 +238,7 @@ create_gh
 create_cargo
 create_source
 check_verification
+check_notes
 check_draft
 check_ci
 check_archive

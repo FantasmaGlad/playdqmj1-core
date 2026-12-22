@@ -20,8 +20,8 @@ mod sides;
 mod team;
 
 pub use auth::{
-    AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, AuthTranscript, ClientAuth, SignatureVerifier, Version,
-    build_auth_transcript, verify_client_auth,
+    AUTH_TRANSCRIPT_MAX_LEN, AuthChallenge, AuthClaims, AuthTranscript, ClientAuth,
+    SignatureVerifier, Version, build_auth_transcript, verify_client_auth,
 };
 pub use board::{Board, MAX_FOES};
 pub use client::{
@@ -47,8 +47,8 @@ pub use matches::{
 };
 pub use orders::OrderList;
 pub use seed::{
-    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, turn_digest, turn_prng_words,
-    verify_seed,
+    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, seed_turn, turn_digest,
+    turn_prng_words, verify_seed,
 };
 pub use server::{
     AuthAccepted, MAX_ROOM_PLAYERS, MAX_SERVER_PAYLOAD, Notice, NoticeKind, QueueStatus,

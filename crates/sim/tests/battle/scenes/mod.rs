@@ -5,6 +5,7 @@ pub mod golden;
 pub mod items;
 pub mod protections;
 pub mod recovery;
+pub mod stances;
 pub mod turns;
 
 use crate::fixture::Scene;
@@ -17,6 +18,7 @@ pub fn all() -> Vec<Scene> {
     scenes.extend(items::all());
     scenes.extend(protections::all());
     scenes.extend(recovery::all());
+    scenes.extend(stances::all());
     scenes.extend(turns::all());
     scenes.push(golden::battle());
     scenes

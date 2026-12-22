@@ -1,31 +1,53 @@
 use playdqmj1_proto::{
-    Board, Events, FRAME_HEADER_LEN, Incoming, ProtoError, ServerMessage, decode_server_frame,
+    Board, Events, FRAME_HEADER_LEN, Incoming, ProtoError, SPECTATOR_SIDE, ServerMessage,
+    TurnResolved, decode_server_frame,
 };
 use playdqmj1_sim::{
     ActionKind, BattleWinner, ChangeSource, Effect, LogEvent, LossCause, LostCause, MAX_LOG_EVENTS,
     MissCause, SideEffect, SideView, StatKind,
 };
 
-use crate::fixture::{LOG, TestResult, resolved, server_frame};
+use crate::fixture::{LOG, TestResult, fallen_ally, resolved, server_frame};
 
 const SLOTS: [u8; 6] = [0, 1, 2, 4, 5, 6];
 const ITEM_SLOTS: [u8; 2] = [3, 7];
 
-fn empty_board() -> Result<Board, ProtoError> {
-    Board::new(&[], &[], [SideView::default(); 2])
+fn board_of(viewer: u8) -> Result<Board, ProtoError> {
+    let own = (viewer < SPECTATOR_SIDE).then(|| fallen_ally(viewer * 4));
+    Board::new(own.as_slice(), &[], [SideView::default(); 2])
+}
+
+fn encode_for(viewer: u8, log: &[LogEvent]) -> Result<Vec<u8>, ProtoError> {
+    server_frame(&ServerMessage::TurnResolved(resolved(
+        &board_of(viewer)?,
+        log,
+    )?))
 }
 
 fn encode(log: &[LogEvent]) -> Result<Vec<u8>, ProtoError> {
-    server_frame(&ServerMessage::TurnResolved(resolved(&empty_board()?, log)))
+    encode_for(SPECTATOR_SIDE, log)
+}
+
+const fn owner_side(slot: u8) -> u8 {
+    slot / 4
 }
 
 fn encoded_event(event: LogEvent) -> Result<Vec<u8>, ProtoError> {
-    let frame = encode(&[event])?;
-    Ok(frame[encode(&[])?.len()..].to_vec())
+    let viewer = event.secret_of().map_or(SPECTATOR_SIDE, owner_side);
+    let frame = encode_for(viewer, &[event])?;
+    Ok(frame[encode_for(viewer, &[])?.len()..].to_vec())
 }
 
 fn decode(count: u16, bytes: &[u8]) -> TestResult<Result<Vec<LogEvent>, ProtoError>> {
-    let mut frame = encode(&[])?;
+    decode_for(SPECTATOR_SIDE, count, bytes)
+}
+
+fn decode_for(
+    viewer: u8,
+    count: u16,
+    bytes: &[u8],
+) -> TestResult<Result<Vec<LogEvent>, ProtoError>> {
+    let mut frame = encode_for(viewer, &[])?;
     let count_at = frame.len() - 2;
     frame[count_at..].copy_from_slice(&count.to_le_bytes());
     frame.extend(bytes);
@@ -181,7 +203,8 @@ fn every_event_round_trips_at_its_bounds() -> TestResult {
     for event in events {
         let bytes = encoded_event(event)?;
         assert!((1..=4).contains(&bytes.len()));
-        assert_eq!(decode(1, &bytes)?, Ok(vec![event]));
+        let viewer = event.secret_of().map_or(SPECTATOR_SIDE, owner_side);
+        assert_eq!(decode_for(viewer, 1, &bytes)?, Ok(vec![event]));
     }
     Ok(())
 }
@@ -190,11 +213,12 @@ fn every_event_round_trips_at_its_bounds() -> TestResult {
 fn accepted_event_bytes_have_one_form() -> TestResult {
     let mut accepted = 0;
     for head in 0..=u8::MAX {
+        let viewer = owner_side(head & 7);
         for second in 0..=u8::MAX {
             for tail in [[0, 0], [1, 0x80], [0x10, 8], [0xFF, 0xFF]] {
                 let bytes = [head, second, tail[0], tail[1]];
                 for len in 1..=bytes.len() {
-                    if let Ok(events) = decode(1, &bytes[..len])? {
+                    if let Ok(events) = decode_for(viewer, 1, &bytes[..len])? {
                         assert_eq!(encoded_event(events[0])?, bytes[..len]);
                         accepted += 1;
                     }
@@ -214,7 +238,7 @@ fn event_bytes_out_of_range_are_refused() -> TestResult {
         (&[head(0, 0), 7], ProtoError::InvalidSlot(7)),
         (&[head(0, 0), 5 << 3], ProtoError::InvalidActionKind(5)),
         (&[head(1, 0), 10], ProtoError::InvalidEventCode(10)),
-        (&[head(2, 0), 1, 0, 9], ProtoError::InvalidEventCode(9)),
+        (&[head(2, 0), 1, 0, 10], ProtoError::InvalidEventCode(10)),
         (
             &[head(2, 0), 1, 0, 0x40],
             ProtoError::InvalidEventCode(0x40),
@@ -224,7 +248,7 @@ fn event_bytes_out_of_range_are_refused() -> TestResult {
             &[head(4, 0), 1, 0, 0x80],
             ProtoError::InvalidEventCode(0x80),
         ),
-        (&[head(5, 0), 1, 0, 9], ProtoError::InvalidEventCode(9)),
+        (&[head(5, 0), 1, 0, 10], ProtoError::InvalidEventCode(10)),
         (&[head(6, 0), 8], ProtoError::InvalidSlot(8)),
         (&[head(7, 0), 0], ProtoError::InvalidEffectLevel(0)),
         (&[head(7, 0), 3 << 5], ProtoError::InvalidEffectLevel(3)),
@@ -269,7 +293,7 @@ fn only_an_item_event_names_an_item_slot() -> TestResult {
     }
     events.extend(SLOTS.map(item_events).as_flattened());
     for event in events {
-        let refused = encode(&[event]);
+        let refused = encoded_event(event);
         assert!(
             matches!(refused, Err(ProtoError::InvalidSlot(_))),
             "{event:?}"
@@ -384,13 +408,82 @@ fn logs_hold_at_most_one_full_turn() -> TestResult {
 
 #[test]
 fn events_borrow_the_frame_and_compare_by_content() -> TestResult {
-    let frame = encode(&LOG)?;
+    let frame = encode_for(0, &LOG)?;
     let Incoming::Message(ServerMessage::TurnResolved(turn)) = decode_server_frame(&frame)? else {
         return Err("expected a resolved turn".into());
     };
-    assert_eq!(turn.events, Events::new(&LOG));
-    assert_ne!(turn.events, Events::new(&LOG[1..]));
+    assert_eq!(turn.events, Events::new(&LOG, 0)?);
+    assert_ne!(turn.events, Events::new(&LOG[1..], 0)?);
     assert_eq!(turn.events.into_iter().collect::<Vec<_>>(), LOG);
     assert_eq!(format!("{:?}", turn.events), format!("{LOG:?}"));
+    Ok(())
+}
+
+const fn mana(target: u8, source: ChangeSource) -> LogEvent {
+    LogEvent::MpChanged {
+        target,
+        delta: -7,
+        source,
+    }
+}
+
+#[test]
+fn a_cost_and_a_trait_recovery_are_told_to_the_owner_only() -> TestResult {
+    let mut log = Vec::new();
+    for slot in SLOTS {
+        log.extend(ChangeSource::ALL.iter().map(|&source| mana(slot, source)));
+        log.push(LogEvent::Healed {
+            target: slot,
+            amount: 9,
+            source: ChangeSource::Trait,
+        });
+    }
+    for viewer in [0, 1, SPECTATOR_SIDE] {
+        let shown: Vec<LogEvent> = log
+            .iter()
+            .copied()
+            .filter(|event| match event {
+                LogEvent::MpChanged { target, source, .. } => {
+                    !matches!(source, ChangeSource::Cost | ChangeSource::Trait)
+                        || owner_side(*target) == viewer
+                }
+                _ => true,
+            })
+            .collect();
+        let hidden = if viewer == SPECTATOR_SIDE { 12 } else { 6 };
+        assert_eq!(log.len() - shown.len(), hidden);
+        assert!(Events::new(&log, viewer)?.iter().eq(shown.iter().copied()));
+        let frame = encode_for(viewer, &log)?;
+        let Incoming::Message(ServerMessage::TurnResolved(turn)) = decode_server_frame(&frame)?
+        else {
+            return Err("expected a resolved turn".into());
+        };
+        assert_eq!(turn.events.iter().collect::<Vec<_>>(), shown);
+    }
+    let unknown = Events::new(&log, SPECTATOR_SIDE + 1);
+    assert_eq!(unknown, Err(ProtoError::InvalidSide(3)));
+    Ok(())
+}
+
+#[test]
+fn a_turn_never_carries_an_event_hidden_from_its_board() -> TestResult {
+    for slot in SLOTS {
+        for source in [ChangeSource::Cost, ChangeSource::Trait] {
+            let event = mana(slot, source);
+            let log = [event];
+            let bytes = encoded_event(event)?;
+            let owner = owner_side(slot);
+            assert_eq!(decode_for(owner, 1, &bytes)?, Ok(vec![event]));
+            for other in [1 - owner, SPECTATOR_SIDE] {
+                let hidden = ProtoError::HiddenEvent { slot };
+                assert_eq!(decode_for(other, 1, &bytes)?, Err(hidden));
+                let misplaced = ServerMessage::TurnResolved(TurnResolved {
+                    events: Events::new(&log, owner)?,
+                    ..resolved(&board_of(other)?, &[])?
+                });
+                assert_eq!(server_frame(&misplaced), Err(hidden));
+            }
+        }
+    }
     Ok(())
 }

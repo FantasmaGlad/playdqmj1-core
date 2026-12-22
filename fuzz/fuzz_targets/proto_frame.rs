@@ -4,10 +4,10 @@ mod proto;
 
 use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::proto::{
-    ALG_MASK_ED25519, ClientMessage, Incoming, KeyId, MAX_CLIENT_FRAME, MAX_SERVER_FRAME,
-    MAX_SERVER_NAME_LEN, PROTO_MAGIC, ProtoError, ServerMessage, ServerName, SignatureAlgorithm,
-    SignatureVerifier, decode_client_frame, decode_server_frame, encode_client_frame,
-    encode_server_frame, seed_commitment, verify_client_auth, verify_seed,
+    ALG_MASK_ED25519, AuthChallenge, ClientMessage, Incoming, KeyId, MAX_CLIENT_FRAME,
+    MAX_SERVER_FRAME, MAX_SERVER_NAME_LEN, PROTO_MAGIC, ProtoError, ServerMessage, ServerName,
+    SignatureAlgorithm, SignatureVerifier, decode_client_frame, decode_server_frame,
+    encode_client_frame, encode_server_frame, seed_commitment, verify_client_auth, verify_seed,
 };
 use proto::source::Source;
 
@@ -34,14 +34,15 @@ fn check_client(message: &ClientMessage) -> Vec<u8> {
     );
     if let ClientMessage::Auth(auth) = message {
         let name = ServerName::parse("play.dqmj1.wiki").expect("valid name");
-        let verdict = verify_client_auth(
-            &name,
-            &[0x5A; 32],
-            1_750_000_000_000,
-            0,
-            auth,
-            &AcceptAllVerifier,
-        );
+        let challenge = AuthChallenge {
+            nonce: [0x5A; 32],
+            expires_at_ms: 1_750_000_000_000,
+            pow_difficulty: 0,
+        };
+        let check =
+            |now_ms| verify_client_auth(&name, &challenge, now_ms, auth, &AcceptAllVerifier);
+        assert!(check(challenge.expires_at_ms).is_err());
+        let verdict = check(0);
         let derived = KeyId::derive(auth.claims.alg, &auth.claims.public_key);
         assert_eq!(verdict.is_ok(), derived == auth.claims.key_id);
     }
@@ -91,6 +92,7 @@ fn check_server_name(data: &[u8]) {
     if let Ok(name) = ServerName::parse(text) {
         assert_eq!(name.as_str(), text);
         assert!(text.len() <= MAX_SERVER_NAME_LEN);
+        assert!(!text.ends_with(":80") && !text.ends_with(":443"));
         assert!(!text.bytes().any(|byte| byte.is_ascii_uppercase()));
     }
 }

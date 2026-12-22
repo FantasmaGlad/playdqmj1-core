@@ -1,0 +1,47 @@
+name: Rule, format or protocol problem
+description: The library differs from the original game, or refuses or accepts the wrong data.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This page is public. Never attach a ROM, a save file or any other game data. Write in English.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - Battle rules
+        - File formats
+        - Save file
+        - Network protocol
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region of the game
+      options:
+        - Europe
+        - North America
+        - Japan
+        - Not related to a region
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The input, the result, and the result of the original game.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How it was compared with the original
+      description: Address, scene, emulator or console, and the steps to see it again.

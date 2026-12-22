@@ -4,6 +4,7 @@ use crate::error::ProtoError;
 const MAX_HOST_LEN: usize = 253;
 const MAX_LABEL_LEN: usize = 63;
 const MAX_PORT_LEN: usize = 5;
+const UNWRITTEN_PORTS: [u16; 2] = [80, 443];
 
 pub const MAX_SERVER_NAME_LEN: usize = MAX_HOST_LEN + 1 + MAX_PORT_LEN;
 pub(crate) const MAX_SERVER_NAME_FIELD_LEN: usize = 2 + MAX_SERVER_NAME_LEN;
@@ -57,7 +58,9 @@ fn is_label(label: &str) -> bool {
 fn is_port(port: &str) -> bool {
     port.bytes().all(|byte| byte.is_ascii_digit())
         && !port.starts_with('0')
-        && port.parse::<u16>().is_ok()
+        && port
+            .parse()
+            .is_ok_and(|port| !UNWRITTEN_PORTS.contains(&port))
 }
 
 pub(crate) fn write_server_name(w: &mut Writer<'_>, name: &ServerName) -> Result<(), ProtoError> {

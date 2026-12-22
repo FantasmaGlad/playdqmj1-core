@@ -34,6 +34,7 @@ pub enum ProtoError {
     InvalidEventCount { count: usize, max: usize },
     InvalidEventTag(u8),
     InvalidEventCode(u8),
+    HiddenEvent { slot: u8 },
     InvalidEffectLevel(u8),
     InvalidStageLevel(i8),
     InvalidTension(u8),
@@ -46,6 +47,7 @@ pub enum ProtoError {
     InvalidNotice(u8),
     InvalidPowDifficulty(u8),
     InvalidAlgMask(u8),
+    ChallengeExpired { expires_at_ms: u64, now_ms: u64 },
     KeyIdMismatch,
     InsufficientProofOfWork { required: u8, actual: u8 },
     SignatureRejected,
@@ -120,6 +122,9 @@ impl fmt::Display for ProtoError {
             }
             Self::InvalidEventTag(raw) => write!(f, "invalid event tag {raw}"),
             Self::InvalidEventCode(raw) => write!(f, "invalid event code {raw:#04x}"),
+            Self::HiddenEvent { slot } => {
+                write!(f, "event known to the owner of slot {slot} only")
+            }
             Self::InvalidEffectLevel(raw) => write!(f, "invalid effect level {raw}"),
             Self::InvalidStageLevel(raw) => write!(f, "invalid stat stage {raw}"),
             Self::InvalidTension(raw) => write!(f, "invalid tension stage {raw}"),
@@ -134,6 +139,10 @@ impl fmt::Display for ProtoError {
                 write!(f, "proof of work difficulty {raw} exceeds limit")
             }
             Self::InvalidAlgMask(raw) => write!(f, "invalid algorithm mask {raw:#04x}"),
+            Self::ChallengeExpired {
+                expires_at_ms,
+                now_ms,
+            } => write!(f, "challenge expired at {expires_at_ms}, it is {now_ms}"),
             Self::KeyIdMismatch => f.write_str("key_id does not match public key digest"),
             Self::InsufficientProofOfWork { required, actual } => write!(
                 f,

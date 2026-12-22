@@ -102,9 +102,9 @@ fn an_attempt_draws_for_each_scout_then_rolls_once() -> Result<(), Fault> {
     let rules = tables.rules()?;
     let mut state = hunt().play()?.state;
     let mut log = BattleLog::new();
-    let before = state.prng().draws;
+    let before = state.generator().counter;
     let result = resolve_scout_attempt(&mut state, &[0, 1], PREY, &rules, &mut log)?;
-    assert_eq!(state.prng().draws - before, 5);
+    assert_eq!(state.generator().counter - before, 5);
     assert_eq!(
         log.as_slice(),
         [LogEvent::ScoutAttempted {

@@ -158,6 +158,19 @@ fn arm9_tables_are_located_by_their_ram_address() -> Result<(), NdsError> {
 }
 
 #[test]
+fn every_region_has_a_distinct_code() {
+    let codes = REGION_PROFILES.iter().map(|profile| {
+        let code = profile.region.code();
+        (&profile.game_code[..], code)
+    });
+    assert!(codes.eq([
+        (&b"AJRP"[..], "EUR"),
+        (&b"AJRE"[..], "USA"),
+        (&b"AJRJ"[..], "JPN"),
+    ]));
+}
+
+#[test]
 fn only_the_european_game_has_a_known_bonus_table() {
     let known = REGION_PROFILES.iter().map(|profile| {
         let table = profile.skill_bonuses;

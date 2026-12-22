@@ -1,11 +1,13 @@
 use playdqmj1_proto::{
-    AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, ClientAuth, KeyId, MAX_POW_DIFFICULTY,
+    AUTH_TRANSCRIPT_MAX_LEN, AuthChallenge, AuthClaims, ClientAuth, KeyId, MAX_POW_DIFFICULTY,
     MAX_SERVER_NAME_LEN, Nickname, ProtoError, RoomCode, ServerName, SignatureAlgorithm,
     SignatureVerifier, Version, build_auth_transcript, leading_zero_bits, pow_digest, solve_pow,
     verify_client_auth, verify_pow,
 };
 
-use crate::fixture::{CHALLENGE, EXPIRES_AT_MS, SERVER_NAME, SIGNATURE, TestResult, claims, unhex};
+use crate::fixture::{
+    CHALLENGE, EXPIRES_AT_MS, NOW_MS, SERVER_NAME, SIGNATURE, TestResult, claims, unhex,
+};
 
 const DIFFICULTY: u8 = 8;
 const TRANSCRIPT: &str = "706c617964716d6a312d617574682d76321400706c61792e64716d6a312e77696b693a38343433ab\
@@ -13,6 +15,14 @@ const TRANSCRIPT: &str = "706c617964716d6a312d617574682d76321400706c61792e64716d
      ec3d70cd4ca359b5e23c20d1e939f2d3d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325\
      af021a68f707511acdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd65000000000000000753636f75743031\
      01000200040301000080";
+
+const fn challenge(expires_at_ms: u64) -> AuthChallenge {
+    AuthChallenge {
+        nonce: CHALLENGE,
+        expires_at_ms,
+        pow_difficulty: DIFFICULTY,
+    }
+}
 
 struct FrozenTranscript(Vec<u8>);
 
@@ -33,8 +43,7 @@ fn authentication_accepts_the_frozen_transcript_only() -> TestResult {
     let verifier = FrozenTranscript(unhex(TRANSCRIPT)?);
     let name = ServerName::parse(SERVER_NAME)?;
     let check = |expires_at_ms, auth: &ClientAuth| {
-        let challenge = &CHALLENGE;
-        verify_client_auth(&name, challenge, expires_at_ms, DIFFICULTY, auth, &verifier)
+        verify_client_auth(&name, &challenge(expires_at_ms), NOW_MS, auth, &verifier)
     };
     let auth = ClientAuth {
         claims: claims()?,
@@ -75,12 +84,10 @@ fn a_challenge_relayed_by_another_server_is_refused() -> TestResult {
     };
     let check = |name: &str| -> TestResult<Result<(), ProtoError>> {
         let name = ServerName::parse(name)?;
-        let challenge = &CHALLENGE;
         Ok(verify_client_auth(
             &name,
-            challenge,
-            EXPIRES_AT_MS,
-            DIFFICULTY,
+            &challenge(EXPIRES_AT_MS),
+            NOW_MS,
             &auth,
             &verifier,
         ))
@@ -92,6 +99,35 @@ fn a_challenge_relayed_by_another_server_is_refused() -> TestResult {
         "relay.example:8443",
     ] {
         assert_eq!(check(name)?, Err(ProtoError::SignatureRejected), "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_expired_challenge_is_refused_before_any_other_check() -> TestResult {
+    let verifier = FrozenTranscript(unhex(TRANSCRIPT)?);
+    let name = ServerName::parse(SERVER_NAME)?;
+    let auth = ClientAuth {
+        claims: claims()?,
+        signature: SIGNATURE,
+    };
+    let mut worthless = auth;
+    worthless.claims.key_id = KeyId([0; 16]);
+    worthless.claims.pow_nonce = 0;
+    worthless.signature = [0; 64];
+    let check = |now_ms, auth: &ClientAuth| {
+        verify_client_auth(&name, &challenge(EXPIRES_AT_MS), now_ms, auth, &verifier)
+    };
+    for now_ms in [0, EXPIRES_AT_MS - 1] {
+        assert_eq!(check(now_ms, &auth), Ok(()));
+    }
+    for now_ms in [EXPIRES_AT_MS, EXPIRES_AT_MS + 1, u64::MAX] {
+        let expired = Err(ProtoError::ChallengeExpired {
+            expires_at_ms: EXPIRES_AT_MS,
+            now_ms,
+        });
+        assert_eq!(check(now_ms, &auth), expired);
+        assert_eq!(check(now_ms, &worthless), expired);
     }
     Ok(())
 }
@@ -110,6 +146,11 @@ fn server_names_are_a_lowercase_host_and_an_optional_port() -> TestResult {
         "play.dqmj1.wiki",
         "localhost:1",
         "127.0.0.1:8080",
+        "a:79",
+        "a:81",
+        "a:442",
+        "a:444",
+        "a:4430",
         "xn--caf-dma.example",
         "a",
         &longest,
@@ -140,6 +181,10 @@ fn server_names_are_a_lowercase_host_and_an_optional_port() -> TestResult {
         "a:+80",
         "a: 80",
         "a:65536",
+        "a:80",
+        "a:443",
+        "play.dqmj1.wiki:443",
+        "127.0.0.1:80",
         "a:80:80",
         "[::1]:80",
         &"a".repeat(64),

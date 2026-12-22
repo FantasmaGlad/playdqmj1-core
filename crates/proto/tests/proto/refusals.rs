@@ -506,7 +506,7 @@ fn public_views_never_count_the_turns_left() -> TestResult {
             ..view
         };
         let board = Board::new(&[], &[silent], SIDES)?;
-        let frame = server_frame(&ServerMessage::TurnResolved(resolved(&board, &[])))?;
+        let frame = server_frame(&ServerMessage::TurnResolved(resolved(&board, &[])?))?;
         let counter = frame.len() - FRAME_HEADER_LEN - 3;
         let shown = frame[FRAME_HEADER_LEN + counter];
         for turns in 1..=MAX_EFFECT_TURNS {
@@ -522,7 +522,7 @@ fn public_views_never_count_the_turns_left() -> TestResult {
 #[test]
 fn board_bytes_out_of_range_are_refused() -> TestResult {
     let bare = Board::new(&[], &[fallen_foe(0)], SIDES)?;
-    let frame = server_frame(&ServerMessage::TurnResolved(resolved(&bare, &[])))?;
+    let frame = server_frame(&ServerMessage::TurnResolved(resolved(&bare, &[])?))?;
     let view = ProtoError::InvalidView { slot: 0 };
     assert_server_refusals(
         &frame,
@@ -539,7 +539,7 @@ fn board_bytes_out_of_range_are_refused() -> TestResult {
         ],
     );
     let marked = Board::new(&[ally(0)], &[foe(4)], SIDES)?;
-    let frame = server_frame(&ServerMessage::TurnResolved(resolved(&marked, &[])))?;
+    let frame = server_frame(&ServerMessage::TurnResolved(resolved(&marked, &[])?))?;
     assert_server_refusals(&frame, &[(49, 8 | 5, view), (49, 1 << 4 | 8, view)]);
     let modifiers = [
         (55, 0x00),

@@ -9,7 +9,7 @@ use crate::error::ProtoError;
 use crate::events::{Events, read_events, write_events};
 use crate::identity::{KeyId, Nickname, read_nickname, write_nickname};
 use crate::seed::{COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN};
-use crate::sides::{SPECTATOR_SIDE, winner_code, winner_from_code};
+use crate::sides::{winner_code, winner_from_code};
 
 const NO_WINNER: u8 = 3;
 const ORDERS_RECEIVED: u8 = 1;
@@ -97,11 +97,17 @@ pub struct OpponentStatus {
 
 impl MatchStarted {
     fn check_side(&self) -> Result<(), ProtoError> {
-        if self.board.viewer_side().unwrap_or(SPECTATOR_SIDE) == self.your_side {
+        if self.board.viewer() == self.your_side {
             Ok(())
         } else {
             Err(ProtoError::InvalidSide(self.your_side))
         }
+    }
+}
+
+impl TurnResolved<'_> {
+    fn check_viewer(&self) -> Result<(), ProtoError> {
+        self.events.check_viewer(self.board.viewer())
     }
 }
 
@@ -172,6 +178,7 @@ pub(crate) fn write_turn_resolved(
     w: &mut Writer<'_>,
     resolved: &TurnResolved<'_>,
 ) -> Result<(), ProtoError> {
+    resolved.check_viewer()?;
     w.write_u64(resolved.match_id)?;
     w.write_u16(resolved.turn)?;
     w.write_slice(&resolved.turn_digest)?;
@@ -181,14 +188,16 @@ pub(crate) fn write_turn_resolved(
 }
 
 pub(crate) fn read_turn_resolved<'a>(r: &mut Reader<'a>) -> Result<TurnResolved<'a>, ProtoError> {
-    Ok(TurnResolved {
+    let resolved = TurnResolved {
         match_id: r.read_u64()?,
         turn: r.read_u16()?,
         turn_digest: r.read_array()?,
         next_deadline_ms: NonZeroU64::new(r.read_u64()?),
         board: read_board(r)?,
         events: read_events(r)?,
-    })
+    };
+    resolved.check_viewer()?;
+    Ok(resolved)
 }
 
 pub(crate) fn write_match_ended(w: &mut Writer<'_>, ended: &MatchEnded) -> Result<(), ProtoError> {

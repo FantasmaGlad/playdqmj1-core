@@ -7,12 +7,12 @@ use playdqmj1_core::formats::tables::skill::{SkillBonusTable, SkillSetTable, Tok
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::proto::{
     ClientMessage, Incoming, League, MAX_CLIENT_FRAME, QueueJoin, SEED_LEN, Team,
-    decode_client_frame, encode_client_frame, turn_prng_words,
+    decode_client_frame, encode_client_frame, seed_turn,
 };
 use playdqmj1_core::sim::{
     ActionKind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
-    FighterStats, Inventory, MemberFault, MonsterOrigin, PrngState, RosterRules, RosterTables,
-    SkillGroup, TeamMember, TeamRefusal, TeamSpec, Traits, resolve_turn,
+    FighterStats, Inventory, MemberFault, MonsterOrigin, RosterRules, RosterTables, SkillGroup,
+    TeamMember, TeamRefusal, TeamSpec, Traits, resolve_turn,
 };
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -277,9 +277,8 @@ fn a_legal_team_cannot_block_a_turn_with_a_shrouded_release() -> TestResult {
     for seed in 0..1_000 {
         let mut state =
             BattleState::start(BattleMode::WifiSynced, BattlePrng::default(), [side; 2])?;
-        for (turn, own) in (0..).zip(turns) {
-            let [counter, value] = turn_prng_words(seed, &[3; SEED_LEN], turn);
-            state.prng_mut().synced = PrngState::new(counter, value);
+        for own in turns {
+            seed_turn(&mut state, seed, &[3; SEED_LEN]);
             let orders = [own, rest].concat();
             resolve_turn(&mut state, &orders, &rules, &mut BattleLog::new())?;
         }

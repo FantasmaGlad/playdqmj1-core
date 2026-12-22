@@ -497,7 +497,7 @@ impl Source<'_> {
                     turn_digest,
                     next_deadline_ms: NonZeroU64::new(time),
                     board,
-                    events: Events::new(log),
+                    events: Events::new(log, viewer).expect("known viewer"),
                 })
             }
             8 => ServerMessage::MatchEnded(self.ended()),

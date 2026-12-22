@@ -5,7 +5,7 @@ use playdqmj1_sim::{
 
 use crate::codec::{Reader, Writer};
 use crate::error::ProtoError;
-use crate::sides::{check_slot, side_of};
+use crate::sides::{SPECTATOR_SIDE, check_slot, side_of};
 use crate::team::{MAX_STAT_VALUE, is_level};
 
 pub const MAX_FOES: usize = 2 * MAX_TEAM_SIZE;
@@ -71,8 +71,9 @@ impl Board {
         &self.sides
     }
 
-    pub fn viewer_side(&self) -> Option<u8> {
-        self.allies().first().map(|view| side_of(view.slot))
+    pub fn viewer(&self) -> u8 {
+        let own = self.allies().first();
+        own.map_or(SPECTATOR_SIDE, |view| side_of(view.slot))
     }
 
     fn viewer_mask(&self) -> u8 {

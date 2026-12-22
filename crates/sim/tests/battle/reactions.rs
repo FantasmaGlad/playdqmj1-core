@@ -1,7 +1,9 @@
-use playdqmj1_sim::{ChangeSource, Effect, LogEvent, LossCause, MissCause, SideEffect};
+use playdqmj1_sim::{
+    ChangeSource, Effect, FighterSpec, LogEvent, LossCause, MissCause, SideEffect, Traits,
+};
 
-use crate::fixture::Fault;
 use crate::fixture::events::{actors, ended, events, hit, missed};
+use crate::fixture::{Fault, Scene, cast, defend, fighter, give};
 use crate::scenes::{blows, items, protections, recovery};
 
 #[test]
@@ -180,5 +182,64 @@ fn a_riposte_answers_with_a_plain_attack() -> Result<(), Fault> {
     )));
     let recoil = events(&blows::scaled_blows(), 2)?;
     assert!(recoil.contains(&hit(0, 76, ChangeSource::Recoil)));
+    Ok(())
+}
+
+#[test]
+fn a_mana_change_names_its_cause() -> Result<(), Fault> {
+    let thirsty = FighterSpec {
+        traits: Traits::from_bits(Traits::MP_RECOVERY).ok_or("trait")?,
+        agility: 900,
+        ..fighter(&[63, 81])
+    };
+    let scene = Scene::new(
+        "causes",
+        (90, 0x2D2D_2D2D),
+        [
+            vec![thirsty],
+            vec![FighterSpec {
+                max_hp: 999,
+                ..fighter(&[1])
+            }],
+        ],
+    )
+    .stock(1, 6, 1)
+    .turn(&[cast(0, 81, 4), defend(4)])
+    .turn(&[cast(0, 63, 4), cast(4, 1, 0)])
+    .turn(&[defend(0), defend(4), give(7, 6, 4)]);
+    let causes = |turn| -> Result<Vec<_>, Fault> {
+        let turn = events(&scene, turn)?;
+        let changes = turn.iter().filter_map(|event| match event {
+            LogEvent::MpChanged { target, source, .. } => {
+                Some((*target, *source, event.secret_of()))
+            }
+            _ => None,
+        });
+        Ok(changes.collect())
+    };
+    let expected = [
+        (0, ChangeSource::Cost, Some(0)),
+        (4, ChangeSource::Action, None),
+        (0, ChangeSource::Absorption, None),
+        (0, ChangeSource::Trait, Some(0)),
+        (4, ChangeSource::Cost, Some(4)),
+    ];
+    assert_eq!(causes(1)?, expected);
+    assert_eq!(causes(2)?[0], (4, ChangeSource::Action, None));
+    Ok(())
+}
+
+#[test]
+fn a_wild_side_uses_an_item_without_spending_it() -> Result<(), Fault> {
+    let scene = items::wild_supplies();
+    for turn in [0, 1] {
+        assert!(events(&scene, turn)?.contains(&LogEvent::ItemUsed {
+            actor: 7,
+            item_id: 1,
+            consumed: false,
+        }));
+    }
+    let state = scene.play()?.state;
+    assert_eq!(state.inventory(1).map(|stock| stock.count(1)), Some(1));
     Ok(())
 }

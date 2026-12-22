@@ -1,8 +1,8 @@
 use std::fmt::Write as _;
 
 use playdqmj1_sim::{
-    BattleLog, BattleState, Effect, FighterSpec, LogEvent, MAX_VITALITY, MonsterView, StatKind,
-    resolve_turn,
+    BattleLog, BattleState, Effect, FighterSpec, LogEvent, MAX_VITALITY, MonsterView, SideView,
+    StatKind, Traits, resolve_turn,
 };
 
 use crate::fixture::tables::Tables;
@@ -75,7 +75,7 @@ fn every_scene_reproduces_the_observed_battle() -> Result<(), Fault> {
         for (index, expected) in expected.lines().enumerate() {
             let report = scene.up_to(index + 1).play()?;
             let (summary, _) = report.turns.last().ok_or("no turn")?;
-            let turn = u16::try_from(index + 1)?;
+            let turn = u16::try_from(index)?;
             assert_eq!(summary.turn, turn, "{name}");
             assert_eq!(summary.digest, report.state.state_digest(), "{name}");
             let seen = snapshot(&report.state, summary.draws)?;
@@ -233,10 +233,10 @@ fn two_identical_battles_share_their_log_and_digest() -> Result<(), Fault> {
 }
 
 const GOLDEN_DIGESTS: [u64; 4] = [
-    7_092_198_169_931_322_088,
-    3_417_140_978_836_120_297,
-    7_273_971_391_713_987_448,
-    14_753_903_464_718_858_453,
+    1_844_979_893_410_834_418,
+    18_441_870_493_918_477_050,
+    4_411_651_295_083_703_765,
+    17_573_200_170_821_954_943,
 ];
 
 fn digest_after(scene: &Scene, tables: &Tables) -> Result<(BattleState, u64), Fault> {
@@ -283,30 +283,151 @@ fn the_digest_covers_a_learned_skill() -> Result<(), Fault> {
 }
 
 #[test]
-fn the_digest_covers_a_seal_left_by_a_victory() -> Result<(), Fault> {
-    let swift = FighterSpec {
-        agility: 999,
-        ..fighter(&[172])
-    };
+fn the_digest_covers_the_conditions_of_a_side() -> Result<(), Fault> {
     let doomed = FighterSpec {
         max_hp: 1,
         agility: 0,
         ..fighter(&[])
     };
-    let scene = Scene::new(
-        "sealed_victory",
-        (82, 0x1E1E_1E1E),
-        [vec![swift, fighter(&[])], vec![doomed]],
-    )
-    .turn(&[cast(0, 172, 4), attack(1, 4), defend(4)]);
-    let sealing = Tables::synthetic();
-    let mut idle = Tables::synthetic();
-    idle.damage[172 * 8] = 180;
-    let (first, digest) = digest_after(&scene, &sealing)?;
-    let (second, other) = digest_after(&scene, &idle)?;
-    assert_eq!(first.side_view(0).map(|side| side.sealed), Some(true));
-    assert_eq!(second.side_view(0).map(|side| side.sealed), Some(false));
-    assert_eq!(first.monster_view(1), second.monster_view(1));
+    let bare = SideView::default();
+    for (skill, expected) in [
+        (
+            172,
+            SideView {
+                sealed: true,
+                ..bare
+            },
+        ),
+        (
+            178,
+            SideView {
+                headwind: true,
+                ..bare
+            },
+        ),
+        (
+            180,
+            SideView {
+                interceptor: Some(0),
+                ..bare
+            },
+        ),
+    ] {
+        let swift = FighterSpec {
+            agility: 999,
+            ..fighter(&[skill])
+        };
+        let scene = Scene::new(
+            "victory",
+            (82, 0x1E1E_1E1E),
+            [vec![swift, fighter(&[])], vec![doomed]],
+        )
+        .turn(&[
+            cast(0, skill, if skill == 172 { 4 } else { 0 }),
+            attack(1, 4),
+            defend(4),
+        ]);
+        let lasting = Tables::synthetic();
+        let mut idle = Tables::synthetic();
+        idle.damage[usize::from(skill) * 8] = 180;
+        let (first, digest) = digest_after(&scene, &lasting)?;
+        let (second, other) = digest_after(&scene, &idle)?;
+        assert_eq!(first.side_view(0), Some(expected));
+        assert_eq!(second.side_view(0), Some(bare));
+        assert_eq!(first.monster_view(1), second.monster_view(1));
+        assert_ne!(digest, other, "{skill}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_digest_covers_the_last_target() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    tables.damage[29 * 8] = 180;
+    let gesture = |target| {
+        Scene::new(
+            "gesture",
+            (83, 0x2020_2020),
+            [
+                vec![FighterSpec {
+                    agility: 0,
+                    ..fighter(&[29])
+                }],
+                vec![fighter(&[]); 2],
+            ],
+        )
+        .turn(&[cast(0, 29, target)])
+    };
+    let (first, digest) = digest_after(&gesture(4), &tables)?;
+    let (second, other) = digest_after(&gesture(5), &tables)?;
+    for slot in MEMBERS {
+        assert_eq!(first.monster_view(slot), second.monster_view(slot));
+    }
     assert_ne!(digest, other);
+    Ok(())
+}
+
+#[test]
+fn the_digest_covers_every_field_of_a_fighter() -> Result<(), Fault> {
+    let base = fighter(&[1]);
+    let weak = |element: usize| {
+        let mut resistances = base.resistances;
+        resistances[element] = 0;
+        resistances
+    };
+    let altered = [
+        base,
+        FighterSpec {
+            species_id: 2,
+            ..base
+        },
+        FighterSpec { family: 6, ..base },
+        FighterSpec { level: 21, ..base },
+        FighterSpec {
+            max_hp: 401,
+            ..base
+        },
+        FighterSpec {
+            max_mp: 201,
+            ..base
+        },
+        FighterSpec {
+            attack: 121,
+            ..base
+        },
+        FighterSpec {
+            defense: 101,
+            ..base
+        },
+        FighterSpec {
+            agility: 101,
+            ..base
+        },
+        FighterSpec {
+            wisdom: 201,
+            ..base
+        },
+        FighterSpec {
+            resistances: weak(0),
+            ..base
+        },
+        FighterSpec {
+            resistances: weak(27),
+            ..base
+        },
+        FighterSpec {
+            traits: Traits::from_bits(Traits::EVASIVE).ok_or("trait")?,
+            ..base
+        },
+        FighterSpec { weapon: 1, ..base },
+        fighter(&[2]),
+        fighter(&[1, 2]),
+    ];
+    let mut digests = std::collections::BTreeSet::new();
+    for spec in altered {
+        let scene = Scene::new("field", (1, 1), [vec![spec], vec![base]]);
+        digests.insert(scene.start()?.state_digest());
+    }
+    assert_eq!(digests.len(), altered.len());
     Ok(())
 }

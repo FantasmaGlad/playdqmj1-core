@@ -1,3 +1,4 @@
+use playdqmj1_sim::{BattlePrng, BattleState, PrngState};
 use sha2::{Digest, Sha256};
 
 use crate::error::ProtoError;
@@ -39,6 +40,12 @@ pub fn turn_prng_words(match_id: u64, seed: &[u8; SEED_LEN], turn: u16) -> [u32;
     let digest: [u8; 32] = h.finalize().into();
     let (words, _) = digest.as_chunks::<4>();
     [u32::from_le_bytes(words[0]), u32::from_le_bytes(words[1])]
+}
+
+pub fn seed_turn(state: &mut BattleState, match_id: u64, seed: &[u8; SEED_LEN]) {
+    let [counter, value] = turn_prng_words(match_id, seed, state.turn());
+    let synced = PrngState::new(counter, value);
+    state.set_prng(BattlePrng::new(state.prng().solo, synced));
 }
 
 pub fn turn_digest(

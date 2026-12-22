@@ -91,6 +91,17 @@ fn mana_is_checked_at_order_time() -> Result<(), Fault> {
     );
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
+    let orders = [cast(0, 1, 4), attack(1, 4)];
+    let refused = SimError::InsufficientMp {
+        slot: 0,
+        required: 3,
+        available: 0,
+    };
+    assert_eq!(validate_orders(&drained, 0, &orders, &rules), Err(refused));
+    assert_eq!(
+        validate_orders(&drained, 0, &[attack(0, 4), attack(1, 4)], &rules),
+        Ok(())
+    );
     let mut next = drained;
     let mut log = BattleLog::new();
     let mut orders = vec![cast(0, 1, 4)];
@@ -186,7 +197,11 @@ fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
     assert_eq!(check(0, &[cast(4, 9, 0)]), foreign(4));
     assert_eq!(check(0, &[attack(6, 0)]), foreign(6));
     assert_eq!(check(1, &[give(3, 1, 0)]), foreign(3));
-    assert_eq!(check(2, &first), foreign(0));
+    for side in [2, u8::MAX] {
+        let unknown = Err(SimError::InvalidSide { side });
+        assert_eq!(check(side, &first), unknown);
+        assert_eq!(check(side, &[]), unknown);
+    }
     let invalid = Err(SimError::InvalidSlot { slot: 8 });
     assert_eq!(check(0, &[attack(8, 4)]), invalid);
     let twice = |slot| Err(SimError::DuplicateActor { slot });

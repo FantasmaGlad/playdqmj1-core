@@ -187,8 +187,8 @@ fn server_limit_is_the_largest_server_payload() -> TestResult {
         }))
     };
     let largest = [
-        ServerMessage::TurnResolved(resolved(&largest_player_board()?, &log)),
-        ServerMessage::TurnResolved(resolved(&largest_spectator_board()?, &log)),
+        ServerMessage::TurnResolved(resolved(&largest_player_board()?, &log)?),
+        ServerMessage::TurnResolved(resolved(&largest_spectator_board()?, &log)?),
         with_long_names(1, &largest_player_board()?)?,
         with_long_names(SPECTATOR_SIDE, &largest_spectator_board()?)?,
     ];
