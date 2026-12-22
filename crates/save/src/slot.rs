@@ -10,6 +10,7 @@ pub const SAVE_SLOT_SIZE: usize = 0xA644;
 pub const SAVE_SLOT_SIZE_U32: u32 = 0xA644;
 pub const SAVE_FLASH_SIZE: usize = 0x40000;
 pub const SAVE_SECTOR_STRIDE: usize = 0x10000;
+const SLOT_ALIGNMENT: usize = 0x100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayTime {
@@ -224,12 +225,14 @@ impl SaveImage {
         let mut found = Vec::new();
         let mut offset = 0usize;
         while offset + SAVE_SLOT_SIZE <= self.raw.len() {
+            let mut advance = SLOT_ALIGNMENT;
             if self.raw[offset..offset + 4] == SAVE_MAGIC
                 && let Ok(slot) = SaveSlot::parse(&self.raw[offset..offset + SAVE_SLOT_SIZE])
             {
                 found.push((offset, slot));
+                advance = SAVE_SLOT_SIZE.next_multiple_of(SLOT_ALIGNMENT);
             }
-            offset += 0x100;
+            offset += advance;
         }
         found
     }

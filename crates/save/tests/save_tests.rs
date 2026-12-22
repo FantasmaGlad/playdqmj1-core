@@ -1,5 +1,6 @@
 use playdqmj1_save::{
     SAVE_FLASH_SIZE, SAVE_SECTOR_STRIDE, SAVE_SLOT_SIZE, SaveError, SaveImage, SaveSlot,
+    compute_slot_checksum,
 };
 
 #[test]
@@ -28,6 +29,41 @@ fn round_trips_save_slot_and_flash_image() -> Result<(), SaveError> {
     assert_eq!(valid[0].0, 0);
     assert_eq!(valid[1].0, SAVE_SECTOR_STRIDE);
     assert_eq!(valid[0].1, slot);
+    Ok(())
+}
+
+fn stamp_slot(image: &mut [u8], offset: usize) -> Result<(), SaveError> {
+    let empty = SaveSlot::empty().to_bytes()?;
+    image[offset..offset + 12].copy_from_slice(&empty[..12]);
+    let checksum = compute_slot_checksum(&image[offset..]).ok_or(SaveError::InvalidLength {
+        expected: SAVE_SLOT_SIZE,
+        actual: image.len() - offset,
+    })?;
+    image[offset + 12..offset + 16].copy_from_slice(&checksum.to_le_bytes());
+    Ok(())
+}
+
+fn slot_offsets(image: &[u8]) -> Result<Vec<usize>, SaveError> {
+    let slots = SaveImage::parse(image)?.find_valid_slots();
+    Ok(slots.into_iter().map(|(offset, _)| offset).collect())
+}
+
+#[test]
+fn listed_save_slots_never_overlap() -> Result<(), SaveError> {
+    let mut nested = vec![0; SAVE_FLASH_SIZE];
+    for offset in [0x300, 0x100, 0] {
+        stamp_slot(&mut nested, offset)?;
+    }
+    for offset in [0, 0x100, 0x300] {
+        SaveImage::parse(&nested)?.read_slot_at(offset)?;
+    }
+    assert_eq!(slot_offsets(&nested)?, [0]);
+
+    let mut adjacent = vec![0; SAVE_FLASH_SIZE];
+    for offset in [0x200, 0xA900, 0x15000] {
+        stamp_slot(&mut adjacent, offset)?;
+    }
+    assert_eq!(slot_offsets(&adjacent)?, [0x200, 0xA900, 0x15000]);
     Ok(())
 }
 
