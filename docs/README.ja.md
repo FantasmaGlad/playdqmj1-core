@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://play.dqmj1.wiki"><b>遊ぶ</b></a> ·
-  <a href="https://github.com/FantasmaGlad/playdqmj1-client"><b>ゲーム本体</b></a> ·
+  <a href="https://github.com/FantasmaGlad/playdqmj1-client"><b>クライアント</b></a> ·
   <a href="https://security.dqmj1.wiki/ja/">セキュリティ</a>
 </p>
 
@@ -45,7 +45,7 @@ cargo add --git \
 
 | リポジトリ | 内容 |
 | :--- | :--- |
-| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | デスクトップ版とブラウザ版のゲーム本体 |
+| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | パソコンとブラウザ用のクライアント |
 | [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | [play.dqmj1.wiki](https://play.dqmj1.wiki) |
 | [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | 対戦サーバーと公開 API |
 | [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM 用ツールと検証 |
