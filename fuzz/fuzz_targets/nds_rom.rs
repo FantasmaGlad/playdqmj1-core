@@ -1,6 +1,8 @@
 #![no_main]
 
+use std::collections::HashMap;
 use std::hint::black_box;
+use std::ptr;
 
 use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::nds::banner::BANNER_V1_SIZE;
@@ -109,12 +111,16 @@ fn build_rom(head: [u8; 3], fnt: &[u8], fat: &[u8], overlays: &[u8]) -> Vec<u8> 
     rom
 }
 
-fn check_index(index: &NitroIndex, fnt_len: usize) {
+fn check_index(index: &NitroIndex, fnt: &[u8]) {
     let path_bytes: usize = index.entries().iter().map(|entry| entry.path.len()).sum();
-    assert!(path_bytes <= fnt_len * MAX_DIR_DEPTH);
+    assert!(path_bytes <= fnt.len() * MAX_DIR_DEPTH);
+    let in_root = index.entries().iter().filter(|e| !e.path.contains('/'));
+    let root_ids = u16::from_le_bytes([fnt[4], fnt[5]])..=u16::MAX;
+    assert!(in_root.zip(root_ids).all(|(entry, id)| entry.file_id == id));
+    let last_of: HashMap<_, _> = index.entries().iter().map(|e| (&e.path, e)).collect();
     for entry in index.entries() {
         let found = index.entry_by_path(&entry.path);
-        assert_eq!(found.map(|e| &e.path), Some(&entry.path));
+        assert!(found.is_some_and(|found| ptr::eq(found, last_of[&entry.path])));
         assert_eq!(
             index.file_range(usize::from(entry.file_id)).as_ref(),
             Ok(&entry.fat)
@@ -126,8 +132,11 @@ fn check_rom(bytes: &[u8]) {
     let Ok(rom) = Rom::parse(bytes) else {
         return;
     };
-    let _ = rom.arm9();
-    let _ = rom.arm7();
+    let (arm9, arm7) = (rom.header().arm9, rom.header().arm7);
+    for (binary, read) in [(arm9, rom.arm9()), (arm7, rom.arm7())] {
+        let start = binary.rom_offset as usize;
+        assert_eq!(read, Ok(&bytes[start..start + binary.size as usize]));
+    }
     let _ = rom.banner();
     black_box(rom.header().capacity_bytes());
     for overlay in rom.arm9_overlays() {
@@ -140,7 +149,9 @@ fn check_rom(bytes: &[u8]) {
             Some(Ok(_))
         ));
     }
-    check_index(rom.nitrofs().index(), rom.header().fnt.size as usize);
+    let fnt = rom.header().fnt;
+    let fnt = &bytes[fnt.offset as usize..][..fnt.size as usize];
+    check_index(rom.nitrofs().index(), fnt);
     let split = Header::parse(&bytes[..HEADER_READ_LEN]).and_then(|header| {
         let tables = RomTables::slice(bytes, &RomLayout::of(&header))?;
         RomIndex::from_tables(header, &tables, bytes.len())
@@ -160,7 +171,7 @@ fn check_built_rom(data: &[u8]) {
     let fat = build_fat(usize::from(sizes[1]), seeds);
     let overlays = build_overlays(&seeds[..usize::from(sizes[2] & 3).min(seeds.len())]);
     if let Ok(index) = NitroIndex::from_tables(&fnt, &fat, 0x1100) {
-        check_index(&index, fnt.len());
+        check_index(&index, &fnt);
     }
     check_rom(&build_rom(*head, &fnt, &fat, &overlays));
 }

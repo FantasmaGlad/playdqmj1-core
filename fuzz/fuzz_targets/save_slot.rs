@@ -4,8 +4,8 @@ use std::hint::black_box;
 
 use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::save::{
-    CHECKSUM_START_OFFSET, SAVE_FLASH_SIZE, SaveError, SaveImage, SaveSlot, compute_slot_checksum,
-    decode_save_text,
+    CHECKSUM_START_OFFSET, SAVE_FLASH_SIZE, SAVE_SLOT_SIZE, SaveError, SaveImage, SaveSlot,
+    compute_slot_checksum, decode_save_text,
 };
 
 fn edited_slot(edits: &[u8]) -> Result<Vec<u8>, SaveError> {
@@ -19,7 +19,12 @@ fn edited_slot(edits: &[u8]) -> Result<Vec<u8>, SaveError> {
 
 fn check_round_trip(bytes: &[u8], slot: &SaveSlot) {
     assert_eq!(slot.to_bytes().as_deref(), Ok(bytes));
-    black_box(slot.header.play_time());
+    let mut refreshed = slot.clone();
+    refreshed.refresh_checksum();
+    assert_eq!(&refreshed, slot);
+    let time = slot.header.play_time();
+    let bits = u32::from(time.hours) << 12 | u32::from(time.minutes) << 6 | u32::from(time.seconds);
+    assert_eq!(bits, slot.header.play_time_bits & 0x3_FFFF);
     black_box(decode_save_text(&slot.payload[..64]));
 }
 
@@ -32,6 +37,11 @@ fn check_image(offset: usize, slot: &SaveSlot) {
         assert_eq!(&read, slot);
     }
     let found = image.find_valid_slots();
+    let ends = found.iter().map(|(at, _)| at + SAVE_SLOT_SIZE);
+    assert!(
+        ends.zip(&found[1.min(found.len())..])
+            .all(|(end, (next, _))| end <= *next)
+    );
     if written.is_ok() && offset.is_multiple_of(0x100) {
         assert!(found.iter().any(|(at, _)| *at == offset));
     }
