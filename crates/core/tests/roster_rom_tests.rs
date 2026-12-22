@@ -1,20 +1,24 @@
-use playdqmj1_core::formats::tables::growth::AbilityCurveTable;
+use playdqmj1_core::formats::tables::growth::{AbilityCurveTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::monster::{
     BattleEnemy, BattleEnemyTable, MonsterSpecies, MonsterSpeciesTable,
 };
-use playdqmj1_core::formats::tables::skill::{SkillBonusTable, SkillSetTable};
+use playdqmj1_core::formats::tables::skill::{SkillBonusTable, SkillSetTable, TokugiTable};
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::proto::{
-    ClientMessage, Incoming, League, MAX_CLIENT_FRAME, QueueJoin, Team, decode_client_frame,
-    encode_client_frame,
+    ClientMessage, Incoming, League, MAX_CLIENT_FRAME, QueueJoin, SEED_LEN, Team,
+    decode_client_frame, encode_client_frame, turn_prng_words,
 };
 use playdqmj1_core::sim::{
-    BattleMode, BattlePrng, BattleState, FighterStats, Inventory, MemberFault, MonsterOrigin,
-    RosterRules, RosterTables, SkillGroup, TeamMember, TeamRefusal, TeamSpec, Traits,
+    ActionKind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
+    FighterStats, Inventory, MemberFault, MonsterOrigin, PrngState, RosterRules, RosterTables,
+    SkillGroup, TeamMember, TeamRefusal, TeamSpec, Traits, resolve_turn,
 };
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+const SHROUD: u8 = 69;
+const PREPARED_REVIVAL: u8 = 182;
 
 struct Case {
     fault: Option<MemberFault>,
@@ -44,6 +48,17 @@ fn roster_tables<'a>(rom: &Rom<'a>) -> TestResult<RosterTables<'a>> {
         bonuses: SkillBonusTable::parse(rom.arm9_table(bonuses)?)?,
         items: ItemTable::parse(get("ItemTbl.bin")?)?,
     })
+}
+
+fn battle_rules<'a>(rom: &Rom<'a>) -> TestResult<BattleRules<'a>> {
+    let get = |name: &str| -> TestResult<&'a [u8]> {
+        let file = rom.nitrofs().file_by_path(name);
+        Ok(file.ok_or_else(|| format!("missing {name}"))??)
+    };
+    Ok(BattleRules::new(
+        DamageTable::parse(get("DamageTbl.bin")?)?,
+        TokugiTable::parse(get("TokugiDataTbl.bin")?)?,
+    ))
 }
 
 fn gift(
@@ -212,6 +227,64 @@ fn monsters_built_by_the_game_are_accepted_and_forged_ones_refused() -> TestResu
     }
     assert!(accepted.len() > 3_000);
     assert_eq!(seen.len(), 9);
+    Ok(())
+}
+
+fn owner(accepted: &[&Case], skill: u8) -> TestResult<TeamMember> {
+    let owners = accepted.iter().filter(|case| case.skills.contains(&skill));
+    let best = owners.max_by_key(|case| (case.member.stats.max_hp, case.member.stats.max_mp));
+    Ok(best.ok_or("no owner")?.member)
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR and cases in PLAYDQMJ1_TEAM_CASES"]
+fn a_legal_team_cannot_block_a_turn_with_a_shrouded_release() -> TestResult {
+    let bytes = read_named_file("PLAYDQMJ1_ROM_EUR")?;
+    let rom = Rom::parse(&bytes)?;
+    let (roster, rules) = (RosterRules::new(roster_tables(&rom)?)?, battle_rules(&rom)?);
+    let text = String::from_utf8(read_named_file("PLAYDQMJ1_TEAM_CASES")?)?;
+    let cases = text
+        .lines()
+        .map(parse_case)
+        .collect::<TestResult<Vec<_>>>()?;
+    let accepted: Vec<&Case> = cases.iter().filter(|case| case.fault.is_none()).collect();
+    let team = [
+        owner(&accepted, SHROUD)?,
+        owner(&accepted, PREPARED_REVIVAL)?,
+    ];
+    assert_eq!(roster.judge(&team, &Inventory::default()), Ok(()));
+    let fighters = [roster.fighter(&team[0])?, roster.fighter(&team[1])?];
+    let side = TeamSpec {
+        fighters: &fighters,
+        items: Inventory::default(),
+    };
+    let order = |actor, target, kind| BattleOrder {
+        actor,
+        target,
+        kind,
+    };
+    let rest = [4, 5].map(|slot| order(slot, slot, ActionKind::Defend));
+    let turns = [
+        [
+            order(0, 0, ActionKind::Defend),
+            order(1, 1, ActionKind::Skill(PREPARED_REVIVAL)),
+        ],
+        [
+            order(0, 0, ActionKind::Skill(SHROUD)),
+            order(1, 4, ActionKind::Attack),
+        ],
+    ];
+    for seed in 0..1_000 {
+        let mut state =
+            BattleState::start(BattleMode::WifiSynced, BattlePrng::default(), [side; 2])?;
+        for (turn, own) in (0..).zip(turns) {
+            let [counter, value] = turn_prng_words(seed, &[3; SEED_LEN], turn);
+            state.prng_mut().synced = PrngState::new(counter, value);
+            let orders = [own, rest].concat();
+            resolve_turn(&mut state, &orders, &rules, &mut BattleLog::new())?;
+        }
+        assert_eq!(state.turn(), 2);
+    }
     Ok(())
 }
 

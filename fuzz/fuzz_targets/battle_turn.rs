@@ -85,8 +85,16 @@ impl Catalog {
         for (id, record) in (0..=u8::MAX).zip(damage.as_chunks_mut::<8>().0) {
             record[0] = match id {
                 0 => 0,
+                182 => 170,
+                183 => 171,
                 218 => 1,
+                219 => 176,
                 220 => 177,
+                222 => 179,
+                233 | 234 => 0,
+                235 => 180,
+                244 => 189,
+                245 => 190,
                 _ => id % SKILL_FORMULAS,
             };
             record[4] = cur.below(4);

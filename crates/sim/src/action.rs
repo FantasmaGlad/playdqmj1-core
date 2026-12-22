@@ -154,11 +154,12 @@ impl Engine<'_, '_> {
         deed.spent_mp = self.pay(slot, &skill);
         self.log_payment(slot, before)?;
         loop {
+            deed.next = None;
             self.resolve_target(&mut deed)?;
-            match deed.next.filter(|_| deed.walking) {
-                Some(next) => deed.target = next,
-                None => break,
-            }
+            let Some(next) = deed.next else {
+                break;
+            };
+            deed.target = next;
         }
         self.state.trail = Trail {
             actor: slot,
