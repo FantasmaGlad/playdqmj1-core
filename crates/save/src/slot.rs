@@ -10,7 +10,7 @@ pub const SAVE_SLOT_SIZE: usize = 0xA644;
 pub const SAVE_SLOT_SIZE_U32: u32 = 0xA644;
 pub const SAVE_FLASH_SIZE: usize = 0x40000;
 pub const SAVE_SECTOR_STRIDE: usize = 0x10000;
-pub const SAVE_PAGE_STRIDE: usize = 0xA700;
+const SLOT_ALIGNMENT: usize = 0x100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayTime {
@@ -31,6 +31,45 @@ pub struct SaveHeader {
 }
 
 impl SaveHeader {
+    fn parse(slot: &[u8]) -> Result<Self, SaveError> {
+        let magic = [slot[0], slot[1], slot[2], slot[3]];
+        if magic != SAVE_MAGIC {
+            return Err(SaveError::InvalidMagic {
+                expected: SAVE_MAGIC,
+                actual: magic,
+            });
+        }
+        let version = read_u32(slot, 4);
+        if version != SAVE_VERSION {
+            return Err(SaveError::UnsupportedVersion {
+                expected: SAVE_VERSION,
+                actual: version,
+            });
+        }
+        let declared_size = read_u32(slot, 8);
+        if declared_size != SAVE_SLOT_SIZE_U32 {
+            return Err(SaveError::InvalidDeclaredSize {
+                expected: SAVE_SLOT_SIZE_U32,
+                actual: declared_size,
+            });
+        }
+        let mut rtc_date_raw = [0u8; 16];
+        rtc_date_raw.copy_from_slice(&slot[0x10..0x20]);
+        let mut rtc_time_raw = [0u8; 12];
+        rtc_time_raw.copy_from_slice(&slot[0x20..0x2C]);
+        let mut summary_tail = [0u8; 0x40];
+        summary_tail.copy_from_slice(&slot[0x30..0x70]);
+        Ok(Self {
+            version,
+            declared_size,
+            checksum: read_u32(slot, 12),
+            rtc_date_raw,
+            rtc_time_raw,
+            play_time_bits: read_u32(slot, 0x2C),
+            summary_tail,
+        })
+    }
+
     pub fn play_time(&self) -> PlayTime {
         PlayTime {
             seconds: (self.play_time_bits & 0x3F) as u8,
@@ -73,57 +112,20 @@ impl SaveSlot {
             });
         }
         let slice = &bytes[..SAVE_SLOT_SIZE];
-        let magic = [slice[0], slice[1], slice[2], slice[3]];
-        if magic != SAVE_MAGIC {
-            return Err(SaveError::InvalidMagic {
-                expected: SAVE_MAGIC,
-                actual: magic,
-            });
-        }
-        let version = read_u32(slice, 4);
-        if version != SAVE_VERSION {
-            return Err(SaveError::UnsupportedVersion {
-                expected: SAVE_VERSION,
-                actual: version,
-            });
-        }
-        let declared_size = read_u32(slice, 8);
-        if declared_size as usize != SAVE_SLOT_SIZE {
-            return Err(SaveError::InvalidDeclaredSize {
-                expected: SAVE_SLOT_SIZE_U32,
-                actual: declared_size,
-            });
-        }
-        let stored_checksum = read_u32(slice, 12);
-        let actual_checksum = compute_slot_checksum(slice).ok_or(SaveError::InvalidLength {
+        let header = SaveHeader::parse(slice)?;
+        let actual = compute_slot_checksum(slice).ok_or(SaveError::InvalidLength {
             expected: SAVE_SLOT_SIZE,
             actual: slice.len(),
         })?;
-        if actual_checksum != stored_checksum {
+        if actual != header.checksum {
             return Err(SaveError::ChecksumMismatch {
-                expected: stored_checksum,
-                actual: actual_checksum,
+                expected: header.checksum,
+                actual,
             });
         }
-        let mut rtc_date_raw = [0u8; 16];
-        rtc_date_raw.copy_from_slice(&slice[0x10..0x20]);
-        let mut rtc_time_raw = [0u8; 12];
-        rtc_time_raw.copy_from_slice(&slice[0x20..0x2C]);
-        let play_time_bits = read_u32(slice, 0x2C);
-        let mut summary_tail = [0u8; 0x40];
-        summary_tail.copy_from_slice(&slice[0x30..0x70]);
-        let payload = slice[CHECKSUM_START_OFFSET..SAVE_SLOT_SIZE].to_vec();
         Ok(Self {
-            header: SaveHeader {
-                version,
-                declared_size,
-                checksum: stored_checksum,
-                rtc_date_raw,
-                rtc_time_raw,
-                play_time_bits,
-                summary_tail,
-            },
-            payload,
+            header,
+            payload: slice[CHECKSUM_START_OFFSET..].to_vec(),
         })
     }
 
@@ -223,12 +225,14 @@ impl SaveImage {
         let mut found = Vec::new();
         let mut offset = 0usize;
         while offset + SAVE_SLOT_SIZE <= self.raw.len() {
+            let mut advance = SLOT_ALIGNMENT;
             if self.raw[offset..offset + 4] == SAVE_MAGIC
                 && let Ok(slot) = SaveSlot::parse(&self.raw[offset..offset + SAVE_SLOT_SIZE])
             {
                 found.push((offset, slot));
+                advance = SAVE_SLOT_SIZE.next_multiple_of(SLOT_ALIGNMENT);
             }
-            offset += 0x100;
+            offset += advance;
         }
         found
     }

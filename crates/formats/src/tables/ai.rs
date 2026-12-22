@@ -3,7 +3,6 @@ use crate::error::{FormatError, read_u16_le};
 pub const AI_ACTION_LEN: usize = 256;
 pub const AI_CORRECT_LEN: usize = 2_048;
 pub const AI_INTEL_LEN: usize = 2_560;
-pub const AI_PATTERN_STRIDE: usize = 16;
 pub const AI_PATTERN_RULES: usize = 40;
 pub const AI_RULE_SIZE: usize = 6;
 pub const AI_PATTERN_BLOCK_BYTES: usize = AI_PATTERN_RULES * AI_RULE_SIZE;
@@ -46,11 +45,11 @@ impl<'a> AiTables<'a> {
         check_len("AI_ActionTBL", action, AI_ACTION_LEN)?;
         check_len("AI_CorrectTbl", correct, AI_CORRECT_LEN)?;
         check_len("AI_IntelTBL", intel, AI_INTEL_LEN)?;
-        if pattern.is_empty() || !pattern.len().is_multiple_of(AI_PATTERN_STRIDE) {
+        if pattern.is_empty() || !pattern.len().is_multiple_of(AI_PATTERN_BLOCK_BYTES) {
             return Err(FormatError::InvalidAlignment {
                 table: "AI_PatternTbl",
                 size: pattern.len(),
-                stride: AI_PATTERN_STRIDE,
+                stride: AI_PATTERN_BLOCK_BYTES,
             });
         }
         check_len("AI_TargetSelectAllyTbl", target_ally, AI_TARGET_ALLY_LEN)?;
@@ -96,18 +95,8 @@ impl<'a> AiTables<'a> {
         self.intel.get(idx).copied().unwrap_or(0) != 0
     }
 
-    pub fn pattern_count(&self) -> usize {
-        self.pattern.len() / AI_PATTERN_STRIDE
-    }
-
     pub fn pattern_group_count(&self) -> usize {
         self.pattern.len() / AI_PATTERN_BLOCK_BYTES
-    }
-
-    pub fn pattern_record(&self, index: usize) -> Option<&'a [u8]> {
-        let start = index.checked_mul(AI_PATTERN_STRIDE)?;
-        let end = start.checked_add(AI_PATTERN_STRIDE)?;
-        self.pattern.get(start..end)
     }
 
     pub fn pattern_rule(&self, class_id: u8, rule_index: usize) -> Option<AiPatternRule> {

@@ -1,6 +1,8 @@
+mod rom;
+
 use playdqmj1_formats::tables::ai::{
-    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_STRIDE, AI_TARGET_ALLY_LEN,
-    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_BLOCK_BYTES, AI_PATTERN_RULES,
+    AI_TARGET_ALLY_LEN, AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
 };
 use playdqmj1_formats::tables::encounter::EncounterTable;
 use playdqmj1_formats::tables::growth::{
@@ -12,7 +14,9 @@ use playdqmj1_formats::tables::monster::{
 };
 use playdqmj1_formats::tables::skill::{SkillPointTable, SkillSetTable, TokugiTable};
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
-use playdqmj1_formats::{FormatError, MessageTable, decode_string, encode_string};
+use playdqmj1_formats::{
+    FormatError, MessageTable, decode_char, decode_string, encode_char, encode_string,
+};
 use playdqmj1_nds::Rom;
 
 #[test]
@@ -34,6 +38,26 @@ fn round_trips_multi5_dqmj1_text() {
         assert_eq!(tbl.decode(0).as_deref(), Some("Gold"));
         assert_eq!(tbl.decode(1).as_deref(), Some("Banque"));
     }
+}
+
+#[test]
+fn glyph_codes_map_both_ways_and_unmapped_codes_stay_visible() {
+    let mapped: Vec<u8> = (0..=u8::MAX)
+        .filter(|&byte| decode_char(byte).is_some())
+        .collect();
+    let expected: Vec<u8> = (0x00..=0x6B)
+        .chain([0x9B, 0xAC, 0xCC, 0xCD, 0xFE])
+        .collect();
+    assert_eq!(mapped, expected);
+    for byte in mapped {
+        assert_eq!(decode_char(byte).and_then(encode_char), Some(byte));
+    }
+    assert_eq!(
+        decode_string(&[0x0A, 0x3E, 0x3F, 0x55, 0x6B, 0x9B, 0xAC, 0xCC, 0xCD, 0xFE]),
+        " zÀßü'.-!\n"
+    );
+    assert_eq!(decode_string(&[0x6C, 0xC9, 0xF5, 0xFF]), "{6c}{c9}{f5}");
+    assert_eq!(encode_char('{'), None);
 }
 
 #[test]
@@ -70,13 +94,49 @@ fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> 
         &[0u8; AI_ACTION_LEN],
         &[0u8; AI_CORRECT_LEN],
         &[0u8; AI_INTEL_LEN],
-        &[0u8; AI_PATTERN_STRIDE],
+        &[0u8; AI_PATTERN_BLOCK_BYTES],
         &[0u8; AI_TARGET_ALLY_LEN],
         &[0u8; AI_TARGET_ENEMY_LEN],
         &[0u8; AI_TARGET_ITEM_LEN],
     )?;
-    assert_eq!(ai.pattern_record(usize::MAX / AI_PATTERN_STRIDE), None);
-    assert_eq!(ai.pattern_record(usize::MAX), None);
+    assert_eq!(ai.pattern_group_count(), 1);
+    assert!(ai.pattern_rule(0, AI_PATTERN_RULES - 1).is_some());
+    assert_eq!(ai.pattern_rule(0, AI_PATTERN_RULES), None);
+    assert_eq!(ai.pattern_rule(1, 0), None);
+    assert_eq!(ai.pattern_rule(u8::MAX, usize::MAX), None);
+
+    let mut groups = [0u8; 2 * AI_PATTERN_BLOCK_BYTES];
+    groups[AI_PATTERN_BLOCK_BYTES] = 7;
+    let two = AiTables::parse(
+        ai.action,
+        ai.correct,
+        ai.intel,
+        &groups,
+        ai.target_ally,
+        ai.target_enemy,
+        ai.target_item,
+    )?;
+    assert_eq!(
+        two.pattern_rule(1, 0).map(|rule| rule.condition_id),
+        Some(7)
+    );
+    assert_eq!(two.pattern_rule(0, AI_PATTERN_RULES), None);
+    assert_eq!(
+        AiTables::parse(
+            ai.action,
+            ai.correct,
+            ai.intel,
+            &[0u8; 16],
+            ai.target_ally,
+            ai.target_enemy,
+            ai.target_item,
+        ),
+        Err(FormatError::InvalidAlignment {
+            table: "AI_PatternTbl",
+            size: 16,
+            stride: AI_PATTERN_BLOCK_BYTES,
+        })
+    );
 
     let dmg = DamageTable::parse(&[0u8; DAMAGE_RECORD_SIZE])?;
     assert_eq!(dmg.entry(usize::MAX / DAMAGE_RECORD_SIZE), None);
@@ -88,12 +148,9 @@ fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> 
 }
 
 #[test]
-fn parses_all_real_eur_game_tables_when_present() -> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
     let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {
@@ -159,7 +216,7 @@ fn parses_all_real_eur_game_tables_when_present() -> Result<(), Box<dyn std::err
         get("AI_TargetSelectEnemyTbl.bin")?,
         get("AI_TargetSelectItemTbl.bin")?,
     )?;
-    assert_eq!(ai.pattern_count(), 1_965);
+    assert_eq!(ai.pattern_group_count(), 131);
 
     assert_eq!(ChgMnstrTable::parse(get("ChgMnstrTbl.bin")?)?.len(), 51);
     assert_eq!(

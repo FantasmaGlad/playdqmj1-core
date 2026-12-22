@@ -1,5 +1,6 @@
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::sbnk::{Instrument, InstrumentRecord, NotePatch};
+use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat};
 use playdqmj1_formats::g3d::gx::{GxCommand, GxStream, Primitive, param_words};
 
 fn gx_bytes(opcodes: [u8; 4], params: &[u32]) -> Vec<u8> {
@@ -86,7 +87,28 @@ fn gx_stream_stops_on_unknown_opcode_and_truncated_parameters() {
     let results: Vec<_> = GxStream::new(&truncated).collect();
     assert!(matches!(results[..], [Err(FormatError::Truncated { .. })]));
 
-    assert_eq!(GxStream::new(&[0x41, 0x00]).count(), 0);
+    let partial_word: Vec<_> = GxStream::new(&[0x41, 0x00]).collect();
+    assert_eq!(
+        partial_word,
+        [Err(FormatError::Truncated {
+            expected: 4,
+            actual: 2,
+        })]
+    );
+    let mut trailing = gx_bytes([0x41, 0x00, 0x00, 0x00], &[]);
+    trailing.push(0x41);
+    let results: Vec<_> = GxStream::new(&trailing).collect();
+    assert_eq!(
+        results,
+        [
+            Ok(GxCommand::End),
+            Err(FormatError::Truncated {
+                expected: 8,
+                actual: 5,
+            }),
+        ]
+    );
+    assert_eq!(GxStream::new(&[]).count(), 0);
 }
 
 fn patch_bytes(kind: u8, wave: u16, base_key: u8) -> [u8; 12] {
@@ -257,6 +279,27 @@ fn sbc_stream_rejects_unknown_and_truncated_commands_without_panicking() {
 }
 
 #[test]
+fn sbc_stream_reports_a_missing_end() {
+    use playdqmj1_formats::g3d::sbc::{RenderCommand, RenderStream};
+    let truncated = |len: usize| FormatError::Truncated {
+        expected: len + 1,
+        actual: len,
+    };
+    let results: Vec<_> = RenderStream::new(&[0x04, 3]).collect();
+    assert_eq!(
+        results,
+        [
+            Ok(RenderCommand::Material { material: 3 }),
+            Err(truncated(2)),
+        ]
+    );
+    let empty: Vec<_> = RenderStream::new(&[]).collect();
+    assert_eq!(empty, [Err(truncated(0))]);
+    let ended: Vec<_> = RenderStream::new(&[0x01, 0x00]).collect();
+    assert_eq!(ended, [Ok(RenderCommand::End)]);
+}
+
+#[test]
 fn ima_adpcm_follows_the_step_table_and_rejects_bad_headers() -> Result<(), FormatError> {
     use playdqmj1_formats::audio::wave::decode_ima_adpcm;
     assert_eq!(decode_ima_adpcm(&[0, 0, 0, 0, 0x07])?, [11, 13]);
@@ -271,6 +314,75 @@ fn ima_adpcm_follows_the_step_table_and_rejects_bad_headers() -> Result<(), Form
     assert!(matches!(
         decode_ima_adpcm(&[0, 0]),
         Err(FormatError::Truncated { .. })
+    ));
+    Ok(())
+}
+
+#[test]
+fn sdat_lists_are_measured_before_their_entries_are_read() {
+    let mut archive = symbol_archive(&[], &[]);
+    let info_at = archive.windows(4).position(|w| w == b"INFO").unwrap_or(0);
+    archive[info_at + 8..info_at + 12].copy_from_slice(&60u32.to_le_bytes());
+    archive[info_at + 60..info_at + 64].copy_from_slice(&8_192u32.to_le_bytes());
+    assert_eq!(
+        Sdat::parse(&archive),
+        Err(FormatError::Truncated {
+            expected: 64 + 8_192 * 4,
+            actual: 64,
+        })
+    );
+}
+
+fn symbol_archive(name_offsets: &[u32], names: &[u8]) -> Vec<u8> {
+    let len = |bytes: usize| u32::try_from(bytes).unwrap_or(u32::MAX).to_le_bytes();
+    let mut symb = b"SYMB".to_vec();
+    symb.extend_from_slice(&[0; 4]);
+    symb.extend_from_slice(&len(12));
+    symb.extend_from_slice(&len(name_offsets.len()));
+    let names_start = 16 + name_offsets.len() * 4;
+    for &offset in name_offsets {
+        symb.extend_from_slice(&len(names_start + offset as usize));
+    }
+    symb.extend_from_slice(names);
+
+    let mut info = b"INFO".to_vec();
+    info.resize(64, 0);
+    let mut fat = b"FAT ".to_vec();
+    fat.resize(12, 0);
+
+    let mut out = b"SDAT".to_vec();
+    out.extend_from_slice(&0xFEFFu16.to_le_bytes());
+    out.resize(16, 0);
+    let mut start = SDAT_HEADER_LEN;
+    for block in [&symb, &info, &fat] {
+        out.extend_from_slice(&len(start));
+        out.extend_from_slice(&len(block.len()));
+        start += block.len();
+    }
+    out.resize(SDAT_HEADER_LEN, 0);
+    for block in [&symb, &info, &fat] {
+        out.extend_from_slice(block);
+    }
+    out
+}
+
+#[test]
+fn sdat_symbols_never_outgrow_their_block() -> Result<(), FormatError> {
+    let distinct = Sdat::parse(&symbol_archive(&[0, 4], b"ONE\0TWO\0"))?.into_index();
+    assert_eq!(
+        distinct.sequence_symbols(),
+        [Some("ONE".to_owned()), Some("TWO".to_owned())]
+    );
+
+    let mut name = vec![b'A'; 60_000];
+    name.push(0);
+    assert!(matches!(
+        Sdat::parse(&symbol_archive(&vec![0; 8_192], &name)),
+        Err(FormatError::TooManyRecords {
+            table: "SDAT_SYMB_names",
+            count: 120_000,
+            max: 92_785,
+        })
     ));
     Ok(())
 }

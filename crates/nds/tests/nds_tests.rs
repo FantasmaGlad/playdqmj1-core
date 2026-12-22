@@ -1,9 +1,15 @@
 use playdqmj1_nds::digest::{RomHasher, sha256};
-use playdqmj1_nds::nitrofs::MAX_FAT_ENTRIES;
+use playdqmj1_nds::nitrofs::{MAX_DIR_DEPTH, MAX_FAT_ENTRIES};
 use playdqmj1_nds::{
-    Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs, Region,
+    Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs, NitroIndex, Region,
     RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange, nds_crc16,
 };
+
+fn read_eur() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let path = std::env::var("PLAYDQMJ1_ROM_EUR")
+        .map_err(|err| format!("PLAYDQMJ1_ROM_EUR must name a EUR ROM: {err}"))?;
+    std::fs::read(&path).map_err(|err| format!("{path}: {err}").into())
+}
 
 fn build_synthetic_rom(game_code: [u8; 4]) -> Vec<u8> {
     let mut rom = vec![0u8; 0x3000];
@@ -165,62 +171,45 @@ fn detects_fnt_directory_cycle() {
     assert!(matches!(res, Err(NdsError::DirectoryCycle(0xF000))));
 }
 
-#[test]
-fn rejects_fnt_entry_explosion_across_shared_subtables() {
-    let dir_count: u16 = 200;
-    let files_per_dir: usize = 400;
+fn shared_subtable_fnt(dir_count: u16, dir_name: &str, file_names: &[&str]) -> Vec<u8> {
+    let byte = |len: usize| u8::try_from(len).unwrap_or(0);
     let main_len = usize::from(dir_count) * 8;
-
     let mut root_sub = Vec::new();
     for idx in 1..dir_count {
-        let name = format!("d{idx}");
-        let tag = 0x80u8 | u8::try_from(name.len()).unwrap_or(0);
-        root_sub.push(tag);
-        root_sub.extend_from_slice(name.as_bytes());
+        root_sub.push(0x80 | byte(dir_name.len()));
+        root_sub.extend_from_slice(dir_name.as_bytes());
         root_sub.extend_from_slice(&(0xF000u16 + idx).to_le_bytes());
     }
     root_sub.push(0);
 
-    let shared_sub_off = u32::try_from(main_len + root_sub.len()).unwrap_or(0);
-    let mut shared_sub = Vec::new();
-    for idx in 0..files_per_dir {
-        let name = format!("f{idx}");
-        shared_sub.push(u8::try_from(name.len()).unwrap_or(0));
-        shared_sub.extend_from_slice(name.as_bytes());
-    }
-    shared_sub.push(0);
-
-    let mut fnt = Vec::with_capacity(main_len + root_sub.len() + shared_sub.len());
-    fnt.extend_from_slice(&u32::try_from(main_len).unwrap_or(0).to_le_bytes());
+    let offset = |at: usize| u32::try_from(at).unwrap_or(0).to_le_bytes();
+    let mut fnt = Vec::new();
+    fnt.extend_from_slice(&offset(main_len));
     fnt.extend_from_slice(&0u16.to_le_bytes());
     fnt.extend_from_slice(&dir_count.to_le_bytes());
     for _ in 1..dir_count {
-        fnt.extend_from_slice(&shared_sub_off.to_le_bytes());
+        fnt.extend_from_slice(&offset(main_len + root_sub.len()));
         fnt.extend_from_slice(&0u16.to_le_bytes());
         fnt.extend_from_slice(&0xF000u16.to_le_bytes());
     }
     fnt.extend_from_slice(&root_sub);
-    fnt.extend_from_slice(&shared_sub);
-
-    let fat_off = u32::try_from(fnt.len()).unwrap_or(0);
-    let fat_size = u32::try_from(files_per_dir * 8).unwrap_or(0);
-    let mut rom = fnt;
-    for _ in 0..files_per_dir {
-        rom.extend_from_slice(&0u32.to_le_bytes());
-        rom.extend_from_slice(&1u32.to_le_bytes());
+    for name in file_names {
+        fnt.push(byte(name.len()));
+        fnt.extend_from_slice(name.as_bytes());
     }
+    fnt.push(0);
+    fnt
+}
 
-    let res = NitroFs::parse(
-        &rom,
-        TableRange {
-            offset: 0,
-            size: fat_off,
-        },
-        TableRange {
-            offset: fat_off,
-            size: fat_size,
-        },
-    );
+fn unit_fat(count: usize) -> Vec<u8> {
+    [0, 0, 0, 0, 1, 0, 0, 0].repeat(count)
+}
+
+#[test]
+fn rejects_fnt_entry_explosion_across_shared_subtables() {
+    let names = vec!["f"; 9_000];
+    let fnt = shared_subtable_fnt(9, "d", &names);
+    let res = NitroIndex::from_tables(&fnt, &unit_fat(names.len()), 1);
     assert!(matches!(
         res,
         Err(NdsError::TooManyEntries {
@@ -229,6 +218,40 @@ fn rejects_fnt_entry_explosion_across_shared_subtables() {
             ..
         })
     ));
+}
+
+#[test]
+fn rejects_fnt_path_explosion_across_shared_subtables() {
+    let dir_name = "d".repeat(127);
+    let file_name = "f".repeat(127);
+    let names = vec![file_name.as_str(); 60];
+    let fnt = shared_subtable_fnt(60, &dir_name, &names);
+    let max = fnt.len() * MAX_DIR_DEPTH;
+    let res = NitroIndex::from_tables(&fnt, &unit_fat(names.len()), 1);
+    assert_eq!(
+        res.err(),
+        Some(NdsError::TooManyEntries {
+            section: "fnt_path_bytes",
+            count: max - max % 255 + 255,
+            max,
+        })
+    );
+}
+
+#[test]
+fn path_lookup_returns_the_last_entry_of_a_repeated_path() -> Result<(), NdsError> {
+    let fnt = shared_subtable_fnt(3, "d", &["b", "a", "b"]);
+    let index = NitroIndex::from_tables(&fnt, &unit_fat(3), 1)?;
+    assert_eq!(index.entries().len(), 6);
+    let position = |path: &str| {
+        let found = index.entry_by_path(path)?;
+        index.entries().iter().position(|e| core::ptr::eq(e, found))
+    };
+    assert_eq!(position("d/a"), Some(4));
+    assert_eq!(position("d/b"), Some(5));
+    assert_eq!(position("d/c"), None);
+    assert_eq!(position(""), None);
+    Ok(())
 }
 
 #[test]
@@ -349,12 +372,9 @@ fn region_profiles_cover_eur_usa_jpn() -> Result<(), NdsError> {
 }
 
 #[test]
-fn validates_real_eur_rom_when_present() -> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn validates_real_eur_rom() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = read_eur()?;
     let rom = Rom::parse(&bytes)?;
     assert_eq!(rom.header().title_str(), "DQM:JOKER");
     assert_eq!(rom.header().game_code_str(), "AJRP");
@@ -453,13 +473,9 @@ fn rom_index_rejects_fat_entries_beyond_the_declared_length() -> Result<(), NdsE
 }
 
 #[test]
-fn real_eur_rom_index_matches_borrowed_parse_when_present() -> Result<(), Box<dyn std::error::Error>>
-{
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn real_eur_rom_index_matches_borrowed_parse() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = read_eur()?;
     let index = RomIndex::parse(&bytes)?;
     assert_eq!(index.entries().len(), 3_845);
     assert_eq!(index.nitro().fat().len(), 3_848);

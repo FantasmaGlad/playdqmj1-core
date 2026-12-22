@@ -1,75 +1,26 @@
 #![no_main]
 
+mod media;
+
 use libfuzzer_sys::fuzz_target;
-use playdqmj1_core::formats::audio::sbnk::Sbnk;
-use playdqmj1_core::formats::audio::sseq::Sseq;
-use playdqmj1_core::formats::audio::swar::Swar;
-use playdqmj1_core::formats::audio::wave::{decode_ima_adpcm, decode_wave};
-use playdqmj1_core::formats::audio::{Sdat, SdatIndex};
-use playdqmj1_core::formats::g2d::ncgr::{Ncgr, RawTiles};
-use playdqmj1_core::formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
-use playdqmj1_core::formats::g2d::nscr::{Nscr, RawScreen};
-use playdqmj1_core::formats::g3d::gx::GxStream;
-use playdqmj1_core::formats::g3d::nsbca::Nsbca;
-use playdqmj1_core::formats::g3d::nsbma::Nsbma;
-use playdqmj1_core::formats::g3d::nsbmd::Nsbmd;
-use playdqmj1_core::formats::g3d::nsbta::Nsbta;
-use playdqmj1_core::formats::g3d::nsbtx::Nsbtx;
-use playdqmj1_core::formats::g3d::sbc::RenderStream;
-use playdqmj1_core::formats::g3d::texture::decode_texture;
+use media::container::Damage;
+use media::{animation, archive, model, raw, sound, texture};
 
 fuzz_target!(|data: &[u8]| {
-    if let Ok(model) = Nsbmd::parse(data) {
-        for info in model.models() {
-            let _ = info.pos_scale();
-            let _ = info.materials();
-            let _ = info.nodes();
-            let _ = info.inverse_binds();
-            if let Ok(stream) = info.render_commands() {
-                for command in stream.flatten() {
-                    command.blend_terms().for_each(drop);
-                }
-            }
-            for polygon in info.polygons().into_iter().flatten() {
-                polygon.commands().for_each(drop);
-            }
-        }
+    let Some((&format, body)) = data.split_first() else {
+        return;
+    };
+    let Some((damage, seeds)) = Damage::split(body) else {
+        return;
+    };
+    match format % 8 {
+        0 => raw::fuzz(body),
+        1 => model::fuzz(damage, seeds),
+        2 => texture::fuzz(damage, seeds),
+        3 => animation::fuzz(damage, seeds),
+        4 => archive::fuzz(damage, seeds),
+        5 => sound::fuzz_sequence(damage, seeds),
+        6 => sound::fuzz_bank(damage, seeds),
+        _ => sound::fuzz_waves(damage, seeds),
     }
-    GxStream::new(data).for_each(drop);
-    if let Ok(btx) = Nsbtx::parse(data) {
-        let palette = btx.tex0.palettes().first();
-        for texture in btx.tex0.textures() {
-            let _ = decode_texture(&btx.tex0, texture, palette);
-        }
-    }
-    let _ = Nsbca::parse(data);
-    let _ = Nsbta::parse(data);
-    let _ = Nsbma::parse(data);
-    let _ = Nclr::parse(data);
-    let _ = Ncgr::parse(data);
-    let _ = Nscr::parse(data);
-    let _ = RawPalette::parse(data);
-    let _ = RawTiles::parse(data, ColorDepth::Bpp4);
-    let _ = RawScreen::parse(data);
-    if let Ok(sdat) = Sdat::parse(data) {
-        let _ = sdat.sequence_symbols();
-    }
-    if let Ok(head_len) = SdatIndex::head_len(data) {
-        let _ = SdatIndex::parse(&data[..head_len.min(data.len())], data.len());
-    }
-    RenderStream::new(data).for_each(drop);
-    let _ = Sseq::parse(data);
-    if let Ok(bank) = Sbnk::parse(data) {
-        for record in bank.instruments().iter().flatten() {
-            if let Ok(instrument) = record.instrument() {
-                let _ = instrument.resolve(data.first().copied().unwrap_or(60));
-            }
-        }
-    }
-    if let Ok(swar) = Swar::parse(data) {
-        for swav in swar.waves() {
-            let _ = decode_wave(swav);
-        }
-    }
-    let _ = decode_ima_adpcm(data);
 });

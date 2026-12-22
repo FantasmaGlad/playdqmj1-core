@@ -1,3 +1,5 @@
+mod rom;
+
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::sbnk::Sbnk;
 use playdqmj1_formats::audio::sseq::Sseq;
@@ -5,94 +7,52 @@ use playdqmj1_formats::audio::swar::Swar;
 use playdqmj1_formats::audio::wave::decode_wave;
 use playdqmj1_formats::audio::{SDAT_HEADER_LEN, Sdat, SdatIndex};
 use playdqmj1_formats::g2d::bgr555_to_rgba;
-use playdqmj1_formats::g2d::ncgr::{Ncgr, RawTiles};
-use playdqmj1_formats::g2d::nclr::{ColorDepth, Nclr, RawPalette};
-use playdqmj1_formats::g2d::nscr::{Nscr, RawScreen};
+use playdqmj1_formats::g2d::ncgr::RawTiles;
+use playdqmj1_formats::g2d::nclr::{ColorDepth, RawPalette};
+use playdqmj1_formats::g2d::nscr::{RawScreen, ScreenEntry};
 use playdqmj1_formats::g3d::NitroDict;
 use playdqmj1_formats::g3d::model::{MaterialSet, ModelInfo};
+use playdqmj1_formats::g3d::name::ResourceName;
 use playdqmj1_formats::g3d::nsbca::Nsbca;
 use playdqmj1_formats::g3d::nsbma::Nsbma;
 use playdqmj1_formats::g3d::nsbmd::Nsbmd;
 use playdqmj1_formats::g3d::nsbta::Nsbta;
-use playdqmj1_formats::g3d::nsbtx::{Nsbtx, Tex0};
+use playdqmj1_formats::g3d::nsbtx::{Nsbtx, PaletteInfo, Tex0, TextureFormat, TextureInfo};
 use playdqmj1_formats::g3d::sbc::RenderCommand;
 use playdqmj1_formats::g3d::texture::decode_texture;
 use playdqmj1_nds::{FpkArchive, Rom};
 
 #[test]
-fn parses_synthetic_nitro_2d_formats() -> Result<(), FormatError> {
+fn parses_synthetic_raw_2d_formats() -> Result<(), FormatError> {
     assert_eq!(bgr555_to_rgba(0x001F, true), [255, 0, 0, 255]);
     assert_eq!(bgr555_to_rgba(0x03E0, true), [0, 255, 0, 255]);
     assert_eq!(bgr555_to_rgba(0x7C00, true), [0, 0, 255, 255]);
     assert_eq!(bgr555_to_rgba(0x7FFF, false), [255, 255, 255, 0]);
 
-    let mut pal_buf = Vec::new();
-    pal_buf.extend_from_slice(b"RLCN");
-    pal_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    pal_buf.extend_from_slice(&0x0100u16.to_le_bytes());
-    pal_buf.extend_from_slice(&44u32.to_le_bytes());
-    pal_buf.extend_from_slice(&16u16.to_le_bytes());
-    pal_buf.extend_from_slice(&1u16.to_le_bytes());
-    pal_buf.extend_from_slice(b"TTLP");
-    pal_buf.extend_from_slice(&28u32.to_le_bytes());
-    pal_buf.extend_from_slice(&3u32.to_le_bytes());
-    pal_buf.extend_from_slice(&0u32.to_le_bytes());
-    pal_buf.extend_from_slice(&4u32.to_le_bytes());
-    pal_buf.extend_from_slice(&16u32.to_le_bytes());
-    pal_buf.extend_from_slice(&0x0000u16.to_le_bytes());
-    pal_buf.extend_from_slice(&0x001Fu16.to_le_bytes());
-    let pal = Nclr::parse(&pal_buf)?;
-    assert_eq!(pal.depth, ColorDepth::Bpp4);
+    let pal = RawPalette::parse(&[0x00, 0x00, 0x1F, 0x00])?;
     assert_eq!(pal.color_count(), 2);
+    assert_eq!(pal.color_rgba(0), Some([0, 0, 0, 0]));
     assert_eq!(pal.color_rgba(1), Some([255, 0, 0, 255]));
+    assert_eq!(pal.color_rgba(2), None);
 
-    let mut tiles_buf = Vec::new();
-    tiles_buf.extend_from_slice(b"RGCN");
-    tiles_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    tiles_buf.extend_from_slice(&0x0101u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&80u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&16u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(b"RAHC");
-    tiles_buf.extend_from_slice(&64u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&1u16.to_le_bytes());
-    tiles_buf.extend_from_slice(&3u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&0u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&0u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&32u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&24u32.to_le_bytes());
-    tiles_buf.extend_from_slice(&[0x12u8; 32]);
-    let chr = Ncgr::parse(&tiles_buf)?;
-    assert_eq!(chr.tiles_x, 1);
-    assert_eq!(chr.tiles_y, 1);
-    assert_eq!(chr.tile_bytes().len(), 32);
+    let tiles = RawTiles::parse(&[0x12; 64], ColorDepth::Bpp4)?;
+    assert_eq!(tiles.tile_count(), 2);
+    assert_eq!(
+        RawTiles::parse(tiles.as_bytes(), ColorDepth::Bpp8)?.tile_count(),
+        1
+    );
 
-    let mut screen_buf = Vec::new();
-    screen_buf.extend_from_slice(b"RCSN");
-    screen_buf.extend_from_slice(&0xFEFFu16.to_le_bytes());
-    screen_buf.extend_from_slice(&0x0100u16.to_le_bytes());
-    screen_buf.extend_from_slice(&40u32.to_le_bytes());
-    screen_buf.extend_from_slice(&16u16.to_le_bytes());
-    screen_buf.extend_from_slice(&1u16.to_le_bytes());
-    screen_buf.extend_from_slice(b"NRCS");
-    screen_buf.extend_from_slice(&24u32.to_le_bytes());
-    screen_buf.extend_from_slice(&8u16.to_le_bytes());
-    screen_buf.extend_from_slice(&8u16.to_le_bytes());
-    screen_buf.extend_from_slice(&0u32.to_le_bytes());
-    screen_buf.extend_from_slice(&4u32.to_le_bytes());
-    screen_buf.extend_from_slice(&0x2C05u16.to_le_bytes());
-    screen_buf.extend_from_slice(&0x0001u16.to_le_bytes());
-    let scr = Nscr::parse(&screen_buf)?;
-    assert_eq!(scr.entry_count(), 2);
-    let e0 = scr.get(0);
-    assert!(e0.is_some());
-    if let Some(entry) = e0 {
-        assert_eq!(entry.tile_index, 5);
-        assert!(entry.flip_x);
-        assert!(entry.flip_y);
-        assert_eq!(entry.palette_index, 2);
-    }
+    let screen = RawScreen::parse(&[0x05, 0x2C, 0x01, 0x00])?;
+    assert_eq!(screen.entry_count(), 2);
+    assert_eq!(
+        screen.get(0),
+        Some(ScreenEntry {
+            tile_index: 5,
+            flip_x: true,
+            flip_y: true,
+            palette_index: 2,
+        })
+    );
     Ok(())
 }
 
@@ -103,9 +63,9 @@ fn rejects_corrupt_media_inputs_without_panicking() {
     assert!(Nsbca::parse(b"BAD!").is_err());
     assert!(Nsbta::parse(b"BAD!").is_err());
     assert!(Nsbma::parse(b"BAD!").is_err());
-    assert!(Ncgr::parse(b"BAD!").is_err());
-    assert!(Nclr::parse(b"BAD!").is_err());
-    assert!(Nscr::parse(b"BAD!").is_err());
+    assert!(RawPalette::parse(b"BAD").is_err());
+    assert!(RawTiles::parse(b"BAD!", ColorDepth::Bpp4).is_err());
+    assert!(RawScreen::parse(b"BAD").is_err());
     assert!(Sdat::parse(b"BAD!").is_err());
     assert!(Sseq::parse(b"BAD!").is_err());
     assert!(Sbnk::parse(b"BAD!").is_err());
@@ -163,13 +123,143 @@ fn rejects_small_nsbmd_block_size_and_high_dict_offset() {
     ));
 
     assert!(matches!(
-        NitroDict::parse(&[0u8; 8], usize::MAX - 2, "MDL0"),
+        NitroDict::parse(&[0u8; 8], usize::MAX - 2),
         Err(FormatError::Truncated { .. })
     ));
     assert!(matches!(
-        NitroDict::parse(&[0u8; 4], usize::MAX, "MDL0"),
+        NitroDict::parse(&[0u8; 4], usize::MAX),
         Err(FormatError::Truncated { .. })
     ));
+}
+
+#[test]
+fn reports_the_block_missing_from_a_nitro_container() {
+    let mut buf = build_minimal_nsbmd_with_block_size(40);
+    assert!(Nsbmd::parse(&buf).is_ok());
+    buf[20..24].copy_from_slice(b"TEX0");
+    assert_eq!(
+        Nsbmd::parse(&buf),
+        Err(FormatError::MissingBlock {
+            format: "NSBMD",
+            magic: *b"MDL0",
+        })
+    );
+    assert_eq!(
+        Nsbtx::parse(&buf),
+        Err(FormatError::InvalidMagic {
+            expected: *b"BTX0",
+            actual: *b"BMD0",
+        })
+    );
+    buf[4] = 0;
+    assert_eq!(Nsbmd::parse(&buf), Err(FormatError::InvalidBom(0xFE00)));
+    assert_eq!(
+        Nsbmd::parse(&buf[..15]),
+        Err(FormatError::Truncated {
+            expected: 16,
+            actual: 15,
+        })
+    );
+}
+
+#[test]
+fn resource_names_keep_bytes_that_are_not_text() -> Result<(), FormatError> {
+    let mut buf = build_minimal_nsbmd_with_block_size(40);
+    let name_at = buf.windows(4).position(|w| w == b"hero").unwrap_or(0);
+    buf[name_at + 2..name_at + 4].copy_from_slice(&[0x82, 0x8A]);
+    let parsed = Nsbmd::parse(&buf)?;
+    let names: Vec<_> = parsed.models().iter().map(|model| model.name).collect();
+    assert_eq!(names, [ResourceName::from_padded(b"he\x82\x8A\0\0")]);
+    assert_eq!(names[0].as_bytes(), b"he\x82\x8A");
+    assert_eq!(names[0].to_string(), "he{82}{8a}");
+    assert!(names[0].matches_text("he{82}{8a}"));
+    assert!(!names[0].matches_text("he"));
+    assert!(!names[0].matches_text(""));
+    Ok(())
+}
+
+#[test]
+fn resource_name_text_is_unique_and_debug_output_is_escaped() {
+    let byte = ResourceName::from_padded(b"\x82");
+    let literal = ResourceName::from_padded(b"{82}");
+    assert_eq!(byte.to_string(), "{82}");
+    assert_eq!(literal.to_string(), "{7b}82}");
+    assert!(byte.matches_text("{82}") && !literal.matches_text("{82}"));
+    assert!(literal.matches_text("{7b}82}") && !byte.matches_text("{7b}82}"));
+
+    let text = "a\u{1b}[31m\n\"b'\u{e9}";
+    let name = ResourceName::from_padded(text.as_bytes());
+    assert_eq!(format!("{name:?}"), format!("{text:?}"));
+    assert_eq!(
+        format!("{:?}", ResourceName::from_padded(b"\x1b\"\x82")),
+        r#""\x1b\"\x82""#
+    );
+}
+
+fn tex0_with_palette_bytes(palette: [u8; 8]) -> Vec<u8> {
+    let mut block = vec![0; 0x44];
+    block[..4].copy_from_slice(b"TEX0");
+    block[0x0E] = 0x3C;
+    block[0x30] = 1;
+    block[0x34] = 0x3C;
+    block[0x38] = 0x44;
+    block.extend_from_slice(&palette);
+    block
+}
+
+#[test]
+fn oversized_textures_fail_on_their_source_before_the_image_exists() -> Result<(), FormatError> {
+    let block = tex0_with_palette_bytes([0x1F; 8]);
+    let tex0 = Tex0::parse_block(&block)?;
+    assert_eq!(tex0.palette_data(), [0x1F; 8]);
+    let decode = |format, palette_offset: Option<u32>| {
+        let texture = TextureInfo {
+            name: ResourceName::from_padded(b"big"),
+            vram_offset: 0,
+            width: 1_024,
+            height: 1_024,
+            format,
+            color0_transparent: false,
+            flags: 0,
+        };
+        let palette = palette_offset.map(|offset| PaletteInfo {
+            name: ResourceName::from_padded(b"big"),
+            offset,
+            color4_flag: false,
+        });
+        decode_texture(&tex0, &texture, palette.as_ref()).err()
+    };
+    let truncated = |expected| {
+        Some(FormatError::Truncated {
+            expected,
+            actual: 0,
+        })
+    };
+    let no_palette = |offset| {
+        Some(FormatError::InvalidBlock {
+            format: "TEX0_palette",
+            offset,
+            size: 8,
+        })
+    };
+    assert!(matches!(
+        decode(TextureFormat::None, Some(0)),
+        Some(FormatError::UnknownRecord { .. })
+    ));
+    assert_eq!(decode(TextureFormat::Direct16, None), truncated(1 << 21));
+    for (format, texel_bytes) in [
+        (TextureFormat::Color4, 1 << 18),
+        (TextureFormat::Color16, 1 << 19),
+        (TextureFormat::Color256, 1 << 20),
+        (TextureFormat::A3I5, 1 << 20),
+        (TextureFormat::A5I3, 1 << 20),
+        (TextureFormat::Compressed4x4, 1 << 18),
+    ] {
+        assert_eq!(decode(format, Some(0)), truncated(texel_bytes));
+        assert_eq!(decode(format, None), no_palette(0));
+        assert_eq!(decode(format, Some(8)), no_palette(8));
+    }
+    Ok(())
 }
 
 fn decode_bound_textures(
@@ -178,7 +268,8 @@ fn decode_bound_textures(
     decoded: &mut usize,
 ) -> Result<(), FormatError> {
     for binding in &set.textures {
-        let Some(texture) = tex0.texture(binding.name) else {
+        assert_ne!(binding.name.as_bytes(), []);
+        let Some(texture) = tex0.texture(&binding.name.to_string()) else {
             continue;
         };
         for &material in binding.materials {
@@ -186,7 +277,7 @@ fn decode_bound_textures(
                 .palettes
                 .iter()
                 .find(|p| p.materials.contains(&material))
-                .and_then(|p| tex0.palette(p.name));
+                .and_then(|p| tex0.palette(&p.name.to_string()));
             let image = decode_texture(tex0, texture, palette)?;
             assert_eq!(
                 image.pixels.len(),
@@ -271,13 +362,9 @@ fn check_g3d_blob(blob: &[u8], counts: &mut [usize; 6]) -> Result<(), FormatErro
 }
 
 #[test]
-fn parses_all_real_eur_3d_2d_and_audio_assets_when_present()
--> Result<(), Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(());
-    }
-    let bytes = std::fs::read(rom_path)?;
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn parses_all_real_eur_3d_2d_and_audio_assets() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
 

@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BTX0_MAGIC: [u8; 4] = *b"BTX0";
@@ -35,7 +36,7 @@ impl TextureFormat {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TextureInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub vram_offset: u32,
     pub width: u16,
     pub height: u16,
@@ -46,7 +47,7 @@ pub struct TextureInfo<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PaletteInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub offset: u32,
     pub color4_flag: bool,
 }
@@ -126,11 +127,11 @@ impl<'a> Tex0<'a> {
     }
 
     pub fn palette(&self, name: &str) -> Option<&PaletteInfo<'a>> {
-        self.palettes.iter().find(|p| p.name == name)
+        self.palettes.iter().find(|p| p.name.matches_text(name))
     }
 
     pub fn texture(&self, name: &str) -> Option<&TextureInfo<'a>> {
-        self.textures.iter().find(|t| t.name == name)
+        self.textures.iter().find(|t| t.name.matches_text(name))
     }
 
     pub fn palette_data(&self) -> &'a [u8] {
@@ -147,12 +148,7 @@ pub struct Nsbtx<'a> {
 impl<'a> Nsbtx<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BTX0_MAGIC, "NSBTX")?;
-        let tex_block = nitro
-            .find_block(TEX0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: TEX0_MAGIC,
-                actual: [0; 4],
-            })?;
+        let tex_block = nitro.require_block(TEX0_MAGIC, "NSBTX")?;
         Ok(Self {
             version: nitro.header.version,
             tex0: Tex0::parse_block(tex_block)?,
@@ -161,7 +157,7 @@ impl<'a> Nsbtx<'a> {
 }
 
 fn parse_textures(block: &[u8], dict_offset: usize) -> Result<Vec<TextureInfo<'_>>, FormatError> {
-    let dict = NitroDict::parse(block, dict_offset, "TEX0_tex")?;
+    let dict = NitroDict::parse(block, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {
@@ -182,7 +178,7 @@ fn parse_textures(block: &[u8], dict_offset: usize) -> Result<Vec<TextureInfo<'_
 }
 
 fn parse_palettes(block: &[u8], dict_offset: usize) -> Result<Vec<PaletteInfo<'_>>, FormatError> {
-    let dict = NitroDict::parse(block, dict_offset, "TEX0_pal")?;
+    let dict = NitroDict::parse(block, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {

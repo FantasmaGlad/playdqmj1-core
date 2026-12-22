@@ -35,9 +35,9 @@ pub enum FormatError {
         offset: usize,
         size: usize,
     },
-    UnsupportedVersion {
+    MissingBlock {
         format: &'static str,
-        version: u16,
+        magic: [u8; 4],
     },
     InvalidBom(u16),
     UnknownRecord {
@@ -98,8 +98,8 @@ impl fmt::Display for FormatError {
                     "invalid {format} block: offset={offset:#x}, size={size:#x}"
                 )
             }
-            Self::UnsupportedVersion { format, version } => {
-                write!(f, "unsupported {format} version: {version:#06x}")
+            Self::MissingBlock { format, magic } => {
+                write!(f, "{format} has no {magic:?} block")
             }
             Self::InvalidBom(bom) => write!(f, "invalid byte order mark: {bom:#06x}"),
             Self::UnknownRecord { table, kind } => {

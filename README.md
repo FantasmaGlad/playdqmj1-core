@@ -1,28 +1,46 @@
-# playdqmj1-core
+<p align="center">
+  <img src="docs/cover.png" width="240" alt="Cover art of Dragon Quest Monsters: Joker">
+</p>
 
-Core Rust library for PlayDQMJ1, a reimplementation of Dragon Quest Monsters: Joker. It provides deterministic game formats, save handling, battle simulation, and binary protocol modules shared by the client, server, and tooling.
+<h1 align="center">playdqmj1-core</h1>
 
-## Workspace
+<p align="center">
+  Game formats, deterministic battles and network protocol of PlayDQMJ1, as Rust libraries.
+</p>
 
-| Crate | Role |
-| :--- | :--- |
-| `playdqmj1-nds` | Nintendo DS ROM, NitroFS, overlays, and archives |
-| `playdqmj1-formats` | Game tables, text, 3D, 2D, and audio formats |
-| `playdqmj1-save` | Nintendo DS save image reader and writer |
-| `playdqmj1-sim` | Deterministic `no_std` battle PRNG, damage formulas, and turn engine |
-| `playdqmj1-proto` | Zero-allocation `no_std` binary protocol, Ed25519 identity framing, and PoW |
-| `playdqmj1-core` | Unified facade crate for core game modules |
+<p align="center">
+  <a href="https://play.dqmj1.wiki"><b>Play</b></a> ·
+  <a href="https://github.com/FantasmaGlad/playdqmj1-client"><b>The game</b></a> ·
+  <a href="docs/SECURITY.md">Security</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/FantasmaGlad/playdqmj1-core/actions/workflows/ci.yml"><img src="https://github.com/FantasmaGlad/playdqmj1-core/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="License: MIT"></a>
+</p>
+
+## Install
+
+```sh
+cargo add --git https://github.com/FantasmaGlad/playdqmj1-core playdqmj1-core
+```
+
+No game data is included. Reading a ROM needs your own copy of the game.
+
+## Security
+
+Report a vulnerability privately: [security policy](docs/SECURITY.md).
 
 ## Related
 
-| Repository | Role |
+| Repository | Content |
 | :--- | :--- |
-| [playdqmj1-core](https://github.com/FantasmaGlad/playdqmj1-core) | Core formats, save handling, deterministic battle simulation, and binary protocol |
-| [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM extraction, inspection, and differential verification tools |
-| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | Native and WebAssembly renderer, DS audio synthesizer, and F3 diagnostics |
-| [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | WebSocket PvP server, ranked results, and public HTTP API |
-| [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | Game page and public portal for play.dqmj1.wiki |
+| [playdqmj1-client](https://github.com/FantasmaGlad/playdqmj1-client) | The game, for desktop and browser |
+| [playdqmj1-web](https://github.com/FantasmaGlad/playdqmj1-web) | [play.dqmj1.wiki](https://play.dqmj1.wiki) |
+| [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | PvP server and public API |
+| [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM tools and verification |
+| [playdqmj1-security](https://github.com/FantasmaGlad/playdqmj1-security) | Vulnerability reports and release keys |
 
 ## License
 
-MIT: [LICENSE](LICENSE).
+MIT: [LICENSE](LICENSE). The cover art belongs to Square Enix and is not covered by this license.

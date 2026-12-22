@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use crate::error::{FormatError, read_u16_le, read_u32_le};
+use crate::g3d::name::ResourceName;
 use crate::g3d::{NitroDict, NitroFile};
 
 pub const BCA0_MAGIC: [u8; 4] = *b"BCA0";
@@ -8,7 +9,7 @@ pub const JNT0_MAGIC: [u8; 4] = *b"JNT0";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct JointAnimInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub frame_count: u16,
     pub node_count: u16,
     pub flags: u32,
@@ -24,13 +25,8 @@ pub struct Nsbca<'a> {
 impl<'a> Nsbca<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         let nitro = NitroFile::parse(data, BCA0_MAGIC, "NSBCA")?;
-        let jnt_block = nitro
-            .find_block(JNT0_MAGIC)
-            .ok_or(FormatError::InvalidMagic {
-                expected: JNT0_MAGIC,
-                actual: [0; 4],
-            })?;
-        let dict = NitroDict::parse(jnt_block, 8, "JNT0")?;
+        let jnt_block = nitro.require_block(JNT0_MAGIC, "NSBCA")?;
+        let dict = NitroDict::parse(jnt_block, 8)?;
         let mut animations = Vec::with_capacity(dict.len());
         for entry in dict.entries() {
             let offset = read_u32_le(entry.data, 0)? as usize;

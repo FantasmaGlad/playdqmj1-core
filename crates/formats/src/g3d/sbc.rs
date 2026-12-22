@@ -186,7 +186,7 @@ impl<'a> Iterator for RenderStream<'a> {
     type Item = Result<RenderCommand<'a>, FormatError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.done || self.cursor >= self.bytes.len() {
+        if self.done {
             return None;
         }
         let command = self.read();

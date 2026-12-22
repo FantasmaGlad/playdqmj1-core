@@ -19,17 +19,7 @@ impl<'a> SubPack<'a> {
                 max: MAX_SUBPACK_ENTRIES,
             });
         }
-        let header_end = 4usize
-            .checked_add(count.checked_mul(8).ok_or(NdsError::TooManyEntries {
-                section: "subpack",
-                count,
-                max: MAX_SUBPACK_ENTRIES,
-            })?)
-            .ok_or(NdsError::TooManyEntries {
-                section: "subpack",
-                count,
-                max: MAX_SUBPACK_ENTRIES,
-            })?;
+        let header_end = 4 + count * 8;
         if data.len() < header_end {
             return Err(NdsError::Truncated {
                 expected: header_end,

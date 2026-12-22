@@ -8,14 +8,16 @@ pub use index::SdatIndex;
 
 use alloc::string::String;
 
-use crate::error::FormatError;
+use crate::error::{FormatError, read_u32_le};
 
 pub const SDAT_MAGIC: [u8; 4] = *b"SDAT";
 pub const SYMB_MAGIC: [u8; 4] = *b"SYMB";
 pub const INFO_MAGIC: [u8; 4] = *b"INFO";
 pub const FAT_MAGIC: [u8; 4] = *b"FAT ";
+pub const DATA_MAGIC: [u8; 4] = *b"DATA";
 pub const MAX_SDAT_RECORDS: usize = 8_192;
 pub const SDAT_HEADER_LEN: usize = 0x40;
+const DATA_COUNT_OFFSET: usize = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SeqInfo {
@@ -105,4 +107,27 @@ impl<'a> Sdat<'a> {
             size,
         })
     }
+}
+
+fn record_table<'a>(
+    block: &'a [u8],
+    count_offset: usize,
+    format: &'static str,
+    max: usize,
+) -> Result<&'a [[u8; 4]], FormatError> {
+    let count = read_u32_le(block, count_offset)? as usize;
+    if count > max {
+        return Err(FormatError::TooManyRecords {
+            table: format,
+            count,
+            max,
+        });
+    }
+    let start = count_offset + 4;
+    let end = start + count * 4;
+    let table = block.get(start..end).ok_or(FormatError::Truncated {
+        expected: end,
+        actual: block.len(),
+    })?;
+    Ok(table.as_chunks().0)
 }

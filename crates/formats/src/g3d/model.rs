@@ -3,6 +3,7 @@ use alloc::vec::Vec;
 use crate::error::{FormatError, read_u16_le, read_u32_le};
 use crate::g3d::NitroDict;
 use crate::g3d::gx::GxStream;
+use crate::g3d::name::ResourceName;
 use crate::g3d::sbc::RenderStream;
 
 pub const NODE_DICT_OFFSET: usize = 0x40;
@@ -14,7 +15,7 @@ const IDENTITY_ROTATION: [i16; 9] = [4096, 0, 0, 0, 4096, 0, 0, 0, 4096];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModelInfo<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub block_size: u32,
     pub node_count: u8,
     pub material_count: u8,
@@ -24,7 +25,7 @@ pub struct ModelInfo<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Polygon<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub display_list: &'a [u8],
 }
 
@@ -36,7 +37,7 @@ impl<'a> Polygon<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Material<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub diffuse_ambient: u32,
     pub specular_emission: u32,
     pub polygon_attr: u32,
@@ -51,7 +52,7 @@ pub struct Material<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MaterialBinding<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub materials: &'a [u8],
 }
 
@@ -64,7 +65,7 @@ pub struct MaterialSet<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Node<'a> {
-    pub name: &'a str,
+    pub name: ResourceName<'a>,
     pub translation: [i32; 3],
     pub rotation: [i16; 9],
     pub scale: [i32; 3],
@@ -94,7 +95,7 @@ impl<'a> ModelInfo<'a> {
 
     pub fn polygons(&self) -> Result<Vec<Polygon<'a>>, FormatError> {
         let section = self.section(0x0C, "MDL0_POLYGON")?;
-        let dict = NitroDict::parse(section, 0, "MDL0_POLYGON")?;
+        let dict = NitroDict::parse(section, 0)?;
         dict.entries()
             .iter()
             .map(|entry| {
@@ -106,7 +107,7 @@ impl<'a> ModelInfo<'a> {
 
     pub fn materials(&self) -> Result<MaterialSet<'a>, FormatError> {
         let section = self.section(0x08, "MDL0_MATERIAL")?;
-        let dict = NitroDict::parse(section, 4, "MDL0_MATERIAL")?;
+        let dict = NitroDict::parse(section, 4)?;
         let materials = dict
             .entries()
             .iter()
@@ -129,7 +130,7 @@ impl<'a> ModelInfo<'a> {
                 expected: NODE_DICT_OFFSET,
                 actual: self.raw.len(),
             })?;
-        let dict = NitroDict::parse(base, 0, "MDL0_NODE")?;
+        let dict = NitroDict::parse(base, 0)?;
         dict.entries()
             .iter()
             .map(|entry| node_at(base, read_u32_le(entry.data, 0)? as usize, entry.name))
@@ -172,7 +173,7 @@ impl<'a> ModelInfo<'a> {
 fn polygon_at<'a>(
     section: &'a [u8],
     header_offset: usize,
-    name: &'a str,
+    name: ResourceName<'a>,
 ) -> Result<Polygon<'a>, FormatError> {
     let invalid = |size| FormatError::InvalidBlock {
         format: "MDL0_POLYGON",
@@ -197,7 +198,7 @@ fn polygon_at<'a>(
 fn material_at<'a>(
     section: &[u8],
     offset: usize,
-    name: &'a str,
+    name: ResourceName<'a>,
 ) -> Result<Material<'a>, FormatError> {
     let record = section.get(offset..).ok_or(FormatError::InvalidBlock {
         format: "MDL0_MATERIAL",
@@ -233,7 +234,7 @@ fn bindings(
     material_count: usize,
 ) -> Result<Vec<MaterialBinding<'_>>, FormatError> {
     let dict_offset = usize::from(read_u16_le(section, dict_pointer)?);
-    let dict = NitroDict::parse(section, dict_offset, "MDL0_BINDING")?;
+    let dict = NitroDict::parse(section, dict_offset)?;
     dict.entries()
         .iter()
         .map(|entry| {
@@ -268,7 +269,11 @@ fn bindings(
         .collect()
 }
 
-fn node_at<'a>(base: &[u8], offset: usize, name: &'a str) -> Result<Node<'a>, FormatError> {
+fn node_at<'a>(
+    base: &[u8],
+    offset: usize,
+    name: ResourceName<'a>,
+) -> Result<Node<'a>, FormatError> {
     let flag = read_u16_le(base, offset)?;
     let mut cursor = offset + 4;
     let mut translation = [0; 3];
