@@ -12,11 +12,12 @@ pub const MAX_FOES: usize = 2 * MAX_TEAM_SIZE;
 
 const MODIFIER_COUNT: usize = EFFECT_COUNT + STAT_COUNT;
 const MAX_MODIFIERS_LEN: usize = 4 + MODIFIER_COUNT;
-const MAX_MONSTER_LEN: usize = 2 + 1 + 16 + 1 + MAX_MODIFIERS_LEN;
+const MAX_MONSTER_LEN: usize = 2 + 1 + 16 + 2 + MAX_MODIFIERS_LEN;
 const MAX_FOE_LEN: usize = 2 + 1 + MAX_MODIFIERS_LEN;
 pub(crate) const MAX_BOARD_LEN: usize = 4 + MAX_TEAM_SIZE * (MAX_MONSTER_LEN + MAX_FOE_LEN);
 
 const ALIVE: u8 = 1 << 3;
+const LEARNED: u8 = 1 << 3;
 const HEADWIND: u8 = 1;
 const SEALED: u8 = 1 << 1;
 const INTERCEPTED: u8 = 1 << 2;
@@ -217,7 +218,9 @@ fn write_monster(w: &mut Writer<'_>, view: &MonsterView) -> Result<(), ProtoErro
     ] {
         w.write_u16(value)?;
     }
-    w.write_u8(view.tension)?;
+    let learned = view.learned_skill;
+    w.write_u8(view.tension | if learned.is_some() { LEARNED } else { 0 })?;
+    learned.map_or(Ok(()), |skill| w.write_u8(skill))?;
     write_modifiers(w, view.stages, &view.effects)
 }
 
@@ -234,9 +237,13 @@ fn read_monster(r: &mut Reader<'_>, slot: u8) -> Result<MonsterView, ProtoError>
         defense: r.read_u16()?,
         agility: r.read_u16()?,
         wisdom: r.read_u16()?,
-        tension: r.read_u8()?,
         ..MonsterView::default()
     };
+    let packed = r.read_u8()?;
+    view.tension = packed & !LEARNED;
+    if packed & LEARNED != 0 {
+        view.learned_skill = Some(r.read_u8()?);
+    }
     (view.stages, view.effects) = read_modifiers(r)?;
     Ok(view)
 }

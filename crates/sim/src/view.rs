@@ -13,6 +13,7 @@ pub struct MonsterView {
     pub defense: u16,
     pub agility: u16,
     pub wisdom: u16,
+    pub learned_skill: Option<u8>,
     pub tension: u8,
     pub stages: StageSet,
     pub effects: EffectSet,

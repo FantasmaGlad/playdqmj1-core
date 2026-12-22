@@ -194,6 +194,7 @@ impl Source<'_> {
             defense: self.stat(),
             agility: self.stat(),
             wisdom: self.stat(),
+            learned_skill: self.flag().then(|| self.byte()),
             tension: self.below(MAX_TENSION + 1),
             stages,
             effects,

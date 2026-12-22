@@ -134,6 +134,7 @@ impl BattleState {
             defense: fighter.current.defense,
             agility: fighter.current.agility,
             wisdom: fighter.current.wisdom,
+            learned_skill: fighter.learned_skill(),
             tension: fighter.tension,
             stages: fighter.stages,
             effects: fighter.effects,

@@ -84,6 +84,7 @@ fn largest_ally(slot: u8) -> MonsterView {
         defense: MAX_STAT_VALUE,
         agility: MAX_STAT_VALUE,
         wisdom: MAX_STAT_VALUE,
+        learned_skill: Some(u8::MAX),
         tension: MAX_TENSION,
         stages,
         effects,
@@ -197,7 +198,7 @@ fn server_limit_is_the_largest_server_payload() -> TestResult {
         assert_eq!(decode_server_frame(&bytes)?, Incoming::Message(message));
         sizes.push(bytes.len() - FRAME_HEADER_LEN);
     }
-    assert_eq!(sizes, [2_871, 2_820, 409, 358]);
+    assert_eq!(sizes, [2_874, 2_820, 412, 358]);
     assert_eq!(sizes.iter().max(), Some(&MAX_SERVER_PAYLOAD));
     for bytes in server_frames()? {
         assert!(bytes.len() - FRAME_HEADER_LEN < MAX_SERVER_PAYLOAD);

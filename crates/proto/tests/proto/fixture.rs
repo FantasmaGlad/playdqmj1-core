@@ -206,6 +206,7 @@ pub fn ally(slot: u8) -> MonsterView {
         defense: 410,
         agility: 150,
         wisdom: 99,
+        learned_skill: Some(77),
         tension: 2,
         stages,
         effects,

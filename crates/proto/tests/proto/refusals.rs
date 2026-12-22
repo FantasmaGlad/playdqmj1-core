@@ -531,13 +531,14 @@ fn board_bytes_out_of_range_are_refused() -> TestResult {
     );
     let marked = Board::new(&[ally(0)], &[foe(4)], SIDES)?;
     let frame = server_frame(&ServerMessage::TurnResolved(resolved(&marked, &[])))?;
+    assert_server_refusals(&frame, &[(49, 8 | 5, view), (49, 1 << 4 | 8, view)]);
     let modifiers = [
-        (54, 0x00),
-        (54, 0x05),
-        (54, 0x35),
-        (55, 0x20),
-        (56, 0x03),
-        (56, 0x33),
+        (55, 0x00),
+        (55, 0x05),
+        (55, 0x35),
+        (56, 0x20),
+        (57, 0x03),
+        (57, 0x33),
     ]
     .map(|(offset, value)| (offset, value, ProtoError::InvalidModifiers));
     assert_server_refusals(&frame, &modifiers);

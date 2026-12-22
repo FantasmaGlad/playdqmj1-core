@@ -1,6 +1,8 @@
-use playdqmj1_sim::{ActiveEffect, BattleState, FoeView, MonsterView, Stage, StatKind};
+use playdqmj1_sim::{
+    ActiveEffect, BattleState, FighterSpec, FoeView, MonsterView, Stage, StatKind,
+};
 
-use crate::fixture::Fault;
+use crate::fixture::{Fault, Scene, cast, fighter};
 use crate::scenes;
 
 fn views(state: &BattleState) -> Vec<(MonsterView, FoeView)> {
@@ -31,5 +33,31 @@ fn a_public_view_shows_conditions_without_their_counters() -> Result<(), Fault> 
         }
     }
     assert!(hidden > 100, "{hidden}");
+    Ok(())
+}
+
+#[test]
+fn a_memorized_skill_is_shown_to_its_owner_and_can_be_ordered() -> Result<(), Fault> {
+    let pupil = FighterSpec {
+        agility: 900,
+        ..fighter(&[197])
+    };
+    let scene = Scene::new(
+        "lesson",
+        (80, 0x1C1C_1C1C),
+        [vec![fighter(&[9])], vec![pupil]],
+    )
+    .turn(&[cast(4, 197, 4), cast(0, 9, 4)])
+    .turn(&[cast(4, 9, 0)]);
+    let learned = |count| -> Result<Option<u8>, Fault> {
+        let state = scene.up_to(count).play()?.state;
+        let view = state.monster_view(4).ok_or("missing fighter")?;
+        assert_eq!(view.learned_skill, state.learned_skill(4));
+        Ok(view.learned_skill)
+    };
+    assert_eq!(
+        [learned(0)?, learned(1)?, learned(2)?],
+        [None, Some(9), Some(9)]
+    );
     Ok(())
 }
