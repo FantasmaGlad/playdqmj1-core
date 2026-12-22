@@ -1,8 +1,9 @@
-use playdqmj1_proto::{ClientMessage, ServerMessage};
 use playdqmj1_proto::{
-    FRAME_HEADER_LEN, Incoming, MAX_CLIENT_PAYLOAD, MAX_SERVER_PAYLOAD, PROTO_MAGIC, PROTO_VERSION,
-    ProtoError, decode_client_frame, decode_server_frame, encode_client_frame,
+    ALG_MASK_ED25519, FRAME_HEADER_LEN, Incoming, MAX_CLIENT_PAYLOAD, MAX_SERVER_PAYLOAD,
+    PROTO_MAGIC, PROTO_VERSION, ProtoError, decode_client_frame, decode_server_frame,
+    encode_client_frame,
 };
+use playdqmj1_proto::{ClientMessage, ServerMessage};
 
 use crate::fixture::{
     TestResult, client_frame, client_frames, client_messages, server_frame, server_frames,
@@ -25,8 +26,17 @@ fn assert_client_canonical(bytes: &[u8]) -> TestResult {
 }
 
 fn assert_server_canonical(bytes: &[u8]) -> TestResult {
-    if let Ok(Incoming::Message(message)) = decode_server_frame(bytes) {
-        assert_eq!(server_frame(&message)?, bytes, "{message:?}");
+    match decode_server_frame(bytes) {
+        Ok(Incoming::Message(ServerMessage::Hello(hello)))
+            if hello.supported_alg_mask != ALG_MASK_ED25519 =>
+        {
+            let refused = ProtoError::InvalidAlgMask(hello.supported_alg_mask);
+            assert_eq!(server_frame(&ServerMessage::Hello(hello)), Err(refused));
+        }
+        Ok(Incoming::Message(message)) => {
+            assert_eq!(server_frame(&message)?, bytes, "{message:?}");
+        }
+        _ => {}
     }
     Ok(())
 }

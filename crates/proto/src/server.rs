@@ -224,8 +224,16 @@ const fn check_difficulty(difficulty: u8) -> Result<u8, ProtoError> {
     }
 }
 
-const fn check_alg_mask(mask: u8) -> Result<u8, ProtoError> {
-    if mask != 0 && mask & !ALG_MASK_ED25519 == 0 {
+const fn check_offered_algorithms(mask: u8) -> Result<u8, ProtoError> {
+    if mask == ALG_MASK_ED25519 {
+        Ok(mask)
+    } else {
+        Err(ProtoError::InvalidAlgMask(mask))
+    }
+}
+
+const fn check_known_algorithm(mask: u8) -> Result<u8, ProtoError> {
+    if mask & ALG_MASK_ED25519 != 0 {
         Ok(mask)
     } else {
         Err(ProtoError::InvalidAlgMask(mask))
@@ -238,7 +246,7 @@ fn write_hello(w: &mut Writer<'_>, hello: &ServerHello) -> Result<(), ProtoError
     w.write_u64(hello.server_time_ms)?;
     w.write_u64(hello.expires_at_ms)?;
     w.write_u8(check_difficulty(hello.pow_difficulty)?)?;
-    w.write_u8(check_alg_mask(hello.supported_alg_mask)?)?;
+    w.write_u8(check_offered_algorithms(hello.supported_alg_mask)?)?;
     write_version(w, hello.server_version)?;
     w.write_u32(hello.capabilities)
 }
@@ -250,7 +258,7 @@ fn read_hello(r: &mut Reader<'_>) -> Result<ServerHello, ProtoError> {
         server_time_ms: r.read_u64()?,
         expires_at_ms: r.read_u64()?,
         pow_difficulty: check_difficulty(r.read_u8()?)?,
-        supported_alg_mask: check_alg_mask(r.read_u8()?)?,
+        supported_alg_mask: check_known_algorithm(r.read_u8()?)?,
         server_version: read_version(r)?,
         capabilities: r.read_u32()?,
     })

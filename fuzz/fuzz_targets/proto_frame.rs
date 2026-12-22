@@ -8,8 +8,8 @@ use playdqmj1_core::proto::{
     Events, FighterStats, Incoming, KeyId, League, MAX_CLIENT_FRAME, MAX_LEVEL, MAX_POW_DIFFICULTY,
     MAX_SERVER_FRAME, MAX_SKILL_POINTS, MAX_STAT_VALUE, MAX_TENSION, MatchEndReason, MatchEnded,
     MatchStarted, MonsterOrigin, Nickname, Notice, NoticeKind, OpponentState, OpponentStatus,
-    OrderList, PROTO_MAGIC, PlayerCard, ProtocolErrorCode, ProtocolErrorFrame, QueueJoin,
-    QueueStatus, RatingChange, RoomCode, RoomCreate, RoomCreated, RoomJoin, RoomStatus,
+    OrderList, PROTO_MAGIC, PlayerCard, ProtoError, ProtocolErrorCode, ProtocolErrorFrame,
+    QueueJoin, QueueStatus, RatingChange, RoomCode, RoomCreate, RoomCreated, RoomJoin, RoomStatus,
     SPECTATOR_SIDE, ServerHello, ServerMessage, SignatureAlgorithm, SignatureVerifier, SkillGroup,
     SubmitOrders, Team, TeamMember, TurnResolved, Version, decode_client_frame,
     decode_server_frame, encode_client_frame, encode_server_frame, seed_commitment,
@@ -576,8 +576,18 @@ fn check_bytes(data: &[u8]) {
     if let Ok(Incoming::Message(message)) = decode_client_frame(data) {
         assert_eq!(check_client(&message), data);
     }
-    if let Ok(Incoming::Message(message)) = decode_server_frame(data) {
-        assert_eq!(check_server(&message), data);
+    match decode_server_frame(data) {
+        Ok(Incoming::Message(ServerMessage::Hello(hello)))
+            if hello.supported_alg_mask != ALG_MASK_ED25519 =>
+        {
+            assert_ne!(hello.supported_alg_mask & ALG_MASK_ED25519, 0);
+            assert_eq!(
+                encode_server_frame(&ServerMessage::Hello(hello), &mut [0; MAX_SERVER_FRAME]),
+                Err(ProtoError::InvalidAlgMask(hello.supported_alg_mask))
+            );
+        }
+        Ok(Incoming::Message(message)) => assert_eq!(check_server(&message), data),
+        _ => {}
     }
 }
 

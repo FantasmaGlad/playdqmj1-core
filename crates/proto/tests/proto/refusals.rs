@@ -1,8 +1,8 @@
 use playdqmj1_proto::{
-    ActionFault, Board, ClientMessage, ErrorDetail, FRAME_HEADER_LEN, FighterStats, MatchEndReason,
-    MatchEnded, MonsterOrigin, OrderList, ProtoError, ProtocolErrorCode, RoomStatus, ServerHello,
-    ServerMessage, SkillGroup, Team, TeamFault, TeamMember, decode_client_frame,
-    decode_server_frame,
+    ALG_MASK_ED25519, ActionFault, Board, ClientMessage, ErrorDetail, FRAME_HEADER_LEN,
+    FighterStats, Incoming, MatchEndReason, MatchEnded, MonsterOrigin, OrderList, ProtoError,
+    ProtocolErrorCode, RoomStatus, ServerHello, ServerMessage, SkillGroup, Team, TeamFault,
+    TeamMember, decode_client_frame, decode_server_frame,
 };
 use playdqmj1_sim::{
     ActionKind, BattleOrder, BattleWinner, Effect, EffectSet, FoeView, MAX_EFFECT_TURNS,
@@ -212,7 +212,8 @@ fn lobby_answers_out_of_range_are_refused() -> TestResult {
         &[
             (80, 33, ProtoError::InvalidPowDifficulty(33)),
             (81, 0, ProtoError::InvalidAlgMask(0)),
-            (81, 3, ProtoError::InvalidAlgMask(3)),
+            (81, 2, ProtoError::InvalidAlgMask(2)),
+            (81, 0xFE, ProtoError::InvalidAlgMask(0xFE)),
         ],
     );
     assert_server_refusals(&frames[1], &[(16, 2, ProtoError::InvalidBool(2))]);
@@ -236,6 +237,28 @@ fn lobby_answers_out_of_range_are_refused() -> TestResult {
             (0, 2, ProtoError::InvalidNotice(2)),
         ],
     );
+    Ok(())
+}
+
+#[test]
+fn a_client_keeps_the_algorithms_it_does_not_know() -> TestResult {
+    let frame = &server_frames()?[0];
+    for mask in (0..=u8::MAX).filter(|mask| mask & ALG_MASK_ED25519 != 0) {
+        let hello = ServerHello {
+            supported_alg_mask: mask,
+            ..HELLO
+        };
+        assert_eq!(
+            decode_server_frame(&patched(frame, 81, mask)),
+            Ok(Incoming::Message(ServerMessage::Hello(hello)))
+        );
+        if mask != ALG_MASK_ED25519 {
+            assert_eq!(
+                server_frame(&ServerMessage::Hello(hello)),
+                Err(ProtoError::InvalidAlgMask(mask))
+            );
+        }
+    }
     Ok(())
 }
 
