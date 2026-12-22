@@ -1,65 +1,83 @@
-use crate::prng::BattlePrng;
-use crate::rules::{FLAG_FAST_PRIORITY, TOKUGI_DEFEND};
-use crate::state::Combatant;
+use crate::engine::Engine;
+use crate::error::SimError;
+use crate::skill::Flags;
+use crate::spec::Traits;
+use crate::state::MAX_SLOTS;
 
-pub const TOKUGI_PRIORITY_MAX: u8 = 0xF6;
-pub const TOKUGI_PRIORITY_7000: u8 = 0xC1;
-pub const TOKUGI_PRIORITY_6000: u8 = 0x45;
-pub const TOKUGI_PRIORITY_5000: u8 = 0x93;
-pub const TOKUGI_PRIORITY_4000_ALT: u8 = 0x95;
+const ITEM_SCORES: [i32; 2] = [9_999, 9_990];
+const ORDINARY_PACE: i32 = 1_000;
+const FIRST_PACE: i32 = 2_000;
+const LAST_PACE: i32 = 10;
+const PRIORITY_BONUS: i32 = 3_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct InitiativeEntry {
+pub(crate) struct Entry {
     pub slot: u8,
-    pub tokugi_id: u8,
-    pub score: i16,
+    pub score: i32,
 }
 
-const fn clamp_i16(v: i32) -> i16 {
-    if v > i16::MAX as i32 {
-        i16::MAX
-    } else if v < i16::MIN as i32 {
-        i16::MIN
-    } else {
-        let b = v.to_le_bytes();
-        i16::from_le_bytes([b[0], b[1]])
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct Lineup {
+    entries: [Entry; MAX_SLOTS],
+    len: usize,
+}
+
+impl Lineup {
+    pub fn push(&mut self, slot: u8, score: i32) {
+        if let Some(entry) = self.entries.get_mut(self.len) {
+            *entry = Entry { slot, score };
+            self.len += 1;
+        }
+    }
+
+    pub fn as_slice(&self) -> &[Entry] {
+        &self.entries[..self.len]
     }
 }
 
-pub fn compute_initiative_score(
-    slot: u8,
-    combatant: &Combatant,
-    tokugi_id: u8,
-    tokugi_flags: u32,
-    prng: &mut BattlePrng,
-    synced: bool,
-) -> i16 {
-    let roll = i32::try_from(prng.next_u32(synced) % 51).unwrap_or(0);
-    let agi = i32::from(combatant.effective_agility());
-    let base = (agi * (50 + roll)) / 100;
-    let total = match tokugi_id {
-        TOKUGI_PRIORITY_MAX => 10_000 + (100 - i32::from(slot)),
-        TOKUGI_PRIORITY_7000 => base + 7_000,
-        TOKUGI_PRIORITY_6000 => base + 6_000,
-        TOKUGI_PRIORITY_5000 => base + 5_000,
-        TOKUGI_PRIORITY_4000_ALT | TOKUGI_DEFEND => base + 4_000,
-        _ if (tokugi_flags & FLAG_FAST_PRIORITY) != 0 => base + 3_000,
-        _ => base,
-    };
-    clamp_i16(total)
+const fn skill_bonus(skill_id: u8) -> Option<i32> {
+    match skill_id {
+        193 => Some(7_000),
+        69 => Some(6_000),
+        147 => Some(5_000),
+        149 | 218 => Some(4_000),
+        _ => None,
+    }
 }
 
-pub fn sort_turn_order(entries: &mut [InitiativeEntry], prng: &mut BattlePrng, synced: bool) {
-    let len = entries.len();
-    for i in 0..len {
-        for j in i..len {
-            let swap = match entries[i].score.cmp(&entries[j].score) {
-                core::cmp::Ordering::Less => true,
-                core::cmp::Ordering::Equal => (prng.next_u32(synced) & 1) != 0,
-                core::cmp::Ordering::Greater => false,
-            };
-            if swap {
-                entries.swap(i, j);
+pub(crate) const fn item_score(side: usize) -> i32 {
+    ITEM_SCORES[side & 1]
+}
+
+impl Engine<'_, '_> {
+    pub fn initiative_score(&mut self, slot: u8, skill_id: u8) -> Result<i32, SimError> {
+        let share = self.roll_i32(51) + 50;
+        let skill = self.rules.skill(skill_id)?;
+        let fighter = self.fighter(slot);
+        let base = i32::from(fighter.current.agility) * share / 100;
+        let bonus = skill_bonus(skill_id).unwrap_or(if skill.has(Flags::PRIORITY) {
+            PRIORITY_BONUS
+        } else {
+            0
+        });
+        let pace = if fighter.traits.has(Traits::ACTS_FIRST) {
+            FIRST_PACE
+        } else if fighter.traits.has(Traits::ACTS_LAST) {
+            LAST_PACE
+        } else {
+            ORDINARY_PACE
+        };
+        Ok(base + bonus + pace)
+    }
+
+    pub fn sort_lineup(&mut self, lineup: &mut Lineup) {
+        let count = lineup.len;
+        for i in 0..count {
+            for j in i..count {
+                let (first, second) = (lineup.entries[i].score, lineup.entries[j].score);
+                if first < second || (first == second && self.draw() & 1 == 1) {
+                    lineup.entries.swap(i, j);
+                }
             }
         }
     }

@@ -6,13 +6,18 @@ use playdqmj1_formats::tables::ai::{
 };
 use playdqmj1_formats::tables::encounter::EncounterTable;
 use playdqmj1_formats::tables::growth::{
-    AbilityCurveTable, DAMAGE_RECORD_SIZE, DamageItemTable, DamageTable, ExperienceTable,
+    ABILITY_TABLE_LEN, AbilityCurveTable, DAMAGE_RECORD_SIZE, DamageItemTable, DamageTable,
+    ExperienceTable, LEVELS_COUNT,
 };
-use playdqmj1_formats::tables::item::ItemTable;
+use playdqmj1_formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_formats::tables::monster::{
-    BattleEnemyTable, BattleMasterTable, FieldEnemyTable, FieldMasterTable, MonsterSpeciesTable,
+    BTL_ENMY_MAGIC, BattleEnemyTable, BattleMasterTable, ENMY_KIND_MAGIC, FieldEnemyTable,
+    FieldMasterTable, MonsterSpeciesTable,
 };
-use playdqmj1_formats::tables::skill::{SkillPointTable, SkillSetTable, TokugiTable};
+use playdqmj1_formats::tables::skill::{
+    SKILL_BONUS_LEN, SKILL_MAGIC, SkillBonusTable, SkillPointTable, SkillSetTable, SkillTier,
+    TOKUGI_RECORD_SIZE, TokugiTable,
+};
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
 use playdqmj1_formats::{
     FormatError, MessageTable, decode_char, decode_string, encode_char, encode_string,
@@ -58,6 +63,194 @@ fn glyph_codes_map_both_ways_and_unmapped_codes_stay_visible() {
     );
     assert_eq!(decode_string(&[0x6C, 0xC9, 0xF5, 0xFF]), "{6c}{c9}{f5}");
     assert_eq!(encode_char('{'), None);
+}
+
+fn one_row_table(magic: [u8; 4], row: &[u8]) -> Vec<u8> {
+    let mut bytes = magic.to_vec();
+    bytes.extend_from_slice(&1u32.to_le_bytes());
+    bytes.extend_from_slice(row);
+    bytes
+}
+
+#[test]
+fn species_resistances_hold_one_nibble_per_element() -> Result<(), FormatError> {
+    let mut row = [0u8; 136];
+    row[0x44] = 0x51;
+    row[0x45] = 0x07;
+    row[0x52] = 0x60;
+    row[0x53] = 0x77;
+    let bytes = one_row_table(ENMY_KIND_MAGIC, &row);
+    let table = MonsterSpeciesTable::parse(&bytes)?;
+    let mut expected = [0u8; 31];
+    expected[1] = 1;
+    expected[2] = 5;
+    expected[3] = 7;
+    expected[30] = 6;
+    let tiers = table.get(0).map(|species| species.resistances());
+    assert_eq!(tiers.map(|tiers| tiers.to_vec()), Some(expected.to_vec()));
+    Ok(())
+}
+
+fn numbered_row<const N: usize>() -> [u8; N] {
+    let mut row = [0; N];
+    for (byte, value) in row.iter_mut().zip((0..=u8::MAX).cycle()) {
+        *byte = value;
+    }
+    row
+}
+
+const fn half(offset: u8) -> u16 {
+    u16::from_le_bytes([offset, offset + 1])
+}
+
+#[test]
+fn species_fields_come_from_their_offsets() -> Result<(), FormatError> {
+    let mut row = numbered_row::<136>();
+    row[4] = 0x72;
+    row[0x0C] = 0xE7;
+    row[0x0D..0x12].copy_from_slice(&[3, 22, 0, 9, 9]);
+    let bytes = one_row_table(ENMY_KIND_MAGIC, &row);
+    let table = MonsterSpeciesTable::parse(&bytes)?;
+    for species in table.iter() {
+        assert_eq!(species.library_number(), 0);
+        assert_eq!(species.family(), 7);
+        assert_eq!(species.weapon_types(), 0x67);
+        assert_eq!(species.innate_traits(), [3, 22]);
+        assert_eq!(
+            species.max_stats().to_array(),
+            [28, 30, 32, 34, 36, 38].map(half)
+        );
+        assert_eq!(species.growth_curves().len(), 6);
+        assert_eq!(species.growth_curves()[0], [40, 41, 42, 43]);
+        assert_eq!(species.growth_curves()[5], [60, 61, 62, 63]);
+        assert_eq!(species.skill_group(), 0x40);
+    }
+    assert_eq!(table.iter().count(), 1);
+    row[0x0D..0x12].copy_from_slice(&[1, 2, 3, 4, 5]);
+    let bytes = one_row_table(ENMY_KIND_MAGIC, &row);
+    let full = MonsterSpeciesTable::parse(&bytes)?.get(0);
+    assert_eq!(full.map(|s| s.innate_traits()), Some(&[1, 2, 3, 4, 5][..]));
+    Ok(())
+}
+
+#[test]
+fn enemy_fields_come_from_their_offsets() -> Result<(), FormatError> {
+    let mut row = numbered_row::<88>();
+    row[0x44..0x46].copy_from_slice(&(-6_773i16).to_le_bytes());
+    let bytes = one_row_table(BTL_ENMY_MAGIC, &row);
+    let table = BattleEnemyTable::parse(&bytes)?;
+    for enemy in table.iter() {
+        assert_eq!(enemy.species_id(), half(0));
+        assert_eq!(enemy.level(), 0x30);
+        assert_eq!(enemy.stats(), [52, 54, 56, 58, 60, 62].map(half));
+        assert_eq!(enemy.stat_offsets()[0], -6_773);
+        assert_eq!(enemy.stat_offsets()[5], half(78).cast_signed());
+        assert_eq!(enemy.skill_groups(), [84, 85, 86]);
+        assert_eq!(enemy.raw(), row);
+    }
+    assert_eq!(table.iter().count(), 1);
+    assert_eq!(table.get(1), None);
+    Ok(())
+}
+
+#[test]
+fn item_and_skill_tier_fields_come_from_their_offsets() -> Result<(), FormatError> {
+    let row = numbered_row::<92>();
+    let bytes = one_row_table(ITEM_MAGIC, &row);
+    for item in ItemTable::parse(&bytes)?.iter() {
+        assert_eq!((item.category(), item.field_effect()), (0, 3));
+        assert_eq!((item.weapon_type(), item.taught_skill_group()), (8, 22));
+        assert_eq!(item.weapon_bonuses(), [26, 27, 22, 23, 24, 25]);
+        assert_eq!(
+            (item.use_up_chance(), item.min_effect(), item.max_effect()),
+            (1, 5, 6)
+        );
+    }
+    let row = numbered_row::<240>();
+    let bytes = one_row_table(SKILL_MAGIC, &row);
+    for set in SkillSetTable::parse(&bytes)?.iter() {
+        let last = SkillTier {
+            cost: half(42),
+            tokugi: half(152),
+            replaced: [154, 156, 158].map(half),
+            effect: 200,
+        };
+        assert_eq!(set.tiers().count(), 10);
+        assert_eq!(set.tiers().last(), Some(last));
+        assert_eq!(set.tier(0).map(|tier| tier.effect), Some(0xA4));
+        assert_eq!(set.tier(10), None);
+    }
+    Ok(())
+}
+
+#[test]
+fn battle_fields_of_a_skill_come_from_their_offsets() -> Result<(), FormatError> {
+    let mut row = numbered_row::<TOKUGI_RECORD_SIZE>();
+    row[2..4].copy_from_slice(&(-2i16).to_le_bytes());
+    let table = TokugiTable::parse(&row)?;
+    let entry = table.get(0).ok_or(FormatError::InvalidLength {
+        table: "TokugiDataTbl",
+        expected: 1,
+        actual: 0,
+    })?;
+    assert_eq!((entry.signed_mp_cost(), entry.mp_cost()), (-2, 0xFFFE));
+    assert_eq!((entry.target_side(), entry.target_spread()), (5, 6));
+    assert_eq!(entry.ai_restrictions(), 25);
+    assert_eq!(
+        (entry.tension_flags(), entry.weapon_flags()),
+        (half(34), half(38))
+    );
+    let rules = numbered_row::<{ 2 * DAMAGE_RECORD_SIZE }>();
+    let damage = DamageTable::parse(&rules)?;
+    assert_eq!(
+        [0, 1, 2].map(|row| damage.formula_index(row)),
+        [Some(0), Some(8), None]
+    );
+    assert_eq!(
+        [0, 1, 2].map(|row| damage.reach(row)),
+        [Some(4), Some(12), None]
+    );
+    let items = DamageItemTable::parse(&rules)?;
+    assert_eq!(
+        [0, 1, 2].map(|row| items.effect_flags(row)),
+        [Some(4), Some(12), None]
+    );
+    Ok(())
+}
+
+#[test]
+fn skill_bonuses_hold_one_row_for_vitality_and_one_for_attributes() -> Result<(), FormatError> {
+    let data = numbered_row::<SKILL_BONUS_LEN>();
+    let table = SkillBonusTable::parse(&data)?;
+    let steps = |stat| [0, 9, 10].map(|step| table.amount(stat, step));
+    assert_eq!(steps(0), [Some(0), Some(9), None]);
+    assert_eq!(steps(1), [Some(0), Some(9), None]);
+    assert_eq!(steps(2), [Some(12), Some(21), None]);
+    assert_eq!(steps(5), [Some(12), Some(21), None]);
+    assert_eq!(steps(6), [None; 3]);
+    for wrong in [&data[..23], &[0; 25]] {
+        assert!(matches!(
+            SkillBonusTable::parse(wrong),
+            Err(FormatError::InvalidLength { expected: 24, .. })
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_growth_step_is_indexed_by_the_level_left() -> Result<(), FormatError> {
+    let mut data = [0u8; ABILITY_TABLE_LEN];
+    let curve = &mut data[2 * LEVELS_COUNT..3 * LEVELS_COUNT];
+    curve[0] = 200;
+    curve[1] = 3;
+    curve[98] = 4;
+    let table = AbilityCurveTable::parse(&data)?;
+    assert_eq!(table.delta(2, 0), None);
+    assert_eq!(table.delta(2, 1), Some(3));
+    assert_eq!(table.delta(2, 98), Some(4));
+    assert_eq!(table.delta(2, 99), None);
+    assert_eq!(table.delta(32, 1), None);
+    Ok(())
 }
 
 #[test]
@@ -194,7 +387,7 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(ItemTable::parse(get("ItemTbl.bin")?)?.len(), 174);
     assert_eq!(
-        AbilityCurveTable::parse(get("AbilityTbl.bin")?)?.delta(2, 3),
+        AbilityCurveTable::parse(get("AbilityTbl.bin")?)?.delta(2, 2),
         Some(1)
     );
     assert_eq!(
@@ -243,5 +436,42 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
     let bank_fr = MessageTable::parse(get("mes_bank.binF")?)?;
     assert_eq!(bank_fr.decode(0).as_deref(), Some("Banque"));
     assert_eq!(bank_fr.decode(1).as_deref(), Some("Dépôt"));
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn real_eur_team_tables_stay_within_the_documented_ranges() -> Result<(), Box<dyn std::error::Error>>
+{
+    let bytes = rom::read_eur()?;
+    let rom = Rom::parse(&bytes)?;
+    let get = |name: &str| rom.nitrofs().file_by_path(name).transpose();
+    let species = MonsterSpeciesTable::parse(get("EnmyKindTbl.bin")?.ok_or("EnmyKindTbl")?)?;
+    let mut numbers: Vec<u8> = Vec::new();
+    for entry in species.iter().filter(|entry| entry.library_number() != 0) {
+        numbers.push(entry.library_number());
+        assert!((1..=8).contains(&entry.family()));
+        let tiers = entry.resistances();
+        assert!(tiers.iter().all(|tier| [0, 1, 5, 7].contains(tier)));
+        assert_eq!(tiers[28..], [0; 3]);
+    }
+    numbers.sort_unstable();
+    assert_eq!(numbers, (1..=210).collect::<Vec<u8>>());
+
+    let sets = SkillSetTable::parse(get("SkillTbl.bin")?.ok_or("SkillTbl")?)?;
+    assert_eq!(sets.iter().filter(|set| set.max_points() > 0).count(), 192);
+    let mut tiers = sets.iter().flat_map(|set| set.tiers().collect::<Vec<_>>());
+    assert!(tiers.all(|tier| tier.tokugi == 0 || tier.effect == 0));
+
+    let items = ItemTable::parse(get("ItemTbl.bin")?.ok_or("ItemTbl")?)?;
+    assert_eq!(items.iter().filter(|item| item.category() >= 2).count(), 75);
+
+    let enemies = BattleEnemyTable::parse(get("BtlEnmyPrm.bin")?.ok_or("BtlEnmyPrm")?)?;
+    let playable = |id: u16| {
+        let entry = species.get(usize::from(id));
+        entry.is_some_and(|entry| entry.library_number() != 0)
+    };
+    let recruits = enemies.iter().filter(|enemy| playable(enemy.species_id()));
+    assert_eq!(recruits.count(), 818);
     Ok(())
 }

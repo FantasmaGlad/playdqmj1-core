@@ -1,113 +1,65 @@
-use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_formats::tables::item::ItemTable;
-use playdqmj1_formats::tables::skill::{TokugiEntry, TokugiTable};
+use playdqmj1_formats::tables::skill::TokugiTable;
 
 use crate::error::SimError;
+use crate::events::ActionKind;
+use crate::family::item::ItemRule;
+use crate::skill::{Scope, Skill};
 
-pub const TOKUGI_NORMAL_ATTACK: u8 = 0;
-pub const TOKUGI_DEFEND: u8 = 218;
-pub const TOKUGI_PSYCHE_UP: u8 = 220;
-pub const FLAG_FAST_PRIORITY: u32 = 1 << 4;
-pub const FLAG_CRIT_ALLOWED: u32 = 1 << 5;
-pub const FLAG_GUARD_HALVED: u32 = 1 << 6;
-pub const FLAG_BARRIER_HALVED: u32 = 1 << 7;
-pub const FLAG_ATK_STAGE: u32 = 1 << 10;
-pub const TENSION_FLAG_SCALE: u16 = 1 << 0;
-pub const TENSION_FLAG_LEVEL_BONUS: u16 = 1 << 1;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FormulaKind {
-    Physical,
-    Defend,
-    Spell,
-    CurePoison,
-    CureParalysisSleep,
-    BuffAttack,
-    PsycheUp,
-    ItemHeal,
-    ItemCure,
-    Unsupported(u8),
-}
-
-impl FormulaKind {
-    pub const fn from_index(idx: u8) -> Self {
-        match idx {
-            0 => Self::Physical,
-            1 => Self::Defend,
-            2..=15 => Self::Spell,
-            39 => Self::CurePoison,
-            40 => Self::CureParalysisSleep,
-            41 => Self::BuffAttack,
-            177 => Self::PsycheUp,
-            191..=196 => Self::ItemHeal,
-            197..=200 => Self::ItemCure,
-            other => Self::Unsupported(other),
-        }
-    }
-}
+pub(crate) const SKILL_ATTACK: u8 = 0;
+pub(crate) const SKILL_DEFEND: u8 = 218;
+pub(crate) const SKILL_PSYCHE_UP: u8 = 220;
+pub(crate) const SKILL_STRIKE_FRIEND: u8 = 233;
+pub(crate) const SKILL_STRIKE_FOE: u8 = 234;
+pub(crate) const SKILL_IDLE: u8 = 235;
+pub(crate) const SKILL_RELEASED_REVIVAL: u8 = 244;
+pub(crate) const SKILL_RELEASED_HEALING: u8 = 245;
+const SKILL_COUNT: usize = 256;
+const IMPOSED_SKILLS: [u8; 8] = [
+    SKILL_ATTACK,
+    SKILL_DEFEND,
+    SKILL_PSYCHE_UP,
+    SKILL_STRIKE_FRIEND,
+    SKILL_STRIKE_FOE,
+    SKILL_IDLE,
+    SKILL_RELEASED_REVIVAL,
+    SKILL_RELEASED_HEALING,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct TokugiProfile {
+pub(crate) struct Item {
     pub id: u8,
-    pub formula: FormulaKind,
-    pub mp_cost: u16,
-    pub solo_enemy_min: i16,
-    pub solo_enemy_max: i16,
-    pub player_min: i16,
-    pub player_max: i16,
-    pub min_wisdom: i16,
-    pub max_wisdom: i16,
-    pub variance: i16,
-    pub element: u8,
-    pub resist_category_primary: u8,
-    pub resist_category_secondary: u8,
-    pub flags: u32,
-    pub damage_cap: u16,
-    pub tension_flags: u16,
-}
-
-impl TokugiProfile {
-    pub fn from_entry(id: u8, formula_idx: u8, entry: TokugiEntry<'_>) -> Self {
-        Self {
-            id,
-            formula: FormulaKind::from_index(formula_idx),
-            mp_cost: entry.mp_cost(),
-            solo_enemy_min: entry.solo_enemy_min_power(),
-            solo_enemy_max: entry.solo_enemy_max_power(),
-            player_min: entry.player_min_power(),
-            player_max: entry.player_max_power(),
-            min_wisdom: entry.min_wisdom(),
-            max_wisdom: entry.max_wisdom(),
-            variance: entry.variance(),
-            element: entry.element(),
-            resist_category_primary: entry.resist_category_primary(),
-            resist_category_secondary: entry.resist_category_secondary(),
-            flags: entry.flags(),
-            damage_cap: entry.damage_cap(),
-            tension_flags: entry.tension_flags(),
-        }
-    }
+    pub rule: ItemRule,
+    pub scope: Scope,
+    pub min_effect: u8,
+    pub max_effect: u8,
+    pub use_up_chance: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BattleRules<'a> {
     damage: DamageTable<'a>,
     tokugi: TokugiTable<'a>,
-    damage_items: Option<DamageItemTable<'a>>,
-    items: Option<ItemTable<'a>>,
-    ai: Option<AiTables<'a>>,
+    items: Option<(DamageItemTable<'a>, ItemTable<'a>)>,
 }
 
 impl<'a> BattleRules<'a> {
-    pub const fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Self {
-        Self {
+    pub fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Result<Self, SimError> {
+        for (name, rows) in [("DamageTbl", damage.len()), ("TokugiDataTbl", tokugi.len())] {
+            if rows < SKILL_COUNT {
+                return Err(SimError::IncompleteCatalog { name, rows });
+            }
+        }
+        let rules = Self {
             damage,
             tokugi,
-            damage_items: None,
             items: None,
-            ai: None,
+        };
+        for tokugi_id in IMPOSED_SKILLS {
+            rules.supported_skill(tokugi_id)?;
         }
+        Ok(rules)
     }
 
     #[must_use]
@@ -116,39 +68,58 @@ impl<'a> BattleRules<'a> {
         damage_items: DamageItemTable<'a>,
         items: ItemTable<'a>,
     ) -> Self {
-        self.damage_items = Some(damage_items);
-        self.items = Some(items);
+        self.items = Some((damage_items, items));
         self
     }
 
-    #[must_use]
-    pub const fn with_ai(mut self, ai: AiTables<'a>) -> Self {
-        self.ai = Some(ai);
-        self
+    pub(crate) fn skill(&self, tokugi_id: u8) -> Result<Skill, SimError> {
+        let index = usize::from(tokugi_id);
+        let missing = SimError::InvalidTokugi { tokugi_id };
+        let formula = self.damage.formula_index(index).ok_or(missing)?;
+        let reach = self.damage.reach(index).ok_or(missing)?;
+        let entry = self.tokugi.get(index).ok_or(missing)?;
+        Ok(Skill::new(tokugi_id, formula, reach, entry))
     }
 
-    pub const fn damage_items(&self) -> Option<DamageItemTable<'a>> {
-        self.damage_items
+    pub(crate) fn supported_skill(&self, tokugi_id: u8) -> Result<Skill, SimError> {
+        let skill = self.skill(tokugi_id)?;
+        if skill.rule.is_some() {
+            return Ok(skill);
+        }
+        Err(SimError::UnsupportedFormula {
+            tokugi_id,
+            formula: self
+                .damage
+                .formula_index(usize::from(tokugi_id))
+                .ok_or(SimError::InvalidTokugi { tokugi_id })?,
+        })
     }
 
-    pub const fn items(&self) -> Option<ItemTable<'a>> {
-        self.items
+    pub(crate) fn item(&self, item_id: u8) -> Result<Item, SimError> {
+        let (damage_items, items) = self
+            .items
+            .ok_or(SimError::MissingCatalog { name: "ItemTbl" })?;
+        let index = usize::from(item_id);
+        let missing = SimError::InvalidItem { item_id };
+        let entry = items.get(index).ok_or(missing)?;
+        let formula = damage_items.formula_index(index).ok_or(missing)?;
+        let reach = damage_items.effect_flags(index).ok_or(missing)?;
+        Ok(Item {
+            id: item_id,
+            rule: ItemRule::from_formula(formula)
+                .ok_or(SimError::UnsupportedItem { item_id, formula })?,
+            scope: Scope::from_raw(reach),
+            min_effect: entry.min_effect(),
+            max_effect: entry.max_effect(),
+            use_up_chance: entry.use_up_chance(),
+        })
     }
 
-    pub const fn ai(&self) -> Option<AiTables<'a>> {
-        self.ai
-    }
-
-    pub fn tokugi_profile(&self, tokugi_id: u8) -> Result<TokugiProfile, SimError> {
-        let idx = usize::from(tokugi_id);
-        let formula_idx = self
-            .damage
-            .formula_index(idx)
-            .ok_or(SimError::InvalidTokugi { tokugi_id })?;
-        let entry = self
-            .tokugi
-            .get(idx)
-            .ok_or(SimError::InvalidTokugi { tokugi_id })?;
-        Ok(TokugiProfile::from_entry(tokugi_id, formula_idx, entry))
+    pub fn supports(&self, kind: ActionKind) -> bool {
+        match (kind, kind.skill_id()) {
+            (ActionKind::Item(item_id), _) => self.item(item_id).is_ok(),
+            (_, Some(tokugi_id)) => kind.is_canonical() && self.supported_skill(tokugi_id).is_ok(),
+            (_, None) => false,
+        }
     }
 }

@@ -1,375 +1,161 @@
-use crate::damage::{
-    ResistanceOutcome, apply_resistance_and_guard, eval_critical_base, eval_physical_base,
-    eval_spell_base,
-};
+use crate::effects::Effect;
+use crate::engine::{Engine, Step};
 use crate::error::SimError;
-pub use crate::events::{
-    ActionKind, ActionOutcome, BattleEvent, EventBuffer, MAX_TURN_EVENTS, SlotAction, TurnSummary,
-};
-use crate::initiative::{InitiativeEntry, compute_initiative_score, sort_turn_order};
-use crate::item::resolve_battle_item;
-use crate::rules::{BattleRules, FLAG_CRIT_ALLOWED, FormulaKind, TOKUGI_NORMAL_ATTACK};
-use crate::state::{BattleState, CombatantFlags, MAX_SLOTS, StatKind, StatusFlags};
-use crate::status::{
-    PreActionGate, apply_stat_stage_delta, apply_status_cure, check_pre_action_status,
-    poison_tick_damage, roll_critical_ready, roll_evasion,
-};
+use crate::events::ActionKind;
+use crate::fighter::Marks;
+use crate::initiative::{Entry, Lineup, item_score};
+use crate::report::{BattleLog, BattleOrder, LogEvent};
+use crate::rules::{BattleRules, SKILL_ATTACK, SKILL_RELEASED_HEALING, SKILL_RELEASED_REVIVAL};
+use crate::skill::Scope;
+use crate::state::{BattleState, MAX_SLOTS, item_slot, side_of};
+use crate::validate::validate_plan;
 
-fn validate_active_slot(state: &BattleState, slot: u8) -> Result<(), SimError> {
-    if !state.slot(slot)?.is_active() {
-        return Err(SimError::InactiveSlot { slot });
-    }
-    Ok(())
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnSummary {
+    pub turn: u16,
+    pub digest: u64,
+    pub draws: u32,
 }
 
-fn apply_hp_delta(
-    state: &mut BattleState,
-    slot: u8,
-    outcome: ResistanceOutcome,
-    critical: bool,
-) -> Result<(ActionOutcome, u16), SimError> {
-    let target = state.slot_mut(slot)?;
-    match outcome {
-        ResistanceOutcome::Damage(raw) => {
-            let dmg = u16::try_from(raw).unwrap_or(0);
-            target.hp = target.hp.saturating_sub(dmg);
-            if dmg > 0 {
-                target.flags.set(CombatantFlags::WAKE_ON_DAMAGE, false);
-                if target.status.contains(StatusFlags::SLEEP) {
-                    target.status.set(StatusFlags::SLEEP, false);
-                    target.status_turns[0] = 0;
-                }
-            }
-            let ev = if critical {
-                ActionOutcome::CriticalDamage { amount: dmg }
-            } else {
-                ActionOutcome::HitDamage { amount: dmg }
-            };
-            Ok((ev, target.hp))
-        }
-        ResistanceOutcome::Absorbed(raw) => {
-            let heal = u16::try_from(raw).unwrap_or(0);
-            target.hp = target.hp.saturating_add(heal).min(target.max_hp);
-            Ok((ActionOutcome::Absorbed { amount: heal }, target.hp))
-        }
-        ResistanceOutcome::Bounced(raw) => Ok((
-            ActionOutcome::Bounced {
-                amount: u16::try_from(raw).unwrap_or(0),
-            },
-            target.hp,
-        )),
-        ResistanceOutcome::Immune => Ok((ActionOutcome::Immune, target.hp)),
-    }
-}
-
-fn evaluate_damage_formula(
-    state: &mut BattleState,
-    actor: &crate::state::Combatant,
-    defender: &crate::state::Combatant,
-    action: SlotAction,
-    profile: &crate::rules::TokugiProfile,
-    is_crit: bool,
-) -> Result<i16, SimError> {
-    match profile.formula {
-        FormulaKind::Physical if is_crit => Ok(eval_critical_base(
-            actor,
-            defender,
-            profile,
-            state.mode,
-            action.actor,
-            state.enemy_side_bit,
-            &mut state.prng,
-        )),
-        FormulaKind::Physical => Ok(eval_physical_base(
-            actor,
-            defender,
-            profile,
-            state.mode,
-            action.actor,
-            &mut state.prng,
-        )),
-        FormulaKind::Spell => Ok(eval_spell_base(
-            actor,
-            defender,
-            profile,
-            state.mode,
-            action.actor,
-            state.enemy_side_bit,
-            &mut state.prng,
-        )),
-        FormulaKind::Unsupported(formula) => Err(SimError::UnsupportedFormula {
-            tokugi_id: profile.id,
-            formula,
-        }),
-        _ => Ok(0),
-    }
-}
-
-fn apply_support_formula(
-    state: &mut BattleState,
-    action: SlotAction,
-    formula: FormulaKind,
-) -> Result<Option<(u8, ActionOutcome)>, SimError> {
-    match formula {
-        FormulaKind::Defend => {
-            state
-                .slot_mut(action.actor)?
-                .flags
-                .set(CombatantFlags::GUARDING, true);
-            Ok(Some((action.actor, ActionOutcome::Guarded)))
-        }
-        FormulaKind::PsycheUp => {
-            let unit = state.slot_mut(action.actor)?;
-            let next = unit.tension_stage.saturating_add(1).min(4);
-            unit.tension_stage = next;
-            Ok(Some((
-                action.actor,
-                ActionOutcome::TensionUp { stage: next },
-            )))
-        }
-        FormulaKind::CurePoison => {
-            let _ = apply_status_cure(
-                state.slot_mut(action.target)?,
-                StatusFlags::POISON | StatusFlags::ENVENOM,
-            );
-            Ok(Some((action.target, ActionOutcome::CuredStatus)))
-        }
-        FormulaKind::CureParalysisSleep => {
-            let _ = apply_status_cure(
-                state.slot_mut(action.target)?,
-                StatusFlags::PARALYSIS | StatusFlags::SLEEP,
-            );
-            Ok(Some((action.target, ActionOutcome::CuredStatus)))
-        }
-        FormulaKind::BuffAttack => {
-            let new_tier =
-                apply_stat_stage_delta(state.slot_mut(action.target)?, StatKind::Attack, 2);
-            Ok(Some((
-                action.target,
-                ActionOutcome::StatChanged {
-                    stat: StatKind::Attack,
-                    stage: new_tier,
-                },
-            )))
-        }
-        _ => Ok(None),
-    }
-}
-
-fn spend_mp(state: &mut BattleState, actor_slot: u8, mp_cost: u16) -> Result<(), SimError> {
-    let mp = state.slot(actor_slot)?.mp;
-    if mp < mp_cost {
-        return Err(SimError::InsufficientMp {
-            slot: actor_slot,
-            required: mp_cost,
-            available: mp,
-        });
-    }
-    state.slot_mut(actor_slot)?.mp = mp - mp_cost;
-    Ok(())
-}
-
-fn resolve_damage_action(
-    state: &mut BattleState,
-    action: SlotAction,
-    profile: &crate::rules::TokugiProfile,
-    events: &mut EventBuffer,
-) -> Result<(), SimError> {
-    let actor = *state.slot(action.actor)?;
-    let defender = *state.slot(action.target)?;
-    let is_crit =
-        action.critical && ((profile.flags & FLAG_CRIT_ALLOWED) != 0 || profile.id == 0x69);
-    let raw = evaluate_damage_formula(state, &actor, &defender, action, profile, is_crit)?;
-    let res = apply_resistance_and_guard(
-        raw,
-        &defender,
-        profile,
-        state.mode,
-        action.target,
-        state.player_side_bit,
-    );
-    let (outcome, target_hp_after) = apply_hp_delta(state, action.target, res, is_crit)?;
-    if actor.tension_stage > 0 {
-        state.slot_mut(action.actor)?.tension_stage = 0;
-    }
-    events.push(BattleEvent {
-        actor: action.actor,
-        target: action.target,
-        tokugi_id: profile.id,
-        outcome,
-        target_hp_after,
-    })
-}
-
-pub fn resolve_action(
-    state: &mut BattleState,
-    action: SlotAction,
-    rules: &BattleRules<'_>,
-    events: &mut EventBuffer,
-) -> Result<(), SimError> {
-    validate_active_slot(state, action.actor)?;
-    validate_active_slot(state, action.target)?;
-    if !state.slot(action.actor)?.is_alive() {
-        return events.push(BattleEvent {
-            actor: action.actor,
-            target: action.target,
-            tokugi_id: action.kind.tokugi_id(),
-            outcome: ActionOutcome::SkippedDead,
-            target_hp_after: state.slot(action.target)?.hp,
-        });
-    }
-    if let ActionKind::Item(item_id) = action.kind {
-        return resolve_battle_item(state, action.actor, action.target, item_id, rules, events);
-    }
-    let profile = rules.tokugi_profile(action.kind.tokugi_id())?;
-    spend_mp(state, action.actor, profile.mp_cost)?;
-    if let Some((target_slot, outcome)) = apply_support_formula(state, action, profile.formula)? {
-        return events.push(BattleEvent {
-            actor: action.actor,
-            target: target_slot,
-            tokugi_id: profile.id,
-            outcome,
-            target_hp_after: state.slot(target_slot)?.hp,
-        });
-    }
-    resolve_damage_action(state, action, &profile, events)
-}
-
-pub fn end_turn(state: &mut BattleState) {
-    for unit in &mut state.combatants {
-        unit.flags.set(CombatantFlags::GUARDING, false);
-    }
-    state.turn = state.turn.wrapping_add(1);
-}
-
-pub fn tick_end_of_turn(state: &mut BattleState, events: &mut EventBuffer) -> Result<(), SimError> {
-    for (idx, unit) in state.combatants.iter_mut().enumerate() {
-        let slot = u8::try_from(idx).unwrap_or(0);
-        let dmg = poison_tick_damage(unit);
-        if dmg > 0 {
-            unit.hp = unit.hp.saturating_sub(dmg);
-            let hp_after = unit.hp;
-            events.push(BattleEvent {
-                actor: slot,
-                target: slot,
-                tokugi_id: 0,
-                outcome: ActionOutcome::PoisonTick { amount: dmg },
-                target_hp_after: hp_after,
-            })?;
-        }
-    }
-    end_turn(state);
-    Ok(())
-}
+type Plan = [Option<BattleOrder>; MAX_SLOTS];
 
 pub fn resolve_turn(
     state: &mut BattleState,
-    actions: &[SlotAction],
+    orders: &[BattleOrder],
     rules: &BattleRules<'_>,
-    events: &mut EventBuffer,
+    log: &mut BattleLog,
 ) -> Result<TurnSummary, SimError> {
-    events.clear();
-    let pre_digest = state.state_digest();
-    let pre_draws = state.prng.draws;
-    for &action in actions {
-        resolve_action(state, action, rules, events)?;
-    }
-    end_turn(state);
+    validate_plan(state, orders, rules)?;
+    let mut next = *state;
+    log.clear();
+    let before = next.prng.draws;
+    let mut engine = Engine {
+        state: &mut next,
+        rules,
+        log,
+        chosen: [SKILL_ATTACK; MAX_SLOTS],
+    };
+    engine.run_turn(orders)?;
+    *state = next;
     Ok(TurnSummary {
         turn: state.turn,
-        pre_digest,
-        post_digest: state.state_digest(),
-        prng_draws: state.prng.draws.wrapping_sub(pre_draws),
-        events_written: events.as_slice().len(),
+        digest: state.state_digest(),
+        draws: state.prng.draws.wrapping_sub(before),
     })
 }
 
-fn execute_gated_action(
-    state: &mut BattleState,
-    mut action: SlotAction,
-    rules: &BattleRules<'_>,
-    events: &mut EventBuffer,
-) -> Result<(), SimError> {
-    validate_active_slot(state, action.actor)?;
-    validate_active_slot(state, action.target)?;
-    if !state.slot(action.actor)?.is_alive() {
-        return resolve_action(state, action, rules, events);
-    }
-    match check_pre_action_status(state, action.actor)? {
-        PreActionGate::Blocked => {
-            return events.push(BattleEvent {
-                actor: action.actor,
-                target: action.target,
-                tokugi_id: action.kind.tokugi_id(),
-                outcome: ActionOutcome::StatusBlocked,
-                target_hp_after: state.slot(action.target)?.hp,
-            });
+impl Engine<'_, '_> {
+    fn run_turn(&mut self, orders: &[BattleOrder]) -> Step {
+        let mut plan: Plan = [None; MAX_SLOTS];
+        for order in orders {
+            plan[usize::from(order.actor)] = Some(*order);
         }
-        PreActionGate::ConfusedTarget(new_tgt) => action.target = new_tgt,
-        PreActionGate::Proceed => {}
-    }
-    let synced = state.mode.uses_synced_prng();
-    if matches!(action.kind, ActionKind::Attack) {
-        let actor = *state.slot(action.actor)?;
-        let defender = *state.slot(action.target)?;
-        if !action.critical {
-            action.critical = roll_critical_ready(actor.crit_denom, &mut state.prng, synced);
+        for fighter in &mut self.state.fighters {
+            fighter.marks.clear(Marks::TURN_DONE);
         }
-        if roll_evasion(&actor, &defender, &mut state.prng, synced) {
-            return events.push(BattleEvent {
-                actor: action.actor,
-                target: action.target,
-                tokugi_id: TOKUGI_NORMAL_ATTACK,
-                outcome: ActionOutcome::Evaded,
-                target_hp_after: defender.hp,
-            });
+        self.aim_plan(&mut plan)?;
+        let lineup = self.line_up(&plan)?;
+        self.play(&plan, &lineup)?;
+        if !self.is_over() {
+            self.end_round()?;
         }
+        for (slot, fighter) in self.state.fighters.iter_mut().enumerate() {
+            if plan[slot].is_some() {
+                fighter.last_skill = Some(self.chosen[slot]);
+            }
+        }
+        self.state.turn = self.state.turn.wrapping_add(1);
+        self.log.push(LogEvent::TurnEnded {
+            turn: self.state.turn,
+        })?;
+        if let Some(winner) = self.state.winner() {
+            self.log.push(LogEvent::BattleEnded { winner })?;
+        }
+        Ok(())
     }
-    resolve_action(state, action, rules, events)
-}
 
-pub fn resolve_ordered_turn(
-    state: &mut BattleState,
-    actions: &[SlotAction],
-    rules: &BattleRules<'_>,
-    events: &mut EventBuffer,
-) -> Result<TurnSummary, SimError> {
-    events.clear();
-    let pre_digest = state.state_digest();
-    let pre_draws = state.prng.draws;
-    let synced = state.mode.uses_synced_prng();
-    let count = actions.len().min(MAX_SLOTS);
-    let mut order = [InitiativeEntry::default(); MAX_SLOTS];
-    for i in 0..count {
-        let act = actions[i];
-        let unit = *state.slot(act.actor)?;
-        let flags = rules
-            .tokugi_profile(act.kind.tokugi_id())
-            .map_or(0, |p| p.flags);
-        let score = compute_initiative_score(
-            act.actor,
-            &unit,
-            act.kind.tokugi_id(),
-            flags,
-            &mut state.prng,
-            synced,
-        );
-        order[i] = InitiativeEntry {
-            slot: u8::try_from(i).unwrap_or(0),
-            tokugi_id: act.kind.tokugi_id(),
-            score,
-        };
+    fn aim_plan(&mut self, plan: &mut Plan) -> Step {
+        for order in plan.iter_mut().flatten() {
+            if let ActionKind::Item(item_id) = order.kind {
+                if self.rules.item(item_id)?.scope != Scope::Single {
+                    let side = self.standing_members(side_of(order.target));
+                    order.target = side.iter().next().unwrap_or(order.target);
+                }
+                self.chosen[usize::from(order.actor)] = item_id;
+                continue;
+            }
+            let slot = order.actor;
+            let released = if self.has(slot, Effect::PreparedRevival) {
+                Some(SKILL_RELEASED_REVIVAL)
+            } else if self.has(slot, Effect::PreparedHealing) {
+                Some(SKILL_RELEASED_HEALING)
+            } else {
+                None
+            };
+            let skill_id = released.or(order.kind.skill_id()).unwrap_or(SKILL_ATTACK);
+            self.chosen[usize::from(slot)] = skill_id;
+            let skill = self.skill_of(slot, skill_id)?;
+            if released.is_some() {
+                self.release(slot);
+            }
+            if skill.swings_weapon() && skill.spread {
+                let foes = self.standing_members(1 - side_of(slot));
+                order.target = foes.iter().next().unwrap_or(order.target);
+            } else if released.is_some() || skill.spread {
+                order.target = self.pick_target(slot, &skill)?;
+            }
+        }
+        Ok(())
     }
-    sort_turn_order(&mut order[..count], &mut state.prng, synced);
-    for entry in &order[..count] {
-        execute_gated_action(state, actions[usize::from(entry.slot)], rules, events)?;
+
+    fn release(&mut self, slot: u8) {
+        let effects = &mut self.fighter_mut(slot).effects;
+        for effect in [Effect::PreparedRevival, Effect::PreparedHealing] {
+            if effects.has(effect) {
+                effects.set(effect, effects.level(effect), 0);
+                break;
+            }
+        }
     }
-    tick_end_of_turn(state, events)?;
-    Ok(TurnSummary {
-        turn: state.turn,
-        pre_digest,
-        post_digest: state.state_digest(),
-        prng_draws: state.prng.draws.wrapping_sub(pre_draws),
-        events_written: events.as_slice().len(),
-    })
+
+    fn line_up(&mut self, plan: &Plan) -> Result<Lineup, SimError> {
+        let mut lineup = Lineup::default();
+        for side in [0, 1] {
+            for slot in self.side_members(side).iter() {
+                if plan[usize::from(slot)].is_some() {
+                    let score = self.initiative_score(slot, self.chosen[usize::from(slot)])?;
+                    lineup.push(slot, score);
+                }
+            }
+        }
+        for side in [0u8, 1] {
+            let slot = item_slot(side);
+            if plan[usize::from(slot)].is_some() {
+                lineup.push(slot, item_score(usize::from(side)));
+            }
+        }
+        self.sort_lineup(&mut lineup);
+        Ok(lineup)
+    }
+
+    fn play(&mut self, plan: &Plan, lineup: &Lineup) -> Step {
+        let entries = lineup.as_slice();
+        let mut earlier = [0u8; MAX_SLOTS];
+        for (index, &Entry { slot, .. }) in entries.iter().enumerate() {
+            earlier[index] = slot;
+            let Some(order) = plan[usize::from(slot)] else {
+                continue;
+            };
+            if let ActionKind::Item(item_id) = order.kind {
+                let item = self.rules.item(item_id)?;
+                self.use_item(slot, order.target, item)?;
+            } else {
+                self.act(slot, order.target, &earlier[..index])?;
+            }
+            if self.is_over() {
+                break;
+            }
+        }
+        Ok(())
+    }
 }
