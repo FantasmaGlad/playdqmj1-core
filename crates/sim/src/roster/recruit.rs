@@ -36,17 +36,18 @@ impl<'a> RosterRules<'a> {
         if origin.synthesis > 0 {
             return Ok(());
         }
-        let recruits = || self.recruits(origin.species_id, species);
         let all_from = |lot: &[u8]| {
             let mut chosen = origin.skill_groups.iter().map(|chosen| chosen.group);
             chosen.all(|group| {
                 group == 0 || lot.contains(&group) || self.taught_groups.contains(group)
             })
         };
-        let reached = recruits().any(|recruit| recruit.level() <= origin.level);
-        let taught = all_from(&[species.skill_group()])
-            || recruits().any(|recruit| all_from(&recruit.skill_groups()));
-        if reached && taught {
+        let own = all_from(&[species.skill_group()]);
+        let mut recruits = self.recruits(origin.species_id, species);
+        let given = recruits.any(|recruit| {
+            recruit.level() <= origin.level && (own || all_from(&recruit.skill_groups()))
+        });
+        if given {
             Ok(())
         } else {
             Err(MemberFault::Origin)

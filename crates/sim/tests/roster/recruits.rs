@@ -65,6 +65,25 @@ fn a_recruit_has_the_groups_of_one_entry_its_own_or_taught_ones() -> TestResult 
 }
 
 #[test]
+fn the_level_and_the_groups_of_a_recruit_come_from_one_entry() -> TestResult {
+    let bytes = Tables::synthetic().bytes();
+    let rules = bytes.rules()?;
+    let at = |level, group| judged(&rules, origin(SPROUT, level, 0, &[(group, 0)]));
+    for (level, group, expected) in [
+        (4, RECRUITED, Ok(())),
+        (4, OWN, Ok(())),
+        (4, TAUGHT, Ok(())),
+        (4, ELDER, Err(MemberFault::Origin)),
+        (19, WARDS, Err(MemberFault::Origin)),
+        (20, ELDER, Ok(())),
+        (20, RECRUITED, Ok(())),
+    ] {
+        assert_eq!(at(level, group)?, expected, "{level} {group}");
+    }
+    Ok(())
+}
+
+#[test]
 fn a_species_without_an_entry_can_only_be_bred() -> TestResult {
     let bytes = Tables::synthetic().bytes();
     let rules = bytes.rules()?;
