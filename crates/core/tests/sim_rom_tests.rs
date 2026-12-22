@@ -67,12 +67,12 @@ fn first_battle_state() -> BattleState {
     state
 }
 
-fn read_eur_rom_if_present() -> Result<Option<Vec<u8>>, Box<dyn std::error::Error>> {
-    let rom_path = std::path::Path::new("../../../roms/eur/dqmj1-eur.nds");
-    if !rom_path.is_file() {
-        return Ok(None);
-    }
-    Ok(Some(std::fs::read(rom_path)?))
+fn read_eur_rom() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let path = std::env::var_os("PLAYDQMJ1_ROM_EUR")
+        .map(std::path::PathBuf::from)
+        .ok_or("PLAYDQMJ1_ROM_EUR must hold the path of a EUR ROM")?;
+    std::fs::read(&path)
+        .map_err(|err| format!("PLAYDQMJ1_ROM_EUR {}: {err}", path.display()).into())
 }
 
 fn parse_rules(bytes: &[u8]) -> Result<BattleRules<'_>, Box<dyn std::error::Error>> {
@@ -91,10 +91,9 @@ fn parse_rules(bytes: &[u8]) -> Result<BattleRules<'_>, Box<dyn std::error::Erro
 }
 
 #[test]
-fn resolves_turn_with_real_eur_rom_tables_when_present() -> Result<(), Box<dyn std::error::Error>> {
-    let Some(bytes) = read_eur_rom_if_present()? else {
-        return Ok(());
-    };
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn resolves_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>> {
+    let bytes = read_eur_rom()?;
     let rules = parse_rules(&bytes)?;
     let mut state = BattleState {
         mode: BattleMode::Solo,
@@ -134,11 +133,10 @@ fn resolves_turn_with_real_eur_rom_tables_when_present() -> Result<(), Box<dyn s
 }
 
 #[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
 fn resolves_first_battle_attack_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>>
 {
-    let Some(bytes) = read_eur_rom_if_present()? else {
-        return Ok(());
-    };
+    let bytes = read_eur_rom()?;
     let rules = parse_rules(&bytes)?;
     let mut state = first_battle_state();
     let mut events = EventBuffer::new();
@@ -196,11 +194,10 @@ fn resolves_first_battle_attack_turn_with_eur_rom_tables() -> Result<(), Box<dyn
 }
 
 #[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
 fn resolves_first_battle_defend_turn_with_eur_rom_tables() -> Result<(), Box<dyn std::error::Error>>
 {
-    let Some(bytes) = read_eur_rom_if_present()? else {
-        return Ok(());
-    };
+    let bytes = read_eur_rom()?;
     let rules = parse_rules(&bytes)?;
     let mut state = first_battle_state();
     let mut events = EventBuffer::new();
@@ -256,11 +253,10 @@ fn resolves_first_battle_defend_turn_with_eur_rom_tables() -> Result<(), Box<dyn
 }
 
 #[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
 fn resolves_items_scout_psyche_up_and_ai_with_eur_rom_tables()
 -> Result<(), Box<dyn std::error::Error>> {
-    let Some(bytes) = read_eur_rom_if_present()? else {
-        return Ok(());
-    };
+    let bytes = read_eur_rom()?;
     let rom = Rom::parse(&bytes)?;
     let fs = rom.nitrofs();
     let get = |name: &str| -> Result<&[u8], Box<dyn std::error::Error>> {
