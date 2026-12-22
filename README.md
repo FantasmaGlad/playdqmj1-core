@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/icons/codeberg.svg" width="16" height="16" valign="middle" alt="Codeberg">&nbsp;Backup copy: <a href="https://codeberg.org/FantasmaGlad/playdqmj1-core">codeberg.org/FantasmaGlad/playdqmj1-core</a>
+  <a href="https://codeberg.org/FantasmaGlad/playdqmj1-core"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/codeberg-white.svg"><img src="docs/icons/codeberg.svg" width="16" height="16" valign="middle" alt="Codeberg"></picture></a>&nbsp;Backup copy:&nbsp;<a href="https://codeberg.org/FantasmaGlad/playdqmj1-core">codeberg.org/FantasmaGlad/playdqmj1-core</a>
 </p>
 
 <p align="center">
@@ -54,7 +54,8 @@ Read the [contributing guide](docs/CONTRIBUTING.md) and the [code of conduct](do
 | [playdqmj1-server](https://github.com/FantasmaGlad/playdqmj1-server) | PvP server and public API |
 | [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) | ROM tools and verification |
 | [playdqmj1-security](https://github.com/FantasmaGlad/playdqmj1-security) | Vulnerability reports and release keys |
+| [playdqmj1-wiki](https://github.com/FantasmaGlad/playdqmj1-wiki) | [dqmj1.wiki](https://dqmj1.wiki) |
 
 ## License
 
-MIT: [LICENSE](LICENSE). It covers neither the cover art nor the game Dragon Quest Monsters: Joker: all rights to both belong to SQUARE ENIX. PlayDQMJ1 is an unofficial fan project, not affiliated with SQUARE ENIX.
+MIT: [LICENSE](LICENSE). It covers neither the cover art nor the game Dragon Quest Monsters: Joker: all rights to both, and to the music, belong to ARMOR PROJECT, BIRD STUDIO, SQUARE ENIX and SUGIYAMA KOBO. PlayDQMJ1 is an unofficial fan project, not affiliated with SQUARE ENIX.
