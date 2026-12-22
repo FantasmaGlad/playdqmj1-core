@@ -1,7 +1,7 @@
 use playdqmj1_sim::{
-    ActiveEffect, BattleLog, EFFECT_COUNT, Effect, EffectSet, Inventory, ItemStack, LogEvent,
-    MAX_ITEM_STACKS, MAX_KNOWN_SKILLS, MAX_LOG_EVENTS, SimError, SkillList, Stage, StageSet,
-    StatKind, Traits,
+    ActiveEffect, BattleLog, BattleMode, EFFECT_COUNT, Effect, EffectSet, Inventory, ItemStack,
+    LogEvent, MAX_ITEM_STACKS, MAX_KNOWN_SKILLS, MAX_LOG_EVENTS, SimError, SkillList, Stage,
+    StageSet, StatKind, Traits,
 };
 
 #[test]
@@ -146,4 +146,20 @@ fn the_healing_trait_covers_the_five_healing_spells() {
         .collect();
     assert_eq!(covered, [32, 33, 34, 35, 36]);
     assert!((0..=u8::MAX).all(|id| !Traits::default().is_healing_adept(id)));
+}
+
+#[test]
+fn only_the_five_modes_of_the_game_are_named() {
+    let named: Vec<(u8, BattleMode)> = (0..=u8::MAX)
+        .filter_map(|raw| Some((raw, BattleMode::from_raw(raw)?)))
+        .collect();
+    let expected = [
+        (0x00, BattleMode::Solo),
+        (0x02, BattleMode::Arena),
+        (0x40, BattleMode::WifiA),
+        (0x41, BattleMode::WifiB),
+        (0x80, BattleMode::WifiSynced),
+    ];
+    assert_eq!(named, expected);
+    assert!(named.iter().all(|&(raw, mode)| mode as u8 == raw));
 }

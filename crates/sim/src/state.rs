@@ -32,14 +32,15 @@ pub enum BattleMode {
 }
 
 impl BattleMode {
-    pub const fn from_raw(raw: u8) -> Self {
-        match raw {
+    pub const fn from_raw(raw: u8) -> Option<Self> {
+        Some(match raw {
+            0x00 => Self::Solo,
             0x02 => Self::Arena,
             0x40 => Self::WifiA,
             0x41 => Self::WifiB,
             0x80 => Self::WifiSynced,
-            _ => Self::Solo,
-        }
+            _ => return None,
+        })
     }
 
     pub const fn uses_synced_prng(self) -> bool {

@@ -13,6 +13,13 @@ use playdqmj1_core::sim::{
     score_skill, validate_order,
 };
 
+const MODES: [BattleMode; 5] = [
+    BattleMode::Solo,
+    BattleMode::Arena,
+    BattleMode::WifiA,
+    BattleMode::WifiB,
+    BattleMode::WifiSynced,
+];
 const MAX_TURNS: u8 = 12;
 const MAX_PLAN: u8 = 9;
 const SKILL_FORMULAS: u8 = 208;
@@ -180,7 +187,7 @@ fn build_items(cur: &mut Cursor<'_>) -> Inventory {
 }
 
 fn build_battle(cur: &mut Cursor<'_>) -> Result<BattleState, SimError> {
-    let mode = BattleMode::from_raw(cur.byte());
+    let mode = MODES[usize::from(cur.byte()) % MODES.len()];
     let prng = BattlePrng::new(
         PrngState::new(cur.word(), cur.word()),
         PrngState::new(cur.word(), cur.word()),
