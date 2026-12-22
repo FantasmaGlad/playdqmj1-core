@@ -8,8 +8,8 @@ use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::nds::banner::BANNER_V1_SIZE;
 use playdqmj1_core::nds::nitrofs::{MAX_DIR_DEPTH, ROOT_DIR_ID};
 use playdqmj1_core::nds::{
-    Banner, FpkArchive, HEADER_READ_LEN, Header, NitroIndex, Rom, RomIndex, RomLayout, RomTables,
-    SubPack, nds_crc16,
+    Arm9Table, Banner, FpkArchive, HEADER_READ_LEN, Header, NitroIndex, Rom, RomIndex, RomLayout,
+    RomTables, SubPack, nds_crc16,
 };
 
 const GAME_CODES: [&[u8; 4]; 4] = [b"AJRP", b"AJRE", b"AJRJ", b"XXXX"];
@@ -128,6 +128,18 @@ fn check_index(index: &NitroIndex, fnt: &[u8]) {
     }
 }
 
+fn check_arm9_table(rom: &Rom<'_>, skip: u32, len: u32) {
+    let base = rom.header().arm9.ram_address;
+    let table = Arm9Table {
+        ram_address: base.wrapping_add(skip),
+        len,
+    };
+    let start = table.ram_address.checked_sub(base);
+    let code = rom.arm9().unwrap_or_default();
+    let written = start.and_then(|start| code.get(start as usize..)?.get(..len as usize));
+    assert_eq!(rom.arm9_table(table).ok(), written);
+}
+
 fn check_rom(bytes: &[u8]) {
     let Ok(rom) = Rom::parse(bytes) else {
         return;
@@ -136,6 +148,16 @@ fn check_rom(bytes: &[u8]) {
     for (binary, read) in [(arm9, rom.arm9()), (arm7, rom.arm7())] {
         let start = binary.rom_offset as usize;
         assert_eq!(read, Ok(&bytes[start..start + binary.size as usize]));
+    }
+    for (skip, len) in [
+        (0, arm9.size),
+        (1, arm9.size),
+        (arm9.size / 2, arm9.size / 3),
+        (arm9.size, 1),
+        (u32::MAX, 2),
+        (1, u32::MAX),
+    ] {
+        check_arm9_table(&rom, skip, len);
     }
     let _ = rom.banner();
     black_box(rom.header().capacity_bytes());

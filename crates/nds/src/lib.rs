@@ -25,7 +25,7 @@ pub use index::{HEADER_READ_LEN, RomIndex, RomLayout, RomTables};
 pub use nitrofs::{FatEntry, NitroEntry, NitroFs, NitroIndex};
 pub use overlay::{OverlayEntry, parse_overlay_entries, parse_overlay_table};
 pub use pack::SubPack;
-pub use region::{Language, REGION_PROFILES, Region, RegionProfile};
+pub use region::{Arm9Table, Language, REGION_PROFILES, Region, RegionProfile};
 
 use crate::error::slice_range;
 
@@ -90,6 +90,16 @@ impl<'a> Rom<'a> {
             "arm9",
             self.header.arm9.rom_offset as usize,
             self.header.arm9.size as usize,
+        )
+    }
+
+    pub fn arm9_table(&self, table: Arm9Table) -> Result<&'a [u8], NdsError> {
+        let range = self.header.arm9_table(table)?;
+        slice_range(
+            self.data,
+            "arm9 table",
+            range.offset as usize,
+            range.size as usize,
         )
     }
 

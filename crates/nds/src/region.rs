@@ -18,6 +18,12 @@ pub enum Language {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arm9Table {
+    pub ram_address: u32,
+    pub len: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RegionProfile {
     pub region: Region,
     pub game_code: [u8; 4],
@@ -26,6 +32,7 @@ pub struct RegionProfile {
     pub sdat_path: &'static str,
     pub sadl_path: &'static str,
     pub dwc_utility_path: &'static str,
+    pub skill_bonuses: Option<Arm9Table>,
 }
 
 const EUR_LANGUAGES: &[Language] = &[
@@ -48,6 +55,10 @@ pub const REGION_PROFILES: &[RegionProfile] = &[
         sdat_path: "sound_data.sdat",
         sadl_path: "sound_data.sadl",
         dwc_utility_path: "dwc/utility.bin",
+        skill_bonuses: Some(Arm9Table {
+            ram_address: 0x0207_5CC0,
+            len: 24,
+        }),
     },
     RegionProfile {
         region: Region::Usa,
@@ -57,6 +68,7 @@ pub const REGION_PROFILES: &[RegionProfile] = &[
         sdat_path: "sound_data.sdat",
         sadl_path: "sound_data.sadl",
         dwc_utility_path: "dwc/utility.bin",
+        skill_bonuses: None,
     },
     RegionProfile {
         region: Region::Jpn,
@@ -66,6 +78,7 @@ pub const REGION_PROFILES: &[RegionProfile] = &[
         sdat_path: "sound_data.sdat",
         sadl_path: "sound_data.sadl",
         dwc_utility_path: "dwc/utility.bin",
+        skill_bonuses: None,
     },
 ];
 
