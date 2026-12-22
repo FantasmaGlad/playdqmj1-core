@@ -147,8 +147,8 @@ impl BattleState {
             species_id: fighter.species_id,
             alive: fighter.is_up(),
             tension: fighter.tension,
-            stages: fighter.stages,
-            effects: fighter.effects,
+            stages: fighter.stages.without_turns(),
+            effects: fighter.effects.without_turns(),
         })
     }
 

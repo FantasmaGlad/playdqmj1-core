@@ -65,8 +65,8 @@ fn largest_foe(slot: u8) -> FoeView {
         species_id: u16::MAX,
         alive: true,
         tension: MAX_TENSION,
-        stages,
-        effects,
+        stages: stages.without_turns(),
+        effects: effects.without_turns(),
     }
 }
 

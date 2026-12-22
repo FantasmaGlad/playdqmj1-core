@@ -224,7 +224,7 @@ pub fn fallen_ally(slot: u8) -> MonsterView {
 
 pub fn foe(slot: u8) -> FoeView {
     let mut effects = EffectSet::EMPTY;
-    effects.set(Effect::Exposed, 1, 1);
+    effects.set(Effect::Exposed, 1, 0);
     FoeView {
         slot,
         species_id: 0x0103,

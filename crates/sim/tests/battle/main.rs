@@ -7,3 +7,4 @@ mod replay;
 mod rules;
 mod scenes;
 mod scouting;
+mod views;

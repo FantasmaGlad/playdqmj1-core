@@ -101,6 +101,11 @@ impl EffectSet {
         self.0[usize::from(effect.as_u8())] = (level << 4) | turns.min(MAX_EFFECT_TURNS);
     }
 
+    #[must_use]
+    pub fn without_turns(&self) -> Self {
+        Self(self.0.map(|packed| packed & !MAX_EFFECT_TURNS))
+    }
+
     pub fn clear(&mut self, effect: Effect) -> bool {
         core::mem::take(&mut self.0[usize::from(effect.as_u8())]) != 0
     }
@@ -156,5 +161,10 @@ impl StageSet {
             turns.min(MAX_EFFECT_TURNS)
         };
         self.0[usize::from(stat.as_u8())] = Stage { level, turns };
+    }
+
+    #[must_use]
+    pub fn without_turns(&self) -> Self {
+        Self(self.0.map(|stage| Stage { turns: 0, ..stage }))
     }
 }

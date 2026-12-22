@@ -133,8 +133,10 @@ fn check_monster(view: &MonsterView) -> Result<(), ProtoError> {
     }
 }
 
-const fn check_foe(view: &FoeView) -> Result<(), ProtoError> {
-    if view.tension <= MAX_TENSION {
+fn check_foe(view: &FoeView) -> Result<(), ProtoError> {
+    let counts_no_turn =
+        view.effects == view.effects.without_turns() && view.stages == view.stages.without_turns();
+    if view.tension <= MAX_TENSION && counts_no_turn {
         Ok(())
     } else {
         Err(ProtoError::InvalidView { slot: view.slot })

@@ -207,8 +207,8 @@ impl Source<'_> {
             species_id: self.word(),
             alive: self.flag(),
             tension: self.below(MAX_TENSION + 1),
-            stages,
-            effects,
+            stages: stages.without_turns(),
+            effects: effects.without_turns(),
         }
     }
 

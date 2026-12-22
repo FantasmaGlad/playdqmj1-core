@@ -5,7 +5,8 @@ use playdqmj1_proto::{
     decode_server_frame,
 };
 use playdqmj1_sim::{
-    ActionKind, BattleOrder, BattleWinner, FoeView, MonsterView, SideView, item_slot,
+    ActionKind, BattleOrder, BattleWinner, Effect, EffectSet, FoeView, MAX_EFFECT_TURNS,
+    MonsterView, SideView, StageSet, StatKind, item_slot,
 };
 
 use crate::fixture::{
@@ -468,6 +469,45 @@ fn views_out_of_range_are_refused() {
         Board::new(&[], &[tense], SIDES),
         Err(ProtoError::InvalidView { slot: 2 })
     );
+}
+
+#[test]
+fn public_views_never_count_the_turns_left() -> TestResult {
+    let mut effects = EffectSet::EMPTY;
+    effects.set(Effect::Sleep, 1, 1);
+    let mut stages = StageSet::default();
+    stages.set(StatKind::Attack, -2, 1);
+    let counting = [
+        FoeView {
+            effects,
+            ..fallen_foe(4)
+        },
+        FoeView {
+            stages,
+            ..fallen_foe(4)
+        },
+    ];
+    for view in counting {
+        let refused = Err(ProtoError::InvalidView { slot: 4 });
+        assert_eq!(Board::new(&[ally(0)], &[view], SIDES), refused);
+        assert_eq!(Board::new(&[], &[view], SIDES), refused);
+        let silent = FoeView {
+            effects: view.effects.without_turns(),
+            stages: view.stages.without_turns(),
+            ..view
+        };
+        let board = Board::new(&[], &[silent], SIDES)?;
+        let frame = server_frame(&ServerMessage::TurnResolved(resolved(&board, &[])))?;
+        let counter = frame.len() - FRAME_HEADER_LEN - 3;
+        let shown = frame[FRAME_HEADER_LEN + counter];
+        for turns in 1..=MAX_EFFECT_TURNS {
+            assert_server_refusals(
+                &frame,
+                &[(counter, shown | turns, ProtoError::InvalidView { slot: 4 })],
+            );
+        }
+    }
+    Ok(())
 }
 
 #[test]
