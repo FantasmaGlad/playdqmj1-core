@@ -1,5 +1,6 @@
 use crate::error::{FormatError, read_u32_le};
 use crate::tables::MagicTable;
+use crate::tables::monster::STAT_LINE_LEN;
 
 pub const ITEM_MAGIC: [u8; 4] = *b"ITEM";
 
@@ -13,12 +14,36 @@ impl<'a> ItemEntry<'a> {
         self.raw
     }
 
+    pub fn category(&self) -> u8 {
+        self.raw[0]
+    }
+
+    pub fn use_up_chance(&self) -> u8 {
+        self.raw.get(1).copied().unwrap_or(0)
+    }
+
+    pub fn field_effect(&self) -> u8 {
+        self.raw[3]
+    }
+
     pub fn min_effect(&self) -> u8 {
         self.raw.get(5).copied().unwrap_or(0)
     }
 
     pub fn max_effect(&self) -> u8 {
         self.raw.get(6).copied().unwrap_or(0)
+    }
+
+    pub fn weapon_type(&self) -> u8 {
+        self.raw[8]
+    }
+
+    pub fn taught_skill_group(&self) -> u8 {
+        self.raw[0x16]
+    }
+
+    pub fn weapon_bonuses(&self) -> [u8; STAT_LINE_LEN] {
+        [0x1A, 0x1B, 0x16, 0x17, 0x18, 0x19].map(|offset| self.raw[offset])
     }
 
     pub fn buy_price(&self) -> u32 {
@@ -48,5 +73,9 @@ impl<'a> ItemTable<'a> {
 
     pub fn get(&self, index: usize) -> Option<ItemEntry<'a>> {
         self.0.record(index).map(|raw| ItemEntry { raw })
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = ItemEntry<'a>> + use<'a> {
+        self.0.iter().map(|raw| ItemEntry { raw })
     }
 }

@@ -53,3 +53,10 @@ path = "fuzz_targets/proto_frame.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "team_roster"
+path = "fuzz_targets/team_roster.rs"
+test = false
+doc = false
+bench = false

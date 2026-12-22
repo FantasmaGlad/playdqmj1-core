@@ -1,288 +1,353 @@
-use crate::prng::BattlePrng;
-use crate::rules::{
-    FLAG_BARRIER_HALVED, FLAG_GUARD_HALVED, TENSION_FLAG_LEVEL_BONUS, TENSION_FLAG_SCALE,
-    TokugiProfile,
-};
-use crate::state::{BattleMode, Combatant, CombatantFlags};
+use crate::amount::{capped, percent, saturate_i16, staged, tenth_up};
+use crate::deed::{Deed, HitKind};
+use crate::effects::Effect;
+use crate::engine::Engine;
+use crate::error::SimError;
+use crate::family::gamble::can_be_critical;
+use crate::fighter::Marks;
+use crate::skill::{Flags, Skill, WeaponFlags};
+use crate::spec::Traits;
+use crate::state::{StatKind, side_of};
 
-const TENSION_SIDE0: [i32; 5] = [100, 170, 300, 500, 750];
-const TENSION_SIDE1: [i32; 5] = [100, 150, 250, 350, 500];
+const TENSION: [[i32; 5]; 2] = [[100, 170, 300, 500, 750], [100, 150, 250, 350, 500]];
+const ORDINARY: [i32; 8] = [150, 100, 75, 50, 25, 0, 100, 100];
+const BODILY: [i32; 8] = [210, 100, 85, 60, 35, 0, 100, 100];
+const FORTIFIED: [i32; 8] = [100, 75, 50, 25, 0, 0, 100, 100];
+const WEAKENED: [i32; 8] = [250, 150, 100, 75, 50, 10, 50, 50];
+pub(crate) const REFLECTING_TIER: u8 = 6;
+pub(crate) const ABSORBING_TIER: u8 = 7;
+const FAMILY_BONUS: [i32; 4] = [1_125, 1_250, 1_500, 1_750];
+const LETHAL_WEAPONS: [(u8, u32); 2] = [(118, 8), (123, 16)];
+const LETHAL_WEAPON_SKILL: u8 = 29;
+const METAL_PIERCING_SKILL: u8 = 98;
 
-const RES_NORMAL: [i32; 8] = [150, 100, 75, 50, 25, 0, 100, 100];
-const RES_PHYS: [i32; 8] = [210, 100, 85, 60, 35, 0, 100, 100];
-const RES_GUARD_TIER: [i32; 8] = [100, 75, 50, 25, 0, 0, 100, 100];
-const RES_UP_TIER: [i32; 8] = [250, 150, 100, 75, 50, 10, 50, 50];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ResistanceOutcome {
-    Damage(i16),
-    Immune,
-    Bounced(i16),
-    Absorbed(i16),
+pub(crate) fn resistance_rate(category: u8, shift: usize, tier: u8) -> Option<i32> {
+    let table = match (category, shift) {
+        (7, _) | (5 | 6, 0) => &FORTIFIED,
+        (8, _) | (5 | 6, 2) => &WEAKENED,
+        (5, _) => &ORDINARY,
+        (6, _) => &BODILY,
+        _ => return None,
+    };
+    table.get(usize::from(tier)).copied()
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DamageEval {
-    pub raw_amount: i16,
-    pub outcome: ResistanceOutcome,
+fn favoured_families(weapon: u8) -> Option<(&'static [u8], usize)> {
+    Some(match weapon {
+        97 => (&[6], 0),
+        138 => (&[6], 2),
+        143 => (&[6], 3),
+        81 | 99 => (&[7], 0),
+        84 => (&[7], 1),
+        88 => (&[7], 2),
+        91 => (&[7], 3),
+        82 | 101 => (&[2], 0),
+        85 => (&[2], 1),
+        89 => (&[2], 2),
+        92 => (&[2], 3),
+        95 => (&[1], 0),
+        96 => (&[3], 0),
+        98 => (&[5], 0),
+        100 => (&[4], 0),
+        106 => (&[3, 4], 0),
+        108 => (&[3, 4], 1),
+        111 => (&[3, 4], 2),
+        113 => (&[3, 4], 3),
+        116 => (&[1, 5], 1),
+        121 => (&[1, 5], 3),
+        _ => return None,
+    })
 }
 
-const fn trunc_i16(v: i32) -> i16 {
-    let bytes = v.to_le_bytes();
-    i16::from_le_bytes([bytes[0], bytes[1]])
-}
-
-fn clamp_cap(amount: i16, cap: u16) -> i16 {
-    if cap == 0xFFFF {
-        return amount;
+const fn metal_weapon_bonus(weapon: u8) -> i32 {
+    match weapon {
+        86 | 136 => 1,
+        141 => 2,
+        94 => 3,
+        _ => 0,
     }
-    let cap_i32 = i32::from(cap);
-    if i32::from(amount) > cap_i32 {
-        trunc_i16(cap_i32)
-    } else {
+}
+
+pub(crate) fn physical_span(attack: u16, defense: u16) -> Option<i32> {
+    let attack = i32::from(attack);
+    let half = i32::from(defense >> 1);
+    let gap = attack - half;
+    let base = gap >> 1;
+    (base >= 1 && base > attack >> 4 && half < attack).then_some(gap)
+}
+
+impl Engine<'_, '_> {
+    pub fn physical_roll(&mut self, actor: u8, target: u8) -> i32 {
+        let attack = self.fighter(actor).current.attack;
+        let defense = self.fighter(target).current.defense;
+        let half = i32::from(defense >> 1);
+        if (i32::from(attack) - half) >> 1 < 1 {
+            return i32::from(self.draw() & 1 == 1);
+        }
+        let Some(gap) = physical_span(attack, defense) else {
+            return self.roll_i32(i32::from(attack >> 4));
+        };
+        let spread = self.roll_i32(gap >> 4);
+        let fine = self.roll_i32(3);
+        (gap >> 1) + spread - (gap >> 5) + fine - 1
+    }
+
+    pub fn adept_bonus(&self, actor: u8, skill: &Skill, amount: i32) -> i32 {
+        let traits = self.fighter(actor).traits;
+        let mut amount = amount;
+        if traits.is_healing_adept(skill.id) {
+            amount += tenth_up(amount);
+        }
+        if traits.is_element_adept(skill.element) {
+            amount += tenth_up(amount);
+        }
         amount
     }
-}
 
-fn apply_tension(
-    base: i16,
-    attacker: &Combatant,
-    target: &Combatant,
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    attacker_slot: u8,
-) -> i16 {
-    if (profile.tension_flags & TENSION_FLAG_SCALE) == 0
-        || target.flags.contains(CombatantFlags::TENSION_IMMUNE)
-    {
-        return base;
-    }
-    let stage = usize::from(attacker.tension_stage & 0x07);
-    if stage == 0 || stage >= TENSION_SIDE0.len() {
-        return base;
-    }
-    let table = if mode.uses_player_power_column() || (attacker_slot >> 2) == 0 {
-        &TENSION_SIDE0
-    } else {
-        &TENSION_SIDE1
-    };
-    let mut scaled = (i32::from(base) * table[stage]) / 100;
-    if (profile.tension_flags & TENSION_FLAG_LEVEL_BONUS) != 0 {
-        let lvl_bonus = (i32::from(attacker.level) / 5) + 1;
-        scaled += lvl_bonus * i32::try_from(stage).unwrap_or(0);
-    }
-    trunc_i16(scaled)
-}
-
-pub fn eval_physical_base(
-    attacker: &Combatant,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    attacker_slot: u8,
-    prng: &mut BattlePrng,
-) -> i16 {
-    let synced = mode.uses_synced_prng();
-    let atk = i32::from(attacker.effective_attack());
-    let def = i32::from(defender.effective_defense());
-    let half_def = def >> 1;
-    let base = (atk - half_def) >> 1;
-    let raw = if base < 1 {
-        trunc_i16(i32::try_from(prng.next_u32(synced) & 1).unwrap_or(0))
-    } else if base <= (atk >> 4) || half_def >= atk {
-        let bound = u32::try_from(atk >> 4).unwrap_or(0);
-        let rem = prng.next_rem(synced, bound);
-        trunc_i16(i32::try_from(rem).unwrap_or(0))
-    } else {
-        let r1 = prng.next_u32(synced);
-        let r2 = prng.next_u32(synced);
-        let spread = u32::try_from(base >> 3).unwrap_or(0);
-        let rem1 = if spread == 0 { 0 } else { r1 % spread };
-        let jitter = i32::try_from(rem1).unwrap_or(0) - (base >> 4);
-        let fine = i32::try_from(r2 % 3).unwrap_or(0) - 1;
-        trunc_i16(base + jitter + fine)
-    };
-    let boosted = apply_tension(raw, attacker, defender, profile, mode, attacker_slot);
-    clamp_cap(boosted, profile.damage_cap)
-}
-
-pub fn eval_critical_base(
-    attacker: &Combatant,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    attacker_slot: u8,
-    enemy_side_bit: u8,
-    prng: &mut BattlePrng,
-) -> i16 {
-    let roll = i32::try_from(prng.next_u32(mode.uses_synced_prng()) % 10).unwrap_or(0);
-    let atk = i32::from(attacker.effective_attack());
-    let crit = trunc_i16((atk * (95 + roll)) / 100);
-    if (profile.tension_flags & TENSION_FLAG_SCALE) == 0 {
-        return crit;
-    }
-    let normal = if (profile.flags & 1) != 0 {
-        eval_physical_base(attacker, defender, profile, mode, attacker_slot, prng)
-    } else {
-        eval_spell_base(
-            attacker,
-            defender,
-            profile,
-            mode,
-            attacker_slot,
-            enemy_side_bit,
-            prng,
-        )
-    };
-    let floor = trunc_i16((i32::from(normal) * 120) / 100);
-    if crit < floor { floor } else { crit }
-}
-
-fn select_spell_power(
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    attacker_slot: u8,
-    enemy_side_bit: u8,
-) -> (i32, i32) {
-    let use_enemy = !mode.uses_player_power_column() && (attacker_slot & 4) == enemy_side_bit;
-    if use_enemy {
-        (
-            i32::from(profile.solo_enemy_min),
-            i32::from(profile.solo_enemy_max),
-        )
-    } else {
-        (i32::from(profile.player_min), i32::from(profile.player_max))
-    }
-}
-
-pub fn eval_spell_base(
-    attacker: &Combatant,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    attacker_slot: u8,
-    enemy_side_bit: u8,
-    prng: &mut BattlePrng,
-) -> i16 {
-    let synced = mode.uses_synced_prng();
-    let (min_pow, max_pow) = select_spell_power(profile, mode, attacker_slot, enemy_side_bit);
-    let min_wis = i32::from(profile.min_wisdom);
-    let max_wis = i32::from(profile.max_wisdom);
-    let base = if min_wis == 0 && max_wis == 0 {
-        let span = u32::try_from(max_pow - min_pow + 1).unwrap_or(0);
-        let rem = i32::try_from(prng.next_rem(synced, span)).unwrap_or(0);
-        trunc_i16(min_pow + rem)
-    } else {
-        let wis = i32::from(attacker.effective_wisdom());
-        if wis < min_wis {
-            trunc_i16(min_pow)
-        } else if wis > max_wis {
-            trunc_i16(max_pow)
-        } else {
-            let denom = max_wis - min_wis;
-            let pct = if denom == 0 {
-                0
-            } else {
-                i32::from(trunc_i16(((wis - min_wis) * 100) / denom))
-            };
-            let delta = (pct * (max_pow - min_pow)) / 100;
-            trunc_i16(min_pow + delta)
+    pub fn tension_bonus(
+        &self,
+        raiser: u8,
+        target: u8,
+        skill: &Skill,
+        side: usize,
+        amount: i32,
+    ) -> i32 {
+        let raiser = self.fighter(raiser);
+        let stage = raiser.tension;
+        if !skill.uses_tension || self.fighter(target).traits.has(Traits::METAL_BODY) || stage == 0
+        {
+            return amount;
         }
-    };
-    let var = i32::from(profile.variance);
-    let var_span = u32::try_from((var << 1) + 1).unwrap_or(1);
-    let roll = i32::try_from(prng.next_rem(synced, var_span)).unwrap_or(0) - var;
-    let varied = i32::from(trunc_i16(i32::from(base) + roll));
-    let non_neg = if varied < 0 { 0 } else { trunc_i16(varied) };
-    let boosted = apply_tension(non_neg, attacker, defender, profile, mode, attacker_slot);
-    clamp_cap(boosted, profile.damage_cap)
-}
+        let row = if self.state.mode.is_solo() { side } else { 0 };
+        let rate = TENSION[row][usize::from(stage).min(4)];
+        let mut scaled = percent(amount, rate);
+        if skill.level_bonus {
+            scaled += (i32::from(raiser.level) / 5 + 1) * i32::from(stage);
+        }
+        capped(scaled, skill.cap)
+    }
 
-fn resistance_table(category: u8, shift_level: u8) -> Option<&'static [i32; 8]> {
-    match category {
-        5 => match shift_level {
-            0 => Some(&RES_GUARD_TIER),
-            2 => Some(&RES_UP_TIER),
-            _ => Some(&RES_NORMAL),
-        },
-        6 => match shift_level {
-            0 => Some(&RES_GUARD_TIER),
-            2 => Some(&RES_UP_TIER),
-            _ => Some(&RES_PHYS),
-        },
-        7 => Some(&RES_GUARD_TIER),
-        8 => Some(&RES_UP_TIER),
-        _ => None,
+    pub fn spend_tension(&mut self, actor: u8, skill: &Skill) {
+        let fighter = self.fighter_mut(actor);
+        if skill.uses_tension && fighter.tension != 0 {
+            fighter.marks.set(Marks::TENSION_SPENT);
+        }
     }
-}
 
-pub fn apply_resistance_and_guard(
-    raw: i16,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-    mode: BattleMode,
-    target_slot: u8,
-    player_side_bit: u8,
-) -> ResistanceOutcome {
-    let use_primary = (target_slot & 4) == player_side_bit || mode.uses_player_power_column();
-    let category = if use_primary {
-        profile.resist_category_primary
-    } else {
-        profile.resist_category_secondary
-    };
-    let mut shift: u8 = 1;
-    if defender.flags.contains(CombatantFlags::RESIST_SHIFT_DOWN) {
-        shift = shift.saturating_sub(1);
-    }
-    if defender.flags.contains(CombatantFlags::RESIST_SHIFT_UP) {
-        shift = shift.saturating_add(1).min(2);
-    }
-    let Some(table) = resistance_table(category, shift) else {
-        return apply_barrier_and_guard(raw, defender, profile);
-    };
-    let tier = usize::from(defender.resistance_at(profile.element).min(7));
-    let mut scaled = trunc_i16((i32::from(raw) * table[tier]) / 100);
-    if (profile.flags & FLAG_BARRIER_HALVED) != 0 {
-        scaled = match defender.barrier_level {
-            1 => scaled >> 1,
-            2 => scaled >> 2,
-            _ => scaled,
+    pub fn weapon_bonus(
+        &mut self,
+        deed: &mut Deed,
+        actor: u8,
+        target: u8,
+        slot: u8,
+        amount: i32,
+    ) -> Result<i32, SimError> {
+        let skill = deed.skill;
+        if !skill.has(Flags::PHYSICAL) || !skill.weapon_has(WeaponFlags::ACTIVE) {
+            return Ok(amount);
+        }
+        let weapon = self.fighter(actor).weapon;
+        if let Some((families, rank)) = favoured_families(weapon) {
+            let favoured = skill.weapon_has(WeaponFlags::FAMILY)
+                && families.contains(&self.fighter(target).family);
+            return Ok(if favoured {
+                amount * FAMILY_BONUS[rank] / 1_000
+            } else {
+                amount
+            });
+        }
+        let Some((_, threshold)) = LETHAL_WEAPONS.iter().find(|(id, _)| *id == weapon) else {
+            return Ok(amount);
         };
+        if self.draw() & 0xFF >= *threshold {
+            return Ok(amount);
+        }
+        let lethal = self.rules.skill(LETHAL_WEAPON_SKILL)?;
+        if !self.succeeds_aimed(&lethal, target, deed.target) {
+            return Ok(amount);
+        }
+        let hit = deed.hit(slot);
+        hit.kind = HitKind::Death;
+        hit.landed = true;
+        Ok(0)
     }
-    if tier == 7 {
-        return ResistanceOutcome::Absorbed(scaled);
-    }
-    if tier == 6 {
-        return ResistanceOutcome::Bounced(scaled);
-    }
-    if tier == 5 && scaled == 0 {
-        return ResistanceOutcome::Immune;
-    }
-    apply_guard_only(scaled, defender, profile)
-}
 
-fn apply_barrier_and_guard(
-    mut amount: i16,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-) -> ResistanceOutcome {
-    if (profile.flags & FLAG_BARRIER_HALVED) != 0 {
-        amount = match defender.barrier_level {
-            1 => amount >> 1,
-            2 => amount >> 2,
-            _ => amount,
-        };
+    pub fn physical_blow(
+        &mut self,
+        deed: &mut Deed,
+        target: u8,
+        armed: bool,
+    ) -> Result<i32, SimError> {
+        let (actor, skill) = (deed.actor, deed.skill);
+        let raw = self.physical_roll(actor, target);
+        let raw = self.adept_bonus(actor, &skill, raw);
+        let mut amount = self.tension_bonus(actor, target, &skill, side_of(actor), raw);
+        self.spend_tension(actor, &skill);
+        if armed {
+            amount = self.weapon_bonus(deed, actor, target, target, amount)?;
+        }
+        Ok(capped(amount, skill.cap))
     }
-    apply_guard_only(amount, defender, profile)
-}
 
-fn apply_guard_only(
-    mut amount: i16,
-    defender: &Combatant,
-    profile: &TokugiProfile,
-) -> ResistanceOutcome {
-    if (profile.flags & FLAG_GUARD_HALVED) != 0 && defender.is_guarding() {
-        amount >>= 1;
+    pub fn resisted_answer(&self, target: u8, skill: &Skill, amount: i32) -> i32 {
+        let tier = self.fighter(target).resistance(skill.element);
+        let resistible = matches!(self.category(skill, target), 5..=8);
+        if resistible && matches!(tier, REFLECTING_TIER | ABSORBING_TIER) {
+            return 0;
+        }
+        self.resisted(target, skill, amount)
     }
-    ResistanceOutcome::Damage(amount)
+
+    pub fn resisted(&self, target: u8, skill: &Skill, amount: i32) -> i32 {
+        self.resisted_aimed(target, skill, amount, target)
+    }
+
+    pub fn resisted_aimed(&self, target: u8, skill: &Skill, amount: i32, aimed: u8) -> i32 {
+        let tier = self.fighter(target).resistance(skill.element);
+        let shift = self.resistance_shift(target);
+        resistance_rate(self.category(skill, aimed), shift, tier)
+            .map_or(amount, |rate| percent(amount, rate))
+    }
+
+    pub fn resist_into(&self, deed: &mut Deed, judge: u8, slot: u8) {
+        let skill = deed.skill;
+        let amount = i32::from(deed.seen(slot).amount);
+        let tier = self.fighter(judge).resistance(skill.element);
+        if matches!(self.category(&skill, judge), 5..=8) {
+            match tier {
+                ABSORBING_TIER => deed.hit(judge).kind = HitKind::Absorb,
+                REFLECTING_TIER => deed.hit(judge).turned = true,
+                _ => {}
+            }
+        }
+        deed.hit(slot).amount = saturate_i16(self.resisted(judge, &skill, amount));
+    }
+
+    pub fn strike_hit(&self, deed: &mut Deed, target: u8, amount: i32) {
+        let hit = deed.hit(target);
+        hit.kind = HitKind::Damage;
+        hit.amount = saturate_i16(amount);
+        self.resist_into(deed, target, target);
+        deed.hit(target).land();
+    }
+
+    pub fn critical_blow(&mut self, deed: &mut Deed) -> Result<(), SimError> {
+        let (actor, target, skill) = (deed.actor, deed.target, deed.skill);
+        let attack = i32::from(self.fighter(actor).current.attack);
+        let share = self.roll_i32(10) + 95;
+        self.strike_hit(deed, target, percent(attack, share));
+        if !skill.uses_tension {
+            return Ok(());
+        }
+        let ordinary = self.physical_blow(deed, target, true)?;
+        let floor = saturate_i16(percent(ordinary, 120));
+        self.spend_tension(actor, &skill);
+        let hit = deed.hit(target);
+        hit.amount = hit.amount.max(floor);
+        hit.land();
+        Ok(())
+    }
+
+    pub fn amend(&mut self, deed: &mut Deed, slot: u8) -> Result<(), SimError> {
+        if deed.seen(slot).kind == HitKind::Death {
+            return Ok(());
+        }
+        let skill = deed.skill;
+        let critical = self.marked(deed.actor, Marks::CRITICAL);
+        let mut touched = false;
+        if critical && can_be_critical(&skill) {
+            self.critical_blow(deed)?;
+            touched = true;
+        }
+        let shield = self.shield_bearer(deed, slot);
+        touched |= self.soften(deed, slot, slot, shield, deed.actor, critical);
+        if touched {
+            let landed = deed.seen(slot).amount != 0;
+            deed.hit(slot).landed = landed;
+            deed.missed |= !landed;
+        }
+        Ok(())
+    }
+
+    fn shield_bearer(&self, deed: &Deed, slot: u8) -> u8 {
+        self.interceptor_for(deed, slot).unwrap_or(slot)
+    }
+
+    pub fn soften(
+        &self,
+        deed: &mut Deed,
+        slot: u8,
+        victim: u8,
+        shield: u8,
+        striker: u8,
+        critical: bool,
+    ) -> bool {
+        let skill = deed.skill;
+        let mut amount = i32::from(deed.seen(slot).amount);
+        let mut touched = false;
+        let barrier = self.fighter(victim).effects.level(Effect::BreathBarrier);
+        if skill.has(Flags::BARRED) && barrier != 0 {
+            amount >>= barrier;
+            touched = true;
+        }
+        if skill.has(Flags::ATTACK_STAGE) && !critical {
+            amount = staged(
+                amount,
+                self.fighter(striker).stages.get(StatKind::Attack).level,
+            );
+            touched = true;
+        }
+        if skill.has(Flags::GUARDED) && self.has(shield, Effect::Guard) {
+            amount >>= 1;
+            touched = true;
+        }
+        if skill.has(Flags::BULWARKED) && self.has(shield, Effect::Bulwark) {
+            amount /= 10;
+            touched = true;
+        }
+        if skill.has(Flags::PHYSICAL) && !critical {
+            let (next, changed) = self.against_metal(&skill, victim, striker, amount);
+            amount = next;
+            touched |= changed;
+        }
+        if skill.has(Flags::BRACED) && self.fighter(victim).tension >= 4 {
+            amount = percent(amount, 70);
+            touched = true;
+        }
+        let limited = capped(amount, skill.cap);
+        deed.hit(slot).amount = saturate_i16(limited);
+        touched || limited != amount
+    }
+
+    pub fn against_metal(
+        &self,
+        skill: &Skill,
+        victim: u8,
+        striker: u8,
+        amount: i32,
+    ) -> (i32, bool) {
+        let mut amount = amount;
+        let metal = self.fighter(victim).traits.has(Traits::METAL_BODY);
+        let striker = self.fighter(striker);
+        let mut touched = false;
+        if metal {
+            amount = amount / 3 + i32::from(amount % 3 != 0);
+            touched = true;
+        }
+        if self.has(victim, Effect::Shroud) || self.marked(victim, Marks::WARD_HIT) {
+            return (amount, touched);
+        }
+        let pierces = skill.weapon_has(WeaponFlags::METAL);
+        let mut bonus = 0;
+        if metal {
+            if skill.weapon_has(WeaponFlags::ACTIVE) && pierces {
+                bonus += metal_weapon_bonus(striker.weapon);
+            }
+            bonus += i32::from(skill.id == METAL_PIERCING_SKILL);
+        }
+        if striker.traits.has(Traits::METAL_HUNTER) && pierces {
+            bonus += 1;
+        }
+        (amount + bonus, touched || bonus != 0)
+    }
 }

@@ -14,13 +14,13 @@ use playdqmj1_core::formats::tables::growth::{
 };
 use playdqmj1_core::formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_core::formats::tables::monster::{
-    BTL_ENMY_MAGIC, BTL_MSTR_MAGIC, BattleEnemyTable, BattleMasterTable, ENMY_KIND_MAGIC,
-    FLD_ENMY_MAGIC, FLD_MSTR_MAGIC, FieldEnemyTable, FieldMasterTable, MaxStats,
+    BTL_ENMY_MAGIC, BTL_MSTR_MAGIC, BattleEnemyTable, BattleMasterTable, ELEMENT_COUNT,
+    ENMY_KIND_MAGIC, FLD_ENMY_MAGIC, FLD_MSTR_MAGIC, FieldEnemyTable, FieldMasterTable, MaxStats,
     MonsterSpeciesTable,
 };
 use playdqmj1_core::formats::tables::skill::{
-    SKILL_MAGIC, SKILL_POINT_LEVELS, SkillPointTable, SkillSetTable, TOKUGI_RECORD_SIZE,
-    TokugiTable,
+    SKILL_BONUS_LEN, SKILL_MAGIC, SKILL_POINT_LEVELS, SkillBonusTable, SkillPointTable,
+    SkillSetTable, SkillTier, TOKUGI_RECORD_SIZE, TokugiTable,
 };
 use playdqmj1_core::formats::tables::synthesis::{
     CHG_CONTENT_MAGIC, CHG_MNSTR_MAGIC, ChgContentTable, ChgMnstrTable, OMIAI_MAGIC, OmiaiTable,
@@ -63,6 +63,10 @@ fn word(record: &[u8], at: usize) -> u32 {
     u32::from(half(record, at)) | u32::from(half(record, at + 2)) << 16
 }
 
+fn nibble(packed: &[u8], at: usize) -> u8 {
+    packed[at / 2] >> (4 * (at % 2)) & 0x0F
+}
+
 macro_rules! check_records {
     ($table:ty, $magic:expr, $stride:expr, $count:expr, $data:expr) => {
         let _ = <$table>::parse($data);
@@ -80,7 +84,6 @@ macro_rules! check_records {
 }
 
 fn fuzz_record_tables(count: usize, data: &[u8]) {
-    check_records!(BattleEnemyTable<'_>, BTL_ENMY_MAGIC, 88, count, data);
     check_records!(FieldEnemyTable<'_>, FLD_ENMY_MAGIC, 32, count, data);
     check_records!(BattleMasterTable<'_>, BTL_MSTR_MAGIC, 20, count, data);
     check_records!(FieldMasterTable<'_>, FLD_MSTR_MAGIC, 4, count, data);
@@ -99,11 +102,12 @@ fn fuzz_species(count: usize, data: &[u8]) {
         let species = table.get(index);
         let record = record_bytes(&bytes[8..], 136, index);
         assert_eq!(species.map(|s| s.raw()), record);
-        assert_eq!(species.map(|s| s.species_id()), record.map(|r| half(r, 0)));
-        assert_eq!(
-            species.map(|s| s.resistances()),
-            record.map(|r| &r[0x44..0x58])
-        );
+        assert_eq!(species.map(|s| s.library_number()), record.map(|r| r[0]));
+        for element in 1..=ELEMENT_COUNT {
+            let tier = species.map(|s| s.resistances()[element]);
+            let written = record.map(|r| nibble(&r[0x44..0x53], element - 1));
+            assert_eq!(tier, written);
+        }
         let stats = record.map(|r| MaxStats {
             hp: half(r, 0x1C),
             mp: half(r, 0x1E),
@@ -113,6 +117,36 @@ fn fuzz_species(count: usize, data: &[u8]) {
             wisdom: half(r, 0x26),
         });
         assert_eq!(species.map(|s| s.max_stats()), stats);
+        let kinds = species.map(|s| [s.family(), s.weapon_types(), s.skill_group()]);
+        assert_eq!(kinds, record.map(|r| [r[4] >> 4, r[0x0C] & 0x7F, r[0x40]]));
+        let traits = species.map(|s| s.innate_traits());
+        let written = record.and_then(|r| r[0x0D..0x12].split(|&number| number == 0).next());
+        assert_eq!(traits, written);
+        let curves = species.map(|s| s.growth_curves().as_flattened());
+        assert_eq!(curves, record.map(|r| &r[0x28..0x40]));
+    }
+}
+
+fn fuzz_enemies(count: usize, data: &[u8]) {
+    let _ = BattleEnemyTable::parse(data);
+    let bytes = magic_table(BTL_ENMY_MAGIC, 88, count, data);
+    let Ok(table) = BattleEnemyTable::parse(&bytes) else {
+        return;
+    };
+    assert_eq!((table.len(), table.is_empty()), (count, count == 0));
+    assert_eq!(table.iter().count(), count);
+    for index in indices(data[0], count) {
+        let enemy = table.get(index);
+        let record = record_bytes(&bytes[8..], 88, index);
+        assert_eq!(enemy.map(|e| e.raw()), record);
+        assert_eq!(enemy.map(|e| e.species_id()), record.map(|r| half(r, 0)));
+        assert_eq!(enemy.map(|e| e.level()), record.map(|r| r[0x30]));
+        let line = |at: usize| record.map(|r| [0, 2, 4, 6, 8, 10].map(|stat| half(r, at + stat)));
+        assert_eq!(enemy.map(|e| e.stats()), line(0x34));
+        let offsets = enemy.map(|e| e.stat_offsets().map(i16::cast_unsigned));
+        assert_eq!(offsets, line(0x44));
+        let groups = enemy.map(|e| e.skill_groups());
+        assert_eq!(groups, record.map(|r| [r[0x54], r[0x55], r[0x56]]));
     }
 }
 
@@ -124,10 +158,15 @@ fn fuzz_items_and_encounters(count: usize, data: &[u8]) {
             let item = table.get(index);
             let record = record_bytes(&bytes[8..], 92, index);
             assert_eq!(item.map(|i| i.raw()), record);
-            let effects = item.map(|i| (i.min_effect(), i.max_effect()));
-            assert_eq!(effects, record.map(|r| (r[5], r[6])));
+            let effects = item.map(|i| [i.use_up_chance(), i.min_effect(), i.max_effect()]);
+            assert_eq!(effects, record.map(|r| [r[1], r[5], r[6]]));
             let prices = item.map(|i| (i.buy_price(), i.sell_price()));
             assert_eq!(prices, record.map(|r| (word(r, 0x0C), word(r, 0x10))));
+            let kinds = item.map(|i| [i.category(), i.field_effect(), i.weapon_type()]);
+            assert_eq!(kinds, record.map(|r| [r[0], r[3], r[8]]));
+            let bonuses = item.map(|i| (i.taught_skill_group(), i.weapon_bonuses()));
+            let line = |r: &[u8]| [0x1A, 0x1B, 0x16, 0x17, 0x18, 0x19].map(|at| r[at]);
+            assert_eq!(bonuses, record.map(|r| (r[0x16], line(r))));
         }
     }
     let bytes = magic_table(ENCT_MAGIC, 16, count, data);
@@ -156,6 +195,29 @@ fn fuzz_skills(count: usize, data: &[u8]) {
                 let cost = skill.and_then(|s| s.tier_cost(tier));
                 let written = record.filter(|_| tier < 10).map(|r| half(r, 6 + tier * 4));
                 assert_eq!(cost, written);
+                let learned = skill.and_then(|s| s.tier(tier));
+                let written = record.filter(|_| tier < 10).map(|r| SkillTier {
+                    cost: half(r, 6 + tier * 4),
+                    tokugi: half(r, 0x2C + tier * 12),
+                    replaced: [0x2E, 0x30, 0x32].map(|at| half(r, at + tier * 12)),
+                    effect: r[0xA4 + tier * 4],
+                });
+                assert_eq!(learned, written);
+            }
+        }
+    }
+    let bytes = repeated(data, SKILL_BONUS_LEN);
+    assert!(SkillBonusTable::parse(&bytes[1..]).is_err());
+    if let Ok(table) = SkillBonusTable::parse(&bytes) {
+        for stat in indices(data[0], 6) {
+            for step in indices(data[0], 10) {
+                let row = if stat < 2 {
+                    &bytes[..10]
+                } else {
+                    &bytes[12..22]
+                };
+                let written = row.get(step).filter(|_| stat < 6);
+                assert_eq!(table.amount(stat, step).as_ref(), written);
             }
         }
     }
@@ -200,12 +262,20 @@ fn fuzz_tokugi(count: usize, data: &[u8]) {
             tokugi.resist_category_secondary(),
         ];
         assert_eq!(kinds, [raw[0], raw[22], raw[23], raw[24]]);
+        let aim = [
+            tokugi.target_side(),
+            tokugi.target_spread(),
+            tokugi.ai_restrictions(),
+        ];
+        assert_eq!(aim, [raw[5], raw[6], raw[25]]);
+        assert_eq!(tokugi.signed_mp_cost(), signed(raw, 2));
         let limits = [
             tokugi.mp_cost(),
             tokugi.damage_cap(),
             tokugi.tension_flags(),
+            tokugi.weapon_flags(),
         ];
-        assert_eq!(limits, [2, 32, 34].map(|at| half(raw, at)));
+        assert_eq!(limits, [2, 32, 34, 38].map(|at| half(raw, at)));
         assert_eq!(tokugi.flags(), word(raw, 28));
     }
 }
@@ -220,7 +290,7 @@ fn fuzz_growth(data: &[u8]) {
         for level in indices(data[data.len() - 1], 99) {
             let in_range = (1..=99).contains(&level);
             let delta = curves.and_then(|table| table.delta(curve, level));
-            let at = (in_range && curve < 32).then(|| curve * 99 + level - 1);
+            let at = (in_range && level < 99 && curve < 32).then(|| curve * 99 + level);
             assert_eq!(delta, at.map(|at| ability[at]));
             let exp = levels.and_then(|table| table.exp_for_level(curve, level));
             let at = (in_range && curve < 18).then(|| (curve * 99 + level - 1) * 4);
@@ -238,6 +308,7 @@ fn fuzz_damage(count: usize, data: &[u8]) {
             let fields = record.map(|r| [0, 2, 4, 6].map(|at| half(r, at)));
             assert_eq!(table.entry(index), fields);
             assert_eq!(table.formula_index(index), record.map(|r| r[0]));
+            assert_eq!(table.reach(index), record.map(|r| r[4]));
         }
     }
     if let Ok(table) = DamageItemTable::parse(&bytes) {
@@ -337,6 +408,7 @@ fuzz_target!(|data: &[u8]| {
     fuzz_text(body);
     fuzz_record_tables(count, body);
     fuzz_species(count, body);
+    fuzz_enemies(count, body);
     fuzz_items_and_encounters(count, body);
     fuzz_skills(count, body);
     fuzz_tokugi(count, body);

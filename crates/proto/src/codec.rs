@@ -15,6 +15,10 @@ impl<'a> Reader<'a> {
         self.buf.len().saturating_sub(self.pos)
     }
 
+    pub fn tail(&self) -> &'a [u8] {
+        self.buf.get(self.pos..).unwrap_or_default()
+    }
+
     pub fn read_slice(&mut self, len: usize) -> Result<&'a [u8], ProtoError> {
         let end = self.pos.checked_add(len).ok_or(ProtoError::Truncated {
             expected: usize::MAX,
@@ -37,10 +41,6 @@ impl<'a> Reader<'a> {
 
     pub fn read_u8(&mut self) -> Result<u8, ProtoError> {
         Ok(self.read_array::<1>()?[0])
-    }
-
-    pub fn read_i8(&mut self) -> Result<i8, ProtoError> {
-        Ok(i8::from_le_bytes(self.read_array::<1>()?))
     }
 
     pub fn read_bool(&mut self) -> Result<bool, ProtoError> {
@@ -114,10 +114,6 @@ impl<'a> Writer<'a> {
 
     pub fn write_u8(&mut self, value: u8) -> Result<(), ProtoError> {
         self.write_slice(&[value])
-    }
-
-    pub fn write_i8(&mut self, value: i8) -> Result<(), ProtoError> {
-        self.write_slice(&value.to_le_bytes())
     }
 
     pub fn write_bool(&mut self, value: bool) -> Result<(), ProtoError> {

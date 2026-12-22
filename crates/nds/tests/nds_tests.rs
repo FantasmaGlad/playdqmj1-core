@@ -1,8 +1,10 @@
 use playdqmj1_nds::digest::{RomHasher, sha256};
 use playdqmj1_nds::nitrofs::{MAX_DIR_DEPTH, MAX_FAT_ENTRIES};
+use playdqmj1_nds::region::REGION_PROFILES;
 use playdqmj1_nds::{
-    Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs, NitroIndex, Region,
-    RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange, nds_crc16,
+    Arm9Table, Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs,
+    NitroIndex, Region, RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange,
+    nds_crc16,
 };
 
 fn read_eur() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
@@ -117,6 +119,58 @@ fn parses_valid_synthetic_rom() -> Result<(), NdsError> {
         assert_eq!(b.titles[0], "DQMJ1");
     }
     Ok(())
+}
+
+#[test]
+fn arm9_tables_are_located_by_their_ram_address() -> Result<(), NdsError> {
+    let mut bytes = build_synthetic_rom(*b"AJRP");
+    bytes[0x04F0..0x0500].copy_from_slice(b"sixteen bytes ok");
+    let rom = Rom::parse(&bytes)?;
+    let table = |ram_address, len| Arm9Table { ram_address, len };
+    assert_eq!(
+        rom.header().arm9_table(table(0x0200_00F0, 0x10))?,
+        TableRange {
+            offset: 0x04F0,
+            size: 0x10,
+        }
+    );
+    assert_eq!(
+        rom.arm9_table(table(0x0200_00F0, 0x10))?,
+        b"sixteen bytes ok"
+    );
+    for (ram_address, len) in [
+        (0x0200_00F0, 0x11),
+        (0x0200_0100, 1),
+        (0x01FF_FFFF, 1),
+        (u32::MAX, 1),
+        (0x0200_0001, u32::MAX),
+    ] {
+        assert_eq!(
+            rom.arm9_table(table(ram_address, len)),
+            Err(NdsError::InvalidRange {
+                section: "arm9 table",
+                offset: ram_address as usize,
+                size: len as usize,
+            })
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn only_the_european_game_has_a_known_bonus_table() {
+    let known = REGION_PROFILES.iter().map(|profile| {
+        let table = profile.skill_bonuses;
+        (
+            profile.region,
+            table.map(|table| (table.ram_address, table.len)),
+        )
+    });
+    assert!(known.eq([
+        (Region::Eur, Some((0x0207_5CC0, 24))),
+        (Region::Usa, None),
+        (Region::Jpn, None),
+    ]));
 }
 
 #[test]
@@ -363,9 +417,15 @@ fn parses_and_validates_fpk_and_subpack() -> Result<(), NdsError> {
 
 #[test]
 fn region_profiles_cover_eur_usa_jpn() -> Result<(), NdsError> {
-    assert_eq!(RegionProfile::from_game_code(*b"AJRP")?.region, Region::Eur);
-    assert_eq!(RegionProfile::from_game_code(*b"AJRE")?.region, Region::Usa);
-    assert_eq!(RegionProfile::from_game_code(*b"AJRJ")?.region, Region::Jpn);
+    for (game_code, region, located) in [
+        (*b"AJRP", Region::Eur, true),
+        (*b"AJRE", Region::Usa, false),
+        (*b"AJRJ", Region::Jpn, false),
+    ] {
+        let profile = RegionProfile::from_game_code(game_code)?;
+        assert_eq!(profile.region, region);
+        assert_eq!(profile.skill_bonuses.is_some(), located);
+    }
     assert_eq!(RegionProfile::message_suffix(Language::French), "binF");
     assert_eq!(RegionProfile::event_suffix(Language::English), "evt");
     Ok(())
@@ -386,6 +446,13 @@ fn validates_real_eur_rom() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(rom.arm9_overlays().len(), 3);
     assert_eq!(rom.arm7_overlays().len(), 0);
     assert!(rom.banner()?.is_some());
+    let location = rom.profile().skill_bonuses.ok_or("no skill bonuses")?;
+    let bonuses = rom.arm9_table(location)?;
+    assert_eq!(bonuses.len(), 24);
+    for row in bonuses.chunks(12) {
+        assert_eq!((row[0], row[11]), (0, 0));
+        assert!(row[..11].is_sorted_by(|low, high| low < high));
+    }
 
     let mut fpk_count = 0usize;
     for entry in rom.nitrofs().entries() {

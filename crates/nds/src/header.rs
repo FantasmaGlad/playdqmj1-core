@@ -1,5 +1,6 @@
 use crate::crc16::nds_crc16;
 use crate::error::{NdsError, read_u16_le, read_u32_le};
+use crate::region::Arm9Table;
 
 pub const MIN_HEADER_LEN: usize = 0x200;
 
@@ -104,6 +105,23 @@ impl Header {
 
     pub fn game_code_str(&self) -> &str {
         core::str::from_utf8(&self.game_code).unwrap_or("")
+    }
+
+    pub fn arm9_table(&self, table: Arm9Table) -> Result<TableRange, NdsError> {
+        let start = table.ram_address.checked_sub(self.arm9.ram_address);
+        let end = start.and_then(|start| start.checked_add(table.len));
+        let offset = start.and_then(|start| self.arm9.rom_offset.checked_add(start));
+        match (offset, end) {
+            (Some(offset), Some(end)) if end <= self.arm9.size => Ok(TableRange {
+                offset,
+                size: table.len,
+            }),
+            _ => Err(NdsError::InvalidRange {
+                section: "arm9 table",
+                offset: table.ram_address as usize,
+                size: table.len as usize,
+            }),
+        }
     }
 
     pub fn capacity_bytes(&self) -> Option<u64> {

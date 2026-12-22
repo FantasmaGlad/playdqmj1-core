@@ -49,11 +49,6 @@ impl BattlePrng {
             self.solo.next_u32()
         }
     }
-
-    pub fn next_rem(&mut self, use_synced: bool, divisor: u32) -> u32 {
-        let raw = self.next_u32(use_synced);
-        if divisor == 0 { 0 } else { raw % divisor }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -25,10 +25,10 @@ impl<'a> AbilityCurveTable<'a> {
     }
 
     pub fn delta(&self, curve: usize, level: usize) -> Option<u8> {
-        if curve >= ABILITY_CURVES_COUNT || level == 0 || level > LEVELS_COUNT {
+        if curve >= ABILITY_CURVES_COUNT || level == 0 || level >= LEVELS_COUNT {
             return None;
         }
-        self.data.get(curve * LEVELS_COUNT + (level - 1)).copied()
+        self.data.get(curve * LEVELS_COUNT + level).copied()
     }
 }
 
@@ -96,6 +96,11 @@ impl<'a> DamageTable<'a> {
     pub fn formula_index(&self, index: usize) -> Option<u8> {
         let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
         self.data.get(base).copied()
+    }
+
+    pub fn reach(&self, index: usize) -> Option<u8> {
+        let base = index.checked_mul(DAMAGE_RECORD_SIZE)?;
+        self.data.get(base.checked_add(4)?).copied()
     }
 }
 

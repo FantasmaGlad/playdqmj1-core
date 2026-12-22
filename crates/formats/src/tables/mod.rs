@@ -62,7 +62,7 @@ impl<'a, const STRIDE: usize> MagicTable<'a, STRIDE> {
         self.payload.get(start..end)
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = &'a [u8]> {
+    pub fn iter(&self) -> impl Iterator<Item = &'a [u8]> + use<'a, STRIDE> {
         self.payload
             .as_chunks::<STRIDE>()
             .0
