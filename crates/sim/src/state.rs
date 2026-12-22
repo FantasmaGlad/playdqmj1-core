@@ -110,8 +110,8 @@ impl BattleState {
         self.prng.generator(self.mode.uses_synced_prng())
     }
 
-    pub const fn prng_mut(&mut self) -> &mut BattlePrng {
-        &mut self.prng
+    pub const fn set_prng(&mut self, prng: BattlePrng) {
+        self.prng = prng;
     }
 
     pub(crate) fn occupied(&self, slot: u8) -> Result<&Fighter, SimError> {

@@ -47,8 +47,8 @@ pub use matches::{
 };
 pub use orders::OrderList;
 pub use seed::{
-    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, turn_digest, turn_prng_words,
-    verify_seed,
+    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, seed_turn, turn_digest,
+    turn_prng_words, verify_seed,
 };
 pub use server::{
     AuthAccepted, MAX_ROOM_PLAYERS, MAX_SERVER_PAYLOAD, Notice, NoticeKind, QueueStatus,

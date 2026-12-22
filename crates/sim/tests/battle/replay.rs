@@ -75,7 +75,7 @@ fn every_scene_reproduces_the_observed_battle() -> Result<(), Fault> {
         for (index, expected) in expected.lines().enumerate() {
             let report = scene.up_to(index + 1).play()?;
             let (summary, _) = report.turns.last().ok_or("no turn")?;
-            let turn = u16::try_from(index + 1)?;
+            let turn = u16::try_from(index)?;
             assert_eq!(summary.turn, turn, "{name}");
             assert_eq!(summary.digest, report.state.state_digest(), "{name}");
             let seen = snapshot(&report.state, summary.draws)?;

@@ -28,7 +28,7 @@ pub fn resolve_turn(
     validate_plan(state, orders, rules)?;
     let mut next = *state;
     log.clear();
-    let before = next.generator().counter;
+    let (turn, before) = (next.turn, next.generator().counter);
     let mut engine = Engine {
         state: &mut next,
         rules,
@@ -38,7 +38,7 @@ pub fn resolve_turn(
     engine.run_turn(orders)?;
     *state = next;
     Ok(TurnSummary {
-        turn: state.turn,
+        turn,
         digest: state.state_digest(),
         draws: state.generator().counter.wrapping_sub(before),
     })
@@ -64,10 +64,9 @@ impl Engine<'_, '_> {
                 fighter.last_skill = Some(self.chosen[slot]);
             }
         }
-        self.state.turn = self.state.turn.wrapping_add(1);
-        self.log.push(LogEvent::TurnEnded {
-            turn: self.state.turn,
-        })?;
+        let turn = self.state.turn;
+        self.state.turn = turn.wrapping_add(1);
+        self.log.push(LogEvent::TurnEnded { turn })?;
         if let Some(winner) = self.state.winner() {
             self.log.push(LogEvent::BattleEnded { winner })?;
         }

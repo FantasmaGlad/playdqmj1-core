@@ -1,8 +1,8 @@
 use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_sim::{
-    ActionKind, AiMind, AiScore, BattleLog, BattleMode, BattleState, Effect, FighterSpec,
-    PrngState, SimError, choose_skill, resolve_turn, score_skill, supports_ai_condition,
-    validate_order,
+    ActionKind, AiMind, AiScore, BattleLog, BattleMode, BattlePrng, BattleState, Effect,
+    FighterSpec, PrngState, SimError, choose_skill, resolve_turn, score_skill,
+    supports_ai_condition, validate_order,
 };
 
 use crate::fixture::catalog;
@@ -505,7 +505,8 @@ fn a_seeded_turn_keeps_no_trace_of_a_consulted_mind() -> Result<(), Fault> {
                 choose_skill(&mut state, 0, AiMind::default(), &ai, &rules)?;
                 assert_ne!(state.generator(), before);
             }
-            state.prng_mut().synced = PrngState::new(turn, 0x5151_5151);
+            let seeded = PrngState::new(turn, 0x5151_5151);
+            state.set_prng(BattlePrng::new(state.prng().solo, seeded));
             let orders = [cast(0, 1, 4), attack(1, 4), attack(4, 0)];
             summaries.push(resolve_turn(
                 &mut state,
