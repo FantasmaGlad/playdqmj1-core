@@ -41,7 +41,6 @@ pub enum ProtoError {
     InvalidErrorDetail(u16),
     InvalidMatchEndReason(u8),
     InvalidOutcome,
-    InvalidOpponentState(u8),
     InvalidRoomStatus(u8),
     InvalidNotice(u8),
     InvalidPowDifficulty(u8),
@@ -127,7 +126,6 @@ impl fmt::Display for ProtoError {
             Self::InvalidErrorDetail(raw) => write!(f, "invalid error detail {raw}"),
             Self::InvalidMatchEndReason(raw) => write!(f, "invalid match end reason {raw}"),
             Self::InvalidOutcome => f.write_str("winner or ratings contradict the end reason"),
-            Self::InvalidOpponentState(raw) => write!(f, "invalid opponent state {raw}"),
             Self::InvalidRoomStatus(raw) => write!(f, "invalid room player count {raw}"),
             Self::InvalidNotice(raw) => write!(f, "invalid notice kind {raw}"),
             Self::InvalidPowDifficulty(raw) => {

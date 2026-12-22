@@ -174,6 +174,26 @@ fn unknown_kinds_are_ignorable_only_with_the_optional_bit() -> TestResult {
 }
 
 #[test]
+fn unknown_codes_make_an_optional_frame_ignorable() -> TestResult {
+    let match_id = [7; 8];
+    for (kind, head, known) in [(0xCD, &[][..], 1..=1), (0xCB, &match_id[..], 1..=3)] {
+        for code in (0..=u8::MAX).filter(|code| !known.contains(code)) {
+            for tail in [&[][..], &[0; 8][..], &[0xFF; 40][..]] {
+                let bytes = frame(kind, &[head, &[code], tail].concat())?;
+                let ignored = Incoming::Ignorable { kind };
+                assert_eq!(decode_server_frame(&bytes), Ok(ignored), "{code}");
+            }
+        }
+        for len in 0..=head.len() {
+            let cut = frame(kind, &head[..len])?;
+            let refused = decode_server_frame(&cut);
+            assert!(matches!(refused, Err(ProtoError::Truncated { .. })));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn ignorable_frames_still_obey_the_header_and_the_limit() -> TestResult {
     let mut wrong_length = frame(0xF0, &[1, 2, 3])?;
     wrong_length.pop();

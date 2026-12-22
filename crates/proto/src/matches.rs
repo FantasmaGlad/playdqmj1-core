@@ -248,16 +248,17 @@ pub(crate) fn write_opponent_status(
     }
 }
 
-pub(crate) fn read_opponent_status(r: &mut Reader<'_>) -> Result<OpponentStatus, ProtoError> {
-    Ok(OpponentStatus {
-        match_id: r.read_u64()?,
-        state: match r.read_u8()? {
-            ORDERS_RECEIVED => OpponentState::OrdersReceived,
-            DISCONNECTED => OpponentState::Disconnected {
-                resume_deadline_ms: r.read_u64()?,
-            },
-            RETURNED => OpponentState::Returned,
-            raw => return Err(ProtoError::InvalidOpponentState(raw)),
+pub(crate) fn read_opponent_status(
+    r: &mut Reader<'_>,
+) -> Result<Option<OpponentStatus>, ProtoError> {
+    let match_id = r.read_u64()?;
+    let state = match r.read_u8()? {
+        ORDERS_RECEIVED => OpponentState::OrdersReceived,
+        DISCONNECTED => OpponentState::Disconnected {
+            resume_deadline_ms: r.read_u64()?,
         },
-    })
+        RETURNED => OpponentState::Returned,
+        _ => return Ok(None),
+    };
+    Ok(Some(OpponentStatus { match_id, state }))
 }

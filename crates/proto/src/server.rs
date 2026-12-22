@@ -192,19 +192,28 @@ pub(crate) fn read_server_body<'a>(
             seq: r.read_u32()?,
             server_time_ms: r.read_u64()?,
         },
-        OPPONENT_STATUS => ServerMessage::OpponentStatus(read_opponent_status(r)?),
+        OPPONENT_STATUS => {
+            return Ok(read_opponent_status(r)?.map(ServerMessage::OpponentStatus));
+        }
         ROOM_STATUS => ServerMessage::RoomStatus(RoomStatus {
             players: check_players(r.read_u8()?)?,
             spectators: r.read_u16()?,
         }),
-        NOTICE => ServerMessage::Notice(Notice {
-            kind: NoticeKind::from_raw(r.read_u8()?)?,
-            at_ms: r.read_u64()?,
-        }),
+        NOTICE => return Ok(read_notice(r)?.map(ServerMessage::Notice)),
         REMATCH_OFFERED => ServerMessage::RematchOffered {
             match_id: r.read_u64()?,
         },
         _ => return Ok(None),
+    }))
+}
+
+fn read_notice(r: &mut Reader<'_>) -> Result<Option<Notice>, ProtoError> {
+    let Ok(kind) = NoticeKind::from_raw(r.read_u8()?) else {
+        return Ok(None);
+    };
+    Ok(Some(Notice {
+        kind,
+        at_ms: r.read_u64()?,
     }))
 }
 

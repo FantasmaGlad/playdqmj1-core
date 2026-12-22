@@ -230,13 +230,6 @@ fn lobby_answers_out_of_range_are_refused() -> TestResult {
     assert_server_refusals(&frames[4], &[(0, 3, ProtoError::InvalidLeague(3))]);
     assert_server_refusals(&frames[5], &[(1, b'I', ProtoError::InvalidRoomCode)]);
     assert_server_refusals(&frames[7], &[(0, 3, ProtoError::InvalidRoomStatus(3))]);
-    assert_server_refusals(
-        &frames[8],
-        &[
-            (0, 0, ProtoError::InvalidNotice(0)),
-            (0, 2, ProtoError::InvalidNotice(2)),
-        ],
-    );
     Ok(())
 }
 
@@ -294,13 +287,6 @@ fn match_frames_out_of_range_are_refused() -> TestResult {
             (8, 0, ProtoError::InvalidOutcome),
             (8, 2, ProtoError::InvalidOutcome),
             (9, 1, ProtoError::InvalidOutcome),
-        ],
-    );
-    assert_server_refusals(
-        &frames[16],
-        &[
-            (8, 0, ProtoError::InvalidOpponentState(0)),
-            (8, 4, ProtoError::InvalidOpponentState(4)),
         ],
     );
     Ok(())
