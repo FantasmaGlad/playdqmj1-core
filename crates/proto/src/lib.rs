@@ -20,8 +20,8 @@ mod sides;
 mod team;
 
 pub use auth::{
-    AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, AuthTranscript, ClientAuth, SignatureVerifier, Version,
-    build_auth_transcript, verify_client_auth,
+    AUTH_TRANSCRIPT_MAX_LEN, AuthChallenge, AuthClaims, AuthTranscript, ClientAuth,
+    SignatureVerifier, Version, build_auth_transcript, verify_client_auth,
 };
 pub use board::{Board, MAX_FOES};
 pub use client::{

@@ -47,6 +47,7 @@ pub enum ProtoError {
     InvalidNotice(u8),
     InvalidPowDifficulty(u8),
     InvalidAlgMask(u8),
+    ChallengeExpired { expires_at_ms: u64, now_ms: u64 },
     KeyIdMismatch,
     InsufficientProofOfWork { required: u8, actual: u8 },
     SignatureRejected,
@@ -138,6 +139,10 @@ impl fmt::Display for ProtoError {
                 write!(f, "proof of work difficulty {raw} exceeds limit")
             }
             Self::InvalidAlgMask(raw) => write!(f, "invalid algorithm mask {raw:#04x}"),
+            Self::ChallengeExpired {
+                expires_at_ms,
+                now_ms,
+            } => write!(f, "challenge expired at {expires_at_ms}, it is {now_ms}"),
             Self::KeyIdMismatch => f.write_str("key_id does not match public key digest"),
             Self::InsufficientProofOfWork { required, actual } => write!(
                 f,
