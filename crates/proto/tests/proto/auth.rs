@@ -1,7 +1,7 @@
 use playdqmj1_proto::{
     AUTH_TRANSCRIPT_MAX_LEN, AuthClaims, ClientAuth, KeyId, MAX_POW_DIFFICULTY,
     MAX_SERVER_NAME_LEN, Nickname, ProtoError, RoomCode, ServerName, SignatureAlgorithm,
-    SignatureVerifier, Version, build_auth_transcript, leading_zero_bits, solve_pow,
+    SignatureVerifier, Version, build_auth_transcript, leading_zero_bits, pow_digest, solve_pow,
     verify_client_auth, verify_pow,
 };
 
@@ -253,6 +253,29 @@ fn proof_of_work_is_solved_and_bounded() -> TestResult {
 }
 
 #[test]
+fn a_proof_of_work_needs_every_bit_of_its_difficulty() -> TestResult {
+    let nonce = claims()?.client_nonce;
+    let mut counted = [0; 2];
+    for pow_nonce in 0..3_000 {
+        let bits = leading_zero_bits(&pow_digest(&CHALLENGE, &nonce, pow_nonce));
+        let expected = if bits >= DIFFICULTY {
+            Ok(())
+        } else {
+            Err(ProtoError::InsufficientProofOfWork {
+                required: DIFFICULTY,
+                actual: bits,
+            })
+        };
+        let verdict = verify_pow(&CHALLENGE, &nonce, pow_nonce, DIFFICULTY);
+        assert_eq!(verdict, expected, "{pow_nonce}");
+        counted[0] += usize::from(bits == DIFFICULTY - 1);
+        counted[1] += usize::from(bits == DIFFICULTY);
+    }
+    assert!(counted.iter().all(|&count| count > 0), "{counted:?}");
+    Ok(())
+}
+
+#[test]
 fn leading_zero_bits_counts_the_zero_prefix_and_saturates() {
     let mut digest = [0u8; 32];
     digest[1] = 0x0F;
@@ -302,6 +325,35 @@ fn nicknames_refuse_characters_that_are_not_displayed() -> TestResult {
         assert_eq!(Nickname::from_str_checked(name)?.as_str(), name);
     }
     Ok(())
+}
+
+#[test]
+fn hidden_characters_are_refused_over_their_whole_range() {
+    let hidden = [
+        0x00AD..=0x00AD,
+        0x034F..=0x034F,
+        0x061C..=0x061C,
+        0x115F..=0x1160,
+        0x17B4..=0x17B5,
+        0x180B..=0x180F,
+        0x200B..=0x200F,
+        0x2028..=0x202E,
+        0x2060..=0x206F,
+        0x3164..=0x3164,
+        0xFE00..=0xFE0F,
+        0xFEFF..=0xFEFF,
+        0xFFA0..=0xFFA0,
+        0xFFF0..=0xFFFB,
+        0x1_BCA0..=0x1_BCA3,
+        0x1_D173..=0x1_D17A,
+        0xE_0000..=0xE_0FFF,
+    ];
+    for character in '\0'..=char::MAX {
+        let code = u32::from(character);
+        let refused = character.is_control() || hidden.iter().any(|range| range.contains(&code));
+        let verdict = Nickname::from_str_checked(&format!("J{character}1"));
+        assert_eq!(verdict.is_err(), refused, "{code:#x}");
+    }
 }
 
 #[test]
