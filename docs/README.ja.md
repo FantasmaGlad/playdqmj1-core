@@ -26,7 +26,9 @@
 ## インストール
 
 ```sh
-cargo add --git https://github.com/FantasmaGlad/playdqmj1-core playdqmj1-core
+cargo add --git \
+  https://github.com/FantasmaGlad/playdqmj1-core \
+  playdqmj1-core
 ```
 
 ゲームのデータは含まれていません。ROM を読み取るには、ご自身が所有するゲームが必要です。

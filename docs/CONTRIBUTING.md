@@ -7,9 +7,24 @@ The checks a pull request must pass here:
 ```bash
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo clippy --workspace --target wasm32-unknown-unknown --locked -- -D warnings
+cargo clippy --workspace --target wasm32-unknown-unknown --locked \
+  -- -D warnings
 cargo test --workspace --locked
 cargo deny check
 ```
 
-With a ROM of your own, `PLAYDQMJ1_ROM_EUR=game.nds cargo test --workspace --locked --release -- --include-ignored` runs the remaining tests. A reader of files or messages also has a fuzz target in `fuzz/`.
+The remaining tests need a European ROM of your own, and the teams that the original game accepts. A checkout of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) writes these teams:
+
+```bash
+python3 diff-harness/run.py /roms/game.nds roster --export /tmp/cases
+```
+
+Then, here, with absolute paths:
+
+```bash
+export PLAYDQMJ1_ROM_EUR=/roms/game.nds
+export PLAYDQMJ1_TEAM_CASES=/tmp/cases/team_cases.txt
+cargo test --workspace --locked --release -- --include-ignored
+```
+
+A reader of files or messages also has a fuzz target in `fuzz/`.
