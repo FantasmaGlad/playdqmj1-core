@@ -238,28 +238,52 @@ fn formulas_run_from_zero_to_two_hundred_and_seven() -> Result<(), Fault> {
 }
 
 #[test]
-fn a_truncated_catalog_is_refused_before_any_draw() -> Result<(), Fault> {
+fn an_incomplete_catalog_makes_no_rules() -> Result<(), Fault> {
     let tables = Tables::synthetic();
-    let state = started()?;
-    let short = BattleRules::new(
-        DamageTable::parse(&tables.damage[..255 * 8])?,
-        TokugiTable::parse(&tables.tokugi)?,
-    );
-    let mut after = state;
-    assert_eq!(
-        resolve_turn(&mut after, &[defend(0)], &short, &mut BattleLog::new()),
-        Err(SimError::IncompleteCatalog {
-            name: "DamageTbl",
-            rows: 255,
-        })
-    );
-    assert_eq!(after, state);
+    let build = |damage, tokugi| -> Result<_, Fault> {
+        let (damage, tokugi) = (DamageTable::parse(damage)?, TokugiTable::parse(tokugi)?);
+        Ok(BattleRules::new(damage, tokugi).map(|_| ()))
+    };
+    let short = |name| Err(SimError::IncompleteCatalog { name, rows: 255 });
+    let (damage, tokugi) = (&tables.damage[..], &tables.tokugi[..]);
+    assert_eq!(build(damage, tokugi)?, Ok(()));
+    assert_eq!(build(&damage[..255 * 8], tokugi)?, short("DamageTbl"));
+    assert_eq!(build(damage, &tokugi[..255 * 40])?, short("TokugiDataTbl"));
+    Ok(())
+}
+
+#[test]
+fn a_catalog_supports_every_skill_the_engine_imposes() -> Result<(), Fault> {
+    let imposed = [0, 218, 220, 233, 234, 235, 244, 245];
+    for tokugi_id in 0..=u8::MAX {
+        let mut tables = Tables::synthetic();
+        tables.damage[usize::from(tokugi_id) * 8] = 250;
+        let made = BattleRules::new(
+            DamageTable::parse(&tables.damage)?,
+            TokugiTable::parse(&tables.tokugi)?,
+        );
+        let expected = if imposed.contains(&tokugi_id) {
+            Err(SimError::UnsupportedFormula {
+                tokugi_id,
+                formula: 250,
+            })
+        } else {
+            Ok(())
+        };
+        assert_eq!(made.map(|_| ()), expected, "{tokugi_id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_item_needs_the_item_catalog() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
     let bare = BattleRules::new(
         DamageTable::parse(&tables.damage)?,
         TokugiTable::parse(&tables.tokugi)?,
-    );
+    )?;
     assert_eq!(
-        validate_order(&state, &give(3, 1, 0), &bare),
+        validate_order(&started()?, &give(3, 1, 0), &bare),
         Err(SimError::MissingCatalog { name: "ItemTbl" })
     );
     Ok(())

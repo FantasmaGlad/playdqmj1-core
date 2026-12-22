@@ -10,7 +10,22 @@ use crate::skill::{Scope, Skill};
 pub(crate) const SKILL_ATTACK: u8 = 0;
 pub(crate) const SKILL_DEFEND: u8 = 218;
 pub(crate) const SKILL_PSYCHE_UP: u8 = 220;
+pub(crate) const SKILL_STRIKE_FRIEND: u8 = 233;
+pub(crate) const SKILL_STRIKE_FOE: u8 = 234;
+pub(crate) const SKILL_IDLE: u8 = 235;
+pub(crate) const SKILL_RELEASED_REVIVAL: u8 = 244;
+pub(crate) const SKILL_RELEASED_HEALING: u8 = 245;
 const SKILL_COUNT: usize = 256;
+const IMPOSED_SKILLS: [u8; 8] = [
+    SKILL_ATTACK,
+    SKILL_DEFEND,
+    SKILL_PSYCHE_UP,
+    SKILL_STRIKE_FRIEND,
+    SKILL_STRIKE_FOE,
+    SKILL_IDLE,
+    SKILL_RELEASED_REVIVAL,
+    SKILL_RELEASED_HEALING,
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Item {
@@ -30,12 +45,21 @@ pub struct BattleRules<'a> {
 }
 
 impl<'a> BattleRules<'a> {
-    pub const fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Self {
-        Self {
+    pub fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Result<Self, SimError> {
+        for (name, rows) in [("DamageTbl", damage.len()), ("TokugiDataTbl", tokugi.len())] {
+            if rows < SKILL_COUNT {
+                return Err(SimError::IncompleteCatalog { name, rows });
+            }
+        }
+        let rules = Self {
             damage,
             tokugi,
             items: None,
+        };
+        for tokugi_id in IMPOSED_SKILLS {
+            rules.supported_skill(tokugi_id)?;
         }
+        Ok(rules)
     }
 
     #[must_use]
@@ -46,18 +70,6 @@ impl<'a> BattleRules<'a> {
     ) -> Self {
         self.items = Some((damage_items, items));
         self
-    }
-
-    pub(crate) fn require_complete(&self) -> Result<(), SimError> {
-        for (name, rows) in [
-            ("DamageTbl", self.damage.len()),
-            ("TokugiDataTbl", self.tokugi.len()),
-        ] {
-            if rows < SKILL_COUNT {
-                return Err(SimError::IncompleteCatalog { name, rows });
-            }
-        }
-        Ok(())
     }
 
     pub(crate) fn skill(&self, tokugi_id: u8) -> Result<Skill, SimError> {

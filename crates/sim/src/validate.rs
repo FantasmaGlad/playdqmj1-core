@@ -13,7 +13,6 @@ pub fn validate_order(
     order: &BattleOrder,
     rules: &BattleRules<'_>,
 ) -> Result<(), SimError> {
-    rules.require_complete()?;
     if state.winner().is_some() {
         return Err(SimError::BattleOver);
     }

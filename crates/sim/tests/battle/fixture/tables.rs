@@ -113,7 +113,7 @@ impl Tables {
         Ok(BattleRules::new(
             DamageTable::parse(&self.damage)?,
             TokugiTable::parse(&self.tokugi)?,
-        )
+        )?
         .with_items(
             DamageItemTable::parse(&self.damage_items)?,
             ItemTable::parse(&self.items)?,

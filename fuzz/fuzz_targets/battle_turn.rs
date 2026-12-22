@@ -129,6 +129,7 @@ impl Catalog {
                 DamageTable::parse(&self.damage).ok()?,
                 TokugiTable::parse(&self.tokugi).ok()?,
             )
+            .ok()?
             .with_items(
                 DamageItemTable::parse(&self.damage_items).ok()?,
                 ItemTable::parse(&self.items).ok()?,

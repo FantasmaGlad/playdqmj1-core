@@ -4,13 +4,10 @@ use crate::engine::{Engine, Step};
 use crate::error::SimError;
 use crate::fighter::Fighter;
 use crate::report::{ChangeSource, LogEvent, LossCause, LostCause};
+use crate::rules::{SKILL_IDLE, SKILL_STRIKE_FOE, SKILL_STRIKE_FRIEND};
 use crate::skill::{Flags, Skill};
 use crate::spec::Traits;
 use crate::state::{StatKind, side_of};
-
-const IDLE_SKILL: u8 = 235;
-const STRIKE_FOE_SKILL: u8 = 234;
-const STRIKE_FRIEND_SKILL: u8 = 233;
 
 const GATES: [(Effect, LostCause); 4] = [
     (Effect::Paralysis, LostCause::Paralysis),
@@ -103,9 +100,9 @@ impl Engine<'_, '_> {
 
     pub fn bewildered_skill(&mut self) -> u8 {
         match self.draw() & 7 {
-            0 => IDLE_SKILL,
-            1 | 2 => STRIKE_FOE_SKILL,
-            _ => STRIKE_FRIEND_SKILL,
+            0 => SKILL_IDLE,
+            1 | 2 => SKILL_STRIKE_FOE,
+            _ => SKILL_STRIKE_FRIEND,
         }
     }
 

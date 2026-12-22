@@ -10,12 +10,10 @@ use crate::family::{Flow, Rule};
 use crate::fighter::Marks;
 use crate::gate::Gate;
 use crate::report::{LogEvent, LostCause, MissCause};
-use crate::rules::SKILL_ATTACK;
+use crate::rules::{SKILL_ATTACK, SKILL_RELEASED_REVIVAL};
 use crate::screen::Screen;
 use crate::skill::{Flags, Skill};
 use crate::state::{MAX_SLOTS, Trail, side_of};
-
-pub(crate) const PREPARED_REVIVAL_SKILL: u8 = 244;
 
 const ONCE_PER_TURN: [(u8, u8); 45] = [
     (5, 12),
@@ -109,7 +107,7 @@ impl Engine<'_, '_> {
             target,
         };
         let obstacle = self.obstacle(slot, &skill);
-        if skill.id == PREPARED_REVIVAL_SKILL {
+        if skill.id == SKILL_RELEASED_REVIVAL {
             self.grant_prepared_revival(slot, target);
         }
         if let Some(cause) = obstacle {

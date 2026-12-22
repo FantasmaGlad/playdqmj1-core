@@ -58,7 +58,7 @@ fn battle_rules<'a>(rom: &Rom<'a>) -> TestResult<BattleRules<'a>> {
     Ok(BattleRules::new(
         DamageTable::parse(get("DamageTbl.bin")?)?,
         TokugiTable::parse(get("TokugiDataTbl.bin")?)?,
-    ))
+    )?)
 }
 
 fn gift(

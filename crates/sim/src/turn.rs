@@ -5,13 +5,10 @@ use crate::events::ActionKind;
 use crate::fighter::Marks;
 use crate::initiative::{Entry, Lineup, item_score};
 use crate::report::{BattleLog, BattleOrder, LogEvent};
-use crate::rules::{BattleRules, SKILL_ATTACK};
+use crate::rules::{BattleRules, SKILL_ATTACK, SKILL_RELEASED_HEALING, SKILL_RELEASED_REVIVAL};
 use crate::skill::Scope;
 use crate::state::{BattleState, MAX_SLOTS, item_slot, side_of};
 use crate::validate::validate_plan;
-
-const RELEASED_REVIVAL: u8 = 244;
-const RELEASED_HEALING: u8 = 245;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TurnSummary {
@@ -89,9 +86,9 @@ impl Engine<'_, '_> {
             }
             let slot = order.actor;
             let released = if self.has(slot, Effect::PreparedRevival) {
-                Some(RELEASED_REVIVAL)
+                Some(SKILL_RELEASED_REVIVAL)
             } else if self.has(slot, Effect::PreparedHealing) {
-                Some(RELEASED_HEALING)
+                Some(SKILL_RELEASED_HEALING)
             } else {
                 None
             };

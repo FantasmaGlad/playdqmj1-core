@@ -118,7 +118,6 @@ pub fn resolve_scout_attempt(
     rules: &BattleRules<'_>,
     log: &mut BattleLog,
 ) -> Result<ScoutResult, SimError> {
-    rules.require_complete()?;
     validate_party(state, party, target.slot)?;
     let mut next = *state;
     log.clear();

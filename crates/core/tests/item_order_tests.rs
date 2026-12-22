@@ -60,7 +60,7 @@ fn an_item_order_and_its_event_cross_the_protocol() -> TestResult {
     let mut items = b"ITEM\x02\0\0\0".to_vec();
     items.extend([0; 2 * 92]);
     items[8 + 92 + 1] = 100;
-    let rules = BattleRules::new(DamageTable::parse(&damage)?, TokugiTable::parse(&tokugi)?)
+    let rules = BattleRules::new(DamageTable::parse(&damage)?, TokugiTable::parse(&tokugi)?)?
         .with_items(
             DamageItemTable::parse(&damage_items)?,
             ItemTable::parse(&items)?,

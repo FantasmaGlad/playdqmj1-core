@@ -103,7 +103,6 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
         rules: &'a BattleRules<'r>,
         log: &'a mut BattleLog,
     ) -> Result<Self, SimError> {
-        rules.require_complete()?;
         if !state.occupied(slot)?.is_up() {
             return Err(SimError::FallenActor { slot });
         }
