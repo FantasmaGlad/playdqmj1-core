@@ -266,6 +266,10 @@ fn check_views(state: &BattleState) {
     }
 }
 
+const fn is_playable(verdict: Result<(), SimError>) -> bool {
+    matches!(verdict, Ok(()) | Err(SimError::InsufficientMp { .. }))
+}
+
 fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>) {
     let mut before = BattleLog::new();
     let _ = before.push(LogEvent::Left { target: 0 });
@@ -274,12 +278,9 @@ fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>)
     let outcome = resolve_turn(&mut first, plan, rules, &mut told);
     assert_eq!(resolve_turn(&mut second, plan, rules, &mut retold), outcome);
     assert_eq!((first, &told), (second, &retold));
-    let refused = plan.iter().any(|order| {
-        !matches!(
-            validate_order(base, order, rules),
-            Ok(()) | Err(SimError::InsufficientMp { .. })
-        )
-    });
+    let refused = plan
+        .iter()
+        .any(|order| !is_playable(validate_order(base, order, rules)));
     match outcome {
         Ok(summary) => {
             assert!(!refused);
@@ -335,8 +336,20 @@ fn play_turn(cur: &mut Cursor<'_>, state: &mut BattleState, rules: &BattleRules<
         if !rules.supports(order.kind) {
             assert!(verdict.is_err());
         }
-        if verdict.is_ok() && !core::mem::replace(&mut acting[usize::from(order.actor)], true) {
+        if is_playable(verdict) && !core::mem::replace(&mut acting[usize::from(order.actor)], true)
+        {
             valid.push(order);
+        }
+    }
+    for slot in 0u8..8 {
+        if state.foe_view(slot).is_some_and(|view| view.alive) && !acting[usize::from(slot)] {
+            let defend = (0u8..8).map(|target| BattleOrder {
+                actor: slot,
+                target,
+                kind: ActionKind::Defend,
+            });
+            let playable = |order: &BattleOrder| is_playable(validate_order(state, order, rules));
+            valid.extend(defend.filter(playable).take(1));
         }
     }
     let mut log = BattleLog::new();
@@ -399,10 +412,7 @@ fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>
         match choose_skill(&mut state, slot, mind, &tables, rules) {
             Ok(choice) => {
                 assert!(choice.score.is_none_or(|score| score >= 0));
-                assert!(matches!(
-                    validate_order(&state, &choice.order, rules),
-                    Ok(()) | Err(SimError::InsufficientMp { .. })
-                ));
+                assert!(is_playable(validate_order(&state, &choice.order, rules)));
             }
             Err(_) => assert_eq!(state, *base),
         }
