@@ -29,25 +29,23 @@ impl PrngState {
 pub struct BattlePrng {
     pub solo: PrngState,
     pub synced: PrngState,
-    pub draws: u32,
 }
 
 impl BattlePrng {
     pub const fn new(solo: PrngState, synced: PrngState) -> Self {
-        Self {
-            solo,
-            synced,
-            draws: 0,
-        }
+        Self { solo, synced }
     }
 
     pub fn next_u32(&mut self, use_synced: bool) -> u32 {
-        self.draws = self.draws.wrapping_add(1);
         if use_synced {
             self.synced.next_u32()
         } else {
             self.solo.next_u32()
         }
+    }
+
+    pub const fn generator(&self, use_synced: bool) -> PrngState {
+        if use_synced { self.synced } else { self.solo }
     }
 }
 

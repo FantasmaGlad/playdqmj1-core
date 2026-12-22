@@ -28,7 +28,7 @@ pub fn resolve_turn(
     validate_plan(state, orders, rules)?;
     let mut next = *state;
     log.clear();
-    let before = next.prng.draws;
+    let before = next.generator().counter;
     let mut engine = Engine {
         state: &mut next,
         rules,
@@ -40,7 +40,7 @@ pub fn resolve_turn(
     Ok(TurnSummary {
         turn: state.turn,
         digest: state.state_digest(),
-        draws: state.prng.draws.wrapping_sub(before),
+        draws: state.generator().counter.wrapping_sub(before),
     })
 }
 

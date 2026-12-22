@@ -233,10 +233,10 @@ fn two_identical_battles_share_their_log_and_digest() -> Result<(), Fault> {
 }
 
 const GOLDEN_DIGESTS: [u64; 4] = [
-    7_092_198_169_931_322_088,
-    3_417_140_978_836_120_297,
-    7_273_971_391_713_987_448,
-    14_753_903_464_718_858_453,
+    1_844_979_893_410_834_418,
+    18_441_870_493_918_477_050,
+    4_411_651_295_083_703_765,
+    17_573_200_170_821_954_943,
 ];
 
 fn digest_after(scene: &Scene, tables: &Tables) -> Result<(BattleState, u64), Fault> {

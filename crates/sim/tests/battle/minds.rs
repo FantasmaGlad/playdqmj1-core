@@ -1,7 +1,8 @@
 use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_sim::{
-    ActionKind, AiMind, AiScore, BattleLog, BattleState, Effect, FighterSpec, SimError,
-    choose_skill, resolve_turn, score_skill, supports_ai_condition, validate_order,
+    ActionKind, AiMind, AiScore, BattleLog, BattleMode, BattleState, Effect, FighterSpec,
+    PrngState, SimError, choose_skill, resolve_turn, score_skill, supports_ai_condition,
+    validate_order,
 };
 
 use crate::fixture::catalog;
@@ -161,14 +162,18 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
         .correct(66, 2, -1)
         .correct(IDLE, 2, -1);
     let mut state = duel().start()?;
+    let before = state.generator().counter;
     let choice = choose_skill(&mut state, 0, mind, &refused.tables()?, &rules)?;
     assert_eq!((choice.order, choice.score), (attack(0, 4), None));
-    assert_eq!(state.prng().draws, pairs(5) + pairs(28) + TARGET_DRAW);
+    assert_eq!(
+        state.generator().counter - before,
+        pairs(5) + pairs(28) + TARGET_DRAW
+    );
     let mut state = duel().start()?;
     let plain = AiMind { tactic: 3, ..mind };
     let choice = choose_skill(&mut state, 0, plain, &script.tables()?, &rules)?;
     assert_eq!((choice.order, choice.score), (attack(0, 4), None));
-    assert_eq!(state.prng().draws, TARGET_DRAW);
+    assert_eq!(state.generator().counter - before, TARGET_DRAW);
     Ok(())
 }
 
@@ -480,5 +485,37 @@ fn a_poisoned_ally_is_watched_two_doses_from_its_fall() -> Result<(), Fault> {
         close.iter().all(|&count| count > 0) && safe > 0,
         "{close:?}"
     );
+    Ok(())
+}
+
+#[test]
+fn a_seeded_turn_keeps_no_trace_of_a_consulted_mind() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let ai = script.tables()?;
+    let mut scene = duel();
+    scene.mode = BattleMode::WifiSynced;
+    let start = scene.start()?;
+    let play = |consulted: bool| -> Result<_, Fault> {
+        let (mut state, mut summaries) = (start, Vec::new());
+        for turn in 0..3u32 {
+            if consulted {
+                let before = state.generator();
+                choose_skill(&mut state, 0, AiMind::default(), &ai, &rules)?;
+                assert_ne!(state.generator(), before);
+            }
+            state.prng_mut().synced = PrngState::new(turn, 0x5151_5151);
+            let orders = [cast(0, 1, 4), attack(1, 4), attack(4, 0)];
+            summaries.push(resolve_turn(
+                &mut state,
+                &orders,
+                &rules,
+                &mut BattleLog::new(),
+            )?);
+        }
+        Ok((state, summaries))
+    };
+    assert_eq!(play(false)?, play(true)?);
     Ok(())
 }

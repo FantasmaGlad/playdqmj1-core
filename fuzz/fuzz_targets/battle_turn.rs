@@ -285,10 +285,8 @@ fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>)
         Ok(summary) => {
             assert!(!refused);
             assert_eq!(summary.digest, first.state_digest());
-            assert_eq!(
-                summary.draws,
-                first.prng().draws.wrapping_sub(base.prng().draws)
-            );
+            let drawn = first.generator().counter;
+            assert_eq!(summary.draws, drawn.wrapping_sub(base.generator().counter));
         }
         Err(_) => {
             assert_eq!(first, *base);
