@@ -89,6 +89,48 @@ jobs:
           "$tmp/$package/cargo-deny" --all-features --locked check
           "$tmp/$package/cargo-deny" --manifest-path fuzz/Cargo.toml --all-features --locked check
 
+  release-scripts:
+    name: release-scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck .github/scripts/*.sh
+      - run: .github/scripts/release-tag-test.sh
+      - run: .github/scripts/publication-test.sh
+
+  archive:
+    name: archive (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the bill of materials tool
+        run: .github/scripts/install-cyclonedx.sh "$HOME/.cargo/bin"
+      - name: Build from two clones and compare
+        run: .github/scripts/build-twice.sh "$RUNNER_TEMP/dist"
+      - name: Test the library from the archive
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          .github/scripts/test-archive.sh "$RUNNER_TEMP/dist/playdqmj1-core.tar.gz" "$version" "$(git rev-parse HEAD)"
+
   workflow-lint:
     name: workflow-lint
     runs-on: ubuntu-24.04
@@ -159,7 +201,7 @@ jobs:
     name: ci result
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [fmt, clippy, test, deny, workflow-lint, codeql]
+    needs: [fmt, clippy, test, deny, release-scripts, archive, workflow-lint, codeql]
     if: always()
     steps:
       - name: Require every job to succeed
@@ -168,6 +210,6 @@ jobs:
         run: |
           set -euo pipefail
           jq -e '
-            keys == ["clippy", "codeql", "deny", "fmt", "test", "workflow-lint"] and
+            keys == ["archive", "clippy", "codeql", "deny", "fmt", "release-scripts", "test", "workflow-lint"] and
             all(.[]; .result == "success")
           ' <<< "$RESULTS"
