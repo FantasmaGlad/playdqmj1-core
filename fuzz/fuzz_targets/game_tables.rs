@@ -158,8 +158,8 @@ fn fuzz_items_and_encounters(count: usize, data: &[u8]) {
             let item = table.get(index);
             let record = record_bytes(&bytes[8..], 92, index);
             assert_eq!(item.map(|i| i.raw()), record);
-            let effects = item.map(|i| (i.min_effect(), i.max_effect()));
-            assert_eq!(effects, record.map(|r| (r[5], r[6])));
+            let effects = item.map(|i| [i.use_up_chance(), i.min_effect(), i.max_effect()]);
+            assert_eq!(effects, record.map(|r| [r[1], r[5], r[6]]));
             let prices = item.map(|i| (i.buy_price(), i.sell_price()));
             assert_eq!(prices, record.map(|r| (word(r, 0x0C), word(r, 0x10))));
             let kinds = item.map(|i| [i.category(), i.field_effect(), i.weapon_type()]);
@@ -262,12 +262,20 @@ fn fuzz_tokugi(count: usize, data: &[u8]) {
             tokugi.resist_category_secondary(),
         ];
         assert_eq!(kinds, [raw[0], raw[22], raw[23], raw[24]]);
+        let aim = [
+            tokugi.target_side(),
+            tokugi.target_spread(),
+            tokugi.ai_restrictions(),
+        ];
+        assert_eq!(aim, [raw[5], raw[6], raw[25]]);
+        assert_eq!(tokugi.signed_mp_cost(), signed(raw, 2));
         let limits = [
             tokugi.mp_cost(),
             tokugi.damage_cap(),
             tokugi.tension_flags(),
+            tokugi.weapon_flags(),
         ];
-        assert_eq!(limits, [2, 32, 34].map(|at| half(raw, at)));
+        assert_eq!(limits, [2, 32, 34, 38].map(|at| half(raw, at)));
         assert_eq!(tokugi.flags(), word(raw, 28));
     }
 }
@@ -300,6 +308,7 @@ fn fuzz_damage(count: usize, data: &[u8]) {
             let fields = record.map(|r| [0, 2, 4, 6].map(|at| half(r, at)));
             assert_eq!(table.entry(index), fields);
             assert_eq!(table.formula_index(index), record.map(|r| r[0]));
+            assert_eq!(table.reach(index), record.map(|r| r[4]));
         }
     }
     if let Ok(table) = DamageItemTable::parse(&bytes) {

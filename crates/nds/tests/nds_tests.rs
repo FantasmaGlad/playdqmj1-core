@@ -1,5 +1,6 @@
 use playdqmj1_nds::digest::{RomHasher, sha256};
 use playdqmj1_nds::nitrofs::{MAX_DIR_DEPTH, MAX_FAT_ENTRIES};
+use playdqmj1_nds::region::REGION_PROFILES;
 use playdqmj1_nds::{
     Arm9Table, Banner, FpkArchive, HEADER_READ_LEN, Header, Language, NdsError, NitroFs,
     NitroIndex, Region, RegionProfile, Rom, RomIndex, RomLayout, RomTables, SubPack, TableRange,
@@ -154,6 +155,22 @@ fn arm9_tables_are_located_by_their_ram_address() -> Result<(), NdsError> {
         );
     }
     Ok(())
+}
+
+#[test]
+fn only_the_european_game_has_a_known_bonus_table() {
+    let known = REGION_PROFILES.iter().map(|profile| {
+        let table = profile.skill_bonuses;
+        (
+            profile.region,
+            table.map(|table| (table.ram_address, table.len)),
+        )
+    });
+    assert!(known.eq([
+        (Region::Eur, Some((0x0207_5CC0, 24))),
+        (Region::Usa, None),
+        (Region::Jpn, None),
+    ]));
 }
 
 #[test]

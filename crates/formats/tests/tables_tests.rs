@@ -16,7 +16,7 @@ use playdqmj1_formats::tables::monster::{
 };
 use playdqmj1_formats::tables::skill::{
     SKILL_BONUS_LEN, SKILL_MAGIC, SkillBonusTable, SkillPointTable, SkillSetTable, SkillTier,
-    TokugiTable,
+    TOKUGI_RECORD_SIZE, TokugiTable,
 };
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
 use playdqmj1_formats::{
@@ -161,6 +161,10 @@ fn item_and_skill_tier_fields_come_from_their_offsets() -> Result<(), FormatErro
         assert_eq!((item.category(), item.field_effect()), (0, 3));
         assert_eq!((item.weapon_type(), item.taught_skill_group()), (8, 22));
         assert_eq!(item.weapon_bonuses(), [26, 27, 22, 23, 24, 25]);
+        assert_eq!(
+            (item.use_up_chance(), item.min_effect(), item.max_effect()),
+            (1, 5, 6)
+        );
     }
     let row = numbered_row::<240>();
     let bytes = one_row_table(SKILL_MAGIC, &row);
@@ -176,6 +180,41 @@ fn item_and_skill_tier_fields_come_from_their_offsets() -> Result<(), FormatErro
         assert_eq!(set.tier(0).map(|tier| tier.effect), Some(0xA4));
         assert_eq!(set.tier(10), None);
     }
+    Ok(())
+}
+
+#[test]
+fn battle_fields_of_a_skill_come_from_their_offsets() -> Result<(), FormatError> {
+    let mut row = numbered_row::<TOKUGI_RECORD_SIZE>();
+    row[2..4].copy_from_slice(&(-2i16).to_le_bytes());
+    let table = TokugiTable::parse(&row)?;
+    let entry = table.get(0).ok_or(FormatError::InvalidLength {
+        table: "TokugiDataTbl",
+        expected: 1,
+        actual: 0,
+    })?;
+    assert_eq!((entry.signed_mp_cost(), entry.mp_cost()), (-2, 0xFFFE));
+    assert_eq!((entry.target_side(), entry.target_spread()), (5, 6));
+    assert_eq!(entry.ai_restrictions(), 25);
+    assert_eq!(
+        (entry.tension_flags(), entry.weapon_flags()),
+        (half(34), half(38))
+    );
+    let rules = numbered_row::<{ 2 * DAMAGE_RECORD_SIZE }>();
+    let damage = DamageTable::parse(&rules)?;
+    assert_eq!(
+        [0, 1, 2].map(|row| damage.formula_index(row)),
+        [Some(0), Some(8), None]
+    );
+    assert_eq!(
+        [0, 1, 2].map(|row| damage.reach(row)),
+        [Some(4), Some(12), None]
+    );
+    let items = DamageItemTable::parse(&rules)?;
+    assert_eq!(
+        [0, 1, 2].map(|row| items.effect_flags(row)),
+        [Some(4), Some(12), None]
+    );
     Ok(())
 }
 
