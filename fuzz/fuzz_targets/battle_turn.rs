@@ -10,7 +10,7 @@ use playdqmj1_core::sim::{
     ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
     FighterSpec, Inventory, ItemStack, LogEvent, MAX_LOG_EVENTS, MAX_SLOTS, PrngState, ScoutTarget,
     SimError, SkillList, TeamSpec, Traits, choose_skill, resolve_scout_attempt, resolve_turn,
-    score_skill, validate_order,
+    score_skill, validate_order, validate_orders,
 };
 
 const MODES: [BattleMode; 5] = [
@@ -274,9 +274,12 @@ fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>)
     let outcome = resolve_turn(&mut first, plan, rules, &mut told);
     assert_eq!(resolve_turn(&mut second, plan, rules, &mut retold), outcome);
     assert_eq!((first, &told), (second, &retold));
-    let refused = plan
-        .iter()
-        .any(|order| validate_order(base, order, rules).is_err());
+    let refused = plan.iter().any(|order| {
+        !matches!(
+            validate_order(base, order, rules),
+            Ok(()) | Err(SimError::InsufficientMp { .. })
+        )
+    });
     match outcome {
         Ok(summary) => {
             assert!(!refused);
@@ -293,12 +296,34 @@ fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>)
     }
 }
 
+fn check_sides(state: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>) {
+    for side in 0..2 {
+        let own: Vec<BattleOrder> = plan
+            .iter()
+            .copied()
+            .filter(|order| order.actor / 4 == side)
+            .collect();
+        let mut slots: Vec<u8> = own.iter().map(|order| order.actor).collect();
+        slots.sort_unstable();
+        slots.dedup();
+        let sound = own
+            .iter()
+            .all(|order| validate_order(state, order, rules).is_ok());
+        let accepted = validate_orders(state, side, &own, rules).is_ok();
+        assert_eq!(accepted, sound && slots.len() == own.len());
+        if own.len() != plan.len() {
+            assert!(validate_orders(state, side, plan, rules).is_err());
+        }
+    }
+}
+
 fn play_turn(cur: &mut Cursor<'_>, state: &mut BattleState, rules: &BattleRules<'_>) {
     let count = cur.byte() % (MAX_PLAN + 1);
     let plan: Vec<BattleOrder> = (0..count)
         .map(|index| build_order(cur, state, index))
         .collect();
     check_plan(state, &plan, rules);
+    check_sides(state, &plan, rules);
     let mut acting = [false; MAX_SLOTS];
     let mut valid = Vec::with_capacity(plan.len());
     for order in plan {
@@ -368,7 +393,14 @@ fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>
         }
         let mut state = *base;
         match choose_skill(&mut state, slot, mind, &tables, rules) {
-            Ok(choice) => assert!(choice.score.is_none_or(|score| score >= 0)),
+            Ok(choice) => {
+                assert!(choice.score.is_none_or(|score| score >= 0));
+                assert!(matches!(
+                    validate_order(&state, &choice.order, rules),
+                    Ok(())
+                        | Err(SimError::InsufficientMp { .. } | SimError::UnsupportedInSolo { .. })
+                ));
+            }
             Err(_) => assert_eq!(state, *base),
         }
     }

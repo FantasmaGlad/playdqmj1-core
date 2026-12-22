@@ -118,7 +118,7 @@ impl<'a> BattleRules<'a> {
     pub fn supports(&self, kind: ActionKind) -> bool {
         match (kind, kind.skill_id()) {
             (ActionKind::Item(item_id), _) => self.item(item_id).is_ok(),
-            (_, Some(tokugi_id)) => self.supported_skill(tokugi_id).is_ok(),
+            (_, Some(tokugi_id)) => kind.is_canonical() && self.supported_skill(tokugi_id).is_ok(),
             (_, None) => false,
         }
     }

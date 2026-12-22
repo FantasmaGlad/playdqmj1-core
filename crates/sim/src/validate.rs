@@ -13,16 +13,84 @@ pub fn validate_order(
     order: &BattleOrder,
     rules: &BattleRules<'_>,
 ) -> Result<(), SimError> {
-    if state.winner().is_some() {
-        return Err(SimError::BattleOver);
+    check_running(state)?;
+    check_order(state, *order, rules)?;
+    check_price(state, *order, rules)
+}
+
+pub fn validate_orders(
+    state: &BattleState,
+    side: u8,
+    orders: &[BattleOrder],
+    rules: &BattleRules<'_>,
+) -> Result<(), SimError> {
+    check_running(state)?;
+    check_distinct(orders, |order| {
+        if side_of(order.actor) != usize::from(side) {
+            return Err(SimError::OtherSide { slot: order.actor });
+        }
+        check_order(state, order, rules)?;
+        check_price(state, order, rules)
+    })?;
+    Ok(())
+}
+
+pub(crate) fn validate_plan(
+    state: &BattleState,
+    orders: &[BattleOrder],
+    rules: &BattleRules<'_>,
+) -> Result<(), SimError> {
+    if orders.len() > MAX_SLOTS {
+        return Err(SimError::TooManyActions {
+            count: orders.len(),
+            max: MAX_SLOTS,
+        });
     }
-    match order.kind {
-        ActionKind::Item(item_id) => validate_item(state, *order, item_id, rules),
-        kind => validate_skill(state, *order, kind, rules),
+    check_distinct(orders, |order| {
+        check_running(state)?;
+        check_order(state, order, rules)
+    })?;
+    Ok(())
+}
+
+fn check_running(state: &BattleState) -> Result<(), SimError> {
+    if state.winner().is_some() {
+        Err(SimError::BattleOver)
+    } else {
+        Ok(())
     }
 }
 
-fn validate_item(
+fn check_distinct(
+    orders: &[BattleOrder],
+    judge: impl Fn(BattleOrder) -> Result<(), SimError>,
+) -> Result<[bool; MAX_SLOTS], SimError> {
+    let mut ordered = [false; MAX_SLOTS];
+    for order in orders {
+        let slot = order.actor;
+        let seen = ordered
+            .get_mut(usize::from(slot))
+            .ok_or(SimError::InvalidSlot { slot })?;
+        judge(*order)?;
+        if core::mem::replace(seen, true) {
+            return Err(SimError::DuplicateActor { slot });
+        }
+    }
+    Ok(ordered)
+}
+
+fn check_order(
+    state: &BattleState,
+    order: BattleOrder,
+    rules: &BattleRules<'_>,
+) -> Result<(), SimError> {
+    match order.kind {
+        ActionKind::Item(item_id) => check_item(state, order, item_id, rules),
+        kind => check_skill(state, order, kind, rules),
+    }
+}
+
+fn check_item(
     state: &BattleState,
     order: BattleOrder,
     item_id: u8,
@@ -47,7 +115,7 @@ fn validate_item(
     Ok(())
 }
 
-fn validate_skill(
+fn check_skill(
     state: &BattleState,
     order: BattleOrder,
     kind: ActionKind,
@@ -60,19 +128,12 @@ fn validate_skill(
     }
     let tokugi_id = kind.skill_id().ok_or(SimError::NotAnItemSlot { slot })?;
     let skill = rules.supported_skill(tokugi_id)?;
-    if matches!(kind, ActionKind::Skill(_)) && !fighter.knows(tokugi_id) {
+    let known = !matches!(kind, ActionKind::Skill(_)) || fighter.knows(tokugi_id);
+    if !known || !kind.is_canonical() {
         return Err(SimError::UnknownSkill { slot, tokugi_id });
     }
     if state.mode().is_solo() && steals(&skill) {
         return Err(SimError::UnsupportedInSolo { tokugi_id });
-    }
-    let cost = mp_cost(fighter, &skill);
-    if !can_afford(fighter, cost) {
-        return Err(SimError::InsufficientMp {
-            slot,
-            required: u16::try_from(cost).unwrap_or(1),
-            available: fighter.mp,
-        });
     }
     state.occupied(order.target)?;
     let same_side = side_of(order.target) == side_of(slot);
@@ -89,56 +150,27 @@ fn validate_skill(
     }
 }
 
-fn steals(skill: &Skill) -> bool {
-    skill.rule.and_then(Rule::rider).is_some_and(Rider::steals)
-}
-
-pub fn validate_orders(
+fn check_price(
     state: &BattleState,
-    side: u8,
-    orders: &[BattleOrder],
+    order: BattleOrder,
     rules: &BattleRules<'_>,
 ) -> Result<(), SimError> {
-    validate_distinct(state, orders, rules, |slot| {
-        if side_of(slot) == usize::from(side) {
-            Ok(())
-        } else {
-            Err(SimError::OtherSide { slot })
-        }
+    let Some(tokugi_id) = order.kind.skill_id() else {
+        return Ok(());
+    };
+    let slot = order.actor;
+    let fighter = state.occupied(slot)?;
+    let cost = mp_cost(fighter, &rules.supported_skill(tokugi_id)?);
+    if can_afford(fighter, cost) {
+        return Ok(());
+    }
+    Err(SimError::InsufficientMp {
+        slot,
+        required: u16::try_from(cost).unwrap_or(1),
+        available: fighter.mp,
     })
 }
 
-pub(crate) fn validate_plan(
-    state: &BattleState,
-    orders: &[BattleOrder],
-    rules: &BattleRules<'_>,
-) -> Result<(), SimError> {
-    if orders.len() > MAX_SLOTS {
-        return Err(SimError::TooManyActions {
-            count: orders.len(),
-            max: MAX_SLOTS,
-        });
-    }
-    validate_distinct(state, orders, rules, |_| Ok(()))
-}
-
-fn validate_distinct(
-    state: &BattleState,
-    orders: &[BattleOrder],
-    rules: &BattleRules<'_>,
-    admit: impl Fn(u8) -> Result<(), SimError>,
-) -> Result<(), SimError> {
-    let mut acting = [false; MAX_SLOTS];
-    for order in orders {
-        let slot = order.actor;
-        let seen = acting
-            .get_mut(usize::from(slot))
-            .ok_or(SimError::InvalidSlot { slot })?;
-        admit(slot)?;
-        validate_order(state, order, rules)?;
-        if core::mem::replace(seen, true) {
-            return Err(SimError::DuplicateActor { slot });
-        }
-    }
-    Ok(())
+fn steals(skill: &Skill) -> bool {
+    skill.rule.and_then(Rule::rider).is_some_and(Rider::steals)
 }

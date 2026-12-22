@@ -158,7 +158,10 @@ fn every_skill_and_item_of_the_rom_is_supported() -> Result<(), Fault> {
     let rom = Rom::parse(&bytes)?;
     let rules = parse_rules(&rom)?;
     for tokugi_id in 0..=u8::MAX {
-        assert!(rules.supports(ActionKind::Skill(tokugi_id)), "{tokugi_id}");
+        assert!(
+            rules.supports(ActionKind::from_skill(tokugi_id)),
+            "{tokugi_id}"
+        );
     }
     for item_id in 0..ITEM_COUNT {
         assert!(rules.supports(ActionKind::Item(item_id)), "{item_id}");
@@ -176,8 +179,11 @@ fn a_fighter_chooses_a_skill_from_the_rom_tables() -> Result<(), Fault> {
     assert_eq!(minds.pattern_group_count(), 131);
     let mut state = first_battle(PrngState::new(0x40A2, 0x06B5_028A))?;
     let choice = choose_skill(&mut state, 0, AiMind::default(), &minds, &rules)?;
-    assert_eq!((choice.skill_id, choice.score), (1, Some(226)));
-    assert_eq!(state.prng().solo, PrngState::new(0x4294, 0xB3E5_8EE0));
+    let expected = order(0, 4, ActionKind::Skill(1));
+    assert_eq!((choice.order, choice.score), (expected, Some(226)));
+    let mut chosen = PrngState::new(0x4294, 0xB3E5_8EE0);
+    chosen.next_u32();
+    assert_eq!(state.prng().solo, chosen);
     let known = (0..320).filter(|&id| supports_ai_condition(id)).count();
     assert_eq!(known, 58);
     Ok(())

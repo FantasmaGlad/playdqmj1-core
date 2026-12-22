@@ -10,12 +10,19 @@ pub enum ActionKind {
 }
 
 impl ActionKind {
-    pub(crate) const fn from_skill(id: u8) -> Self {
+    pub const fn from_skill(id: u8) -> Self {
         match id {
             SKILL_ATTACK => Self::Attack,
             SKILL_DEFEND => Self::Defend,
             SKILL_PSYCHE_UP => Self::PsycheUp,
             other => Self::Skill(other),
+        }
+    }
+
+    pub(crate) const fn is_canonical(self) -> bool {
+        match self {
+            Self::Skill(id) => matches!(Self::from_skill(id), Self::Skill(_)),
+            _ => true,
         }
     }
 

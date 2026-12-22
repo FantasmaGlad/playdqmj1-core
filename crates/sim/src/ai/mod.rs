@@ -8,8 +8,9 @@ use playdqmj1_formats::tables::ai::{
 use crate::effects::Effect;
 use crate::engine::Engine;
 use crate::error::SimError;
+use crate::events::ActionKind;
 use crate::gate::mp_cost;
-use crate::report::BattleLog;
+use crate::report::{BattleLog, BattleOrder};
 use crate::rules::{BattleRules, SKILL_ATTACK};
 use crate::spec::MAX_KNOWN_SKILLS;
 use crate::state::{BattleState, MAX_SLOTS};
@@ -35,7 +36,7 @@ pub struct AiScore {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AiChoice {
-    pub skill_id: u8,
+    pub order: BattleOrder,
     pub score: Option<i16>,
     pub missing_conditions: u16,
 }
@@ -200,14 +201,13 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
 
     fn choose(&mut self) -> Result<AiChoice, SimError> {
         let fighter = self.engine.fighter(self.slot);
-        let committed =
-            fighter.has(Effect::PreparedRevival) || fighter.has(Effect::PreparedHealing);
-        if self.tactic == PLAIN_TACTIC || committed {
-            return Ok(AiChoice {
-                skill_id: SKILL_ATTACK,
-                score: None,
-                missing_conditions: 0,
-            });
+        if fighter.has(Effect::PreparedRevival) || fighter.has(Effect::PreparedHealing) {
+            let foes = self.engine.foes_of(self.slot);
+            let target = foes.iter().next().unwrap_or(self.slot);
+            return Ok(self.settle(SKILL_ATTACK, target, None, 0));
+        }
+        if self.tactic == PLAIN_TACTIC {
+            return self.aim(SKILL_ATTACK, None, 0);
         }
         let mut ranked = [(SKILL_ATTACK, AI_SCORE_VETO); MAX_CANDIDATES];
         let mut missing_conditions = 0u16;
@@ -225,11 +225,37 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
         self.rank(&mut ranked);
         let (skill_id, score) = ranked[0];
         let score = (score >= 0).then_some(score);
-        Ok(AiChoice {
-            skill_id: score.map_or(SKILL_ATTACK, |_| skill_id),
+        let skill_id = score.map_or(SKILL_ATTACK, |_| skill_id);
+        self.aim(skill_id, score, missing_conditions)
+    }
+
+    fn aim(
+        &mut self,
+        skill_id: u8,
+        score: Option<i16>,
+        missing_conditions: u16,
+    ) -> Result<AiChoice, SimError> {
+        let skill = self.engine.skill_of(self.slot, skill_id)?;
+        let target = self.engine.pick_target(self.slot, &skill)?;
+        Ok(self.settle(skill_id, target, score, missing_conditions))
+    }
+
+    const fn settle(
+        &self,
+        skill_id: u8,
+        target: u8,
+        score: Option<i16>,
+        missing_conditions: u16,
+    ) -> AiChoice {
+        AiChoice {
+            order: BattleOrder {
+                actor: self.slot,
+                target,
+                kind: ActionKind::from_skill(skill_id),
+            },
             score,
             missing_conditions,
-        })
+        }
     }
 
     fn rank(&mut self, ranked: &mut [(u8, i16); MAX_CANDIDATES]) {

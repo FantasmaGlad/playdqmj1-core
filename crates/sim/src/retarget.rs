@@ -342,6 +342,6 @@ impl Engine<'_, '_> {
             .or_else(|| {
                 self.coin_pick(foes, |engine, foe| engine.has(foe, Effect::PhysicalCounter))
             })
-            .unwrap_or(slot))
+            .unwrap_or_else(|| first_or(foes, slot)))
     }
 }

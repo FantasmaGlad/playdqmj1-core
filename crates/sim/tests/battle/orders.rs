@@ -1,12 +1,12 @@
 use playdqmj1_formats::tables::growth::DamageTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::{
-    ActionKind, BattleLog, BattleOrder, BattleRules, BattleState, LogEvent, SimError, resolve_turn,
-    validate_order, validate_orders,
+    ActionKind, BattleLog, BattleOrder, BattleRules, BattleState, LogEvent, LostCause, SimError,
+    resolve_turn, validate_order, validate_orders,
 };
 
 use crate::fixture::tables::Tables;
-use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give};
+use crate::fixture::{Fault, Scene, attack, cast, defend, fighter, give, order};
 use crate::scenes::{self, ailments, items, turns};
 
 fn started() -> Result<BattleState, SimError> {
@@ -89,6 +89,16 @@ fn mana_is_checked_at_order_time() -> Result<(), Fault> {
             available: 0,
         })
     );
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let mut next = drained;
+    let mut log = BattleLog::new();
+    let orders = [cast(0, 1, 4), defend(4)];
+    resolve_turn(&mut next, &orders, &rules, &mut log)?;
+    assert!(log.as_slice().contains(&LogEvent::ActionLost {
+        actor: 0,
+        cause: LostCause::NotEnoughMp,
+    }));
     Ok(())
 }
 
@@ -161,6 +171,7 @@ fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
     let check = |side, orders: &[BattleOrder]| validate_orders(&state, side, orders, &rules);
     let (first, second) = ([attack(0, 4), give(3, 1, 0)], [attack(4, 0), defend(5)]);
     assert_eq!(check(0, &first), Ok(()));
+    assert_eq!(check(0, &[attack(0, 4)]), Ok(()));
     assert_eq!(check(1, &second), Ok(()));
     assert_eq!(check(0, &[]), Ok(()));
     let foreign = |slot| Err(SimError::OtherSide { slot });
@@ -190,6 +201,26 @@ fn a_side_orders_each_of_its_own_fighters_once() -> Result<(), Fault> {
 }
 
 #[test]
+fn a_built_in_action_is_not_ordered_as_a_skill() -> Result<(), Fault> {
+    let state = started()?;
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    for (tokugi_id, target, kind) in [
+        (0, 4, ActionKind::Attack),
+        (218, 0, ActionKind::Defend),
+        (220, 0, ActionKind::PsycheUp),
+    ] {
+        assert_eq!(ActionKind::from_skill(tokugi_id), kind);
+        assert!(rules.supports(kind));
+        assert!(!rules.supports(ActionKind::Skill(tokugi_id)));
+        let named = verdict(&state, cast(0, tokugi_id, target))?;
+        assert_eq!(named, Err(SimError::UnknownSkill { slot: 0, tokugi_id }));
+        assert_eq!(verdict(&state, order(0, target, kind))?, Ok(()));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_finished_battle_accepts_no_more_orders() -> Result<(), Fault> {
     let over = turns::victory_stops_the_turn().play()?.state;
     refuse(&over, &[attack(0, 4)], SimError::BattleOver)
@@ -211,7 +242,7 @@ fn support_covers_every_family_and_nothing_else() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
     for row in crate::fixture::catalog::SKILLS {
-        assert!(rules.supports(ActionKind::Skill(row.id)), "{}", row.id);
+        assert!(rules.supports(ActionKind::from_skill(row.id)), "{}", row.id);
     }
     for row in crate::fixture::catalog::ITEMS {
         assert!(rules.supports(ActionKind::Item(row.id)), "{}", row.id);

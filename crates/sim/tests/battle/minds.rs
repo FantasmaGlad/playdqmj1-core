@@ -1,9 +1,10 @@
 use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_sim::{
-    ActionKind, AiMind, AiScore, BattleState, FighterSpec, SimError, choose_skill, score_skill,
-    supports_ai_condition,
+    ActionKind, AiMind, AiScore, BattleLog, BattleState, FighterSpec, SimError, choose_skill,
+    resolve_turn, score_skill, supports_ai_condition, validate_order,
 };
 
+use crate::fixture::catalog;
 use crate::fixture::tables::Tables;
 use crate::fixture::{Fault, Scene, attack, cast, fighter, order};
 
@@ -11,6 +12,7 @@ const VETO: i16 = i16::MIN;
 const DEFAULT_CLASS: usize = 0;
 const WATCHED_CLASS: usize = 1;
 const WATCHED_SKILL: u8 = 1;
+const TARGET_DRAW: u32 = 1;
 
 struct Script {
     action: [u8; 256],
@@ -144,7 +146,10 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
     };
     let mut state = duel().start()?;
     let choice = choose_skill(&mut state, 0, mind, &script.tables()?, &rules)?;
-    assert_eq!((choice.skill_id, choice.score), (WATCHED_SKILL, Some(40)));
+    assert_eq!(
+        (choice.order, choice.score),
+        (cast(0, WATCHED_SKILL, 4), Some(40))
+    );
     let refused = Script::new(&[(5, VETO, 0)])
         .correct(0, 2, -1)
         .correct(32, 2, -1)
@@ -152,13 +157,66 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
         .correct(66, 2, -1);
     let mut state = duel().start()?;
     let choice = choose_skill(&mut state, 0, mind, &refused.tables()?, &rules)?;
-    assert_eq!((choice.skill_id, choice.score), (0, None));
-    assert_eq!(state.prng().draws, 445);
+    assert_eq!((choice.order, choice.score), (attack(0, 4), None));
+    assert_eq!(state.prng().draws, 445 + TARGET_DRAW);
     let mut state = duel().start()?;
     let plain = AiMind { tactic: 3, ..mind };
     let choice = choose_skill(&mut state, 0, plain, &script.tables()?, &rules)?;
-    assert_eq!((choice.skill_id, choice.score), (0, None));
-    assert_eq!(state.prng().draws, 0);
+    assert_eq!((choice.order, choice.score), (attack(0, 4), None));
+    assert_eq!(state.prng().draws, TARGET_DRAW);
+    Ok(())
+}
+
+#[test]
+fn a_chosen_order_is_always_accepted() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let ai = script.tables()?;
+    let known: Vec<u8> = catalog::SKILLS.iter().map(|row| row.id).collect();
+    let (mut lost, mut kinds) = (0, std::collections::BTreeSet::new());
+    for seed in 0..1_500u32 {
+        let start = usize::try_from(seed)? % known.len();
+        let ids: Vec<u8> = known[start..]
+            .iter()
+            .copied()
+            .take(5)
+            .filter(|id| *id != 0)
+            .collect();
+        let poor = FighterSpec {
+            max_mp: u16::try_from(seed % 6)?,
+            ..fighter(&ids)
+        };
+        let mut state = Scene::new(
+            "chosen",
+            (seed, seed.wrapping_mul(0x9E37_79B1)),
+            [vec![poor; 2], vec![poor; 2]],
+        )
+        .start()?;
+        for _ in 0..4 {
+            if state.winner().is_some() {
+                break;
+            }
+            let mut orders = Vec::new();
+            for slot in [0, 1, 4, 5] {
+                if state.foe_view(slot).is_some_and(|view| view.alive) {
+                    let mind = AiMind {
+                        tactic: seed.to_le_bytes()[0] % 4,
+                        instinct: 0,
+                    };
+                    let choice = choose_skill(&mut state, slot, mind, &ai, &rules)?;
+                    assert_eq!(choice.order.actor, slot);
+                    lost += usize::from(validate_order(&state, &choice.order, &rules).is_err());
+                    kinds.insert(format!("{:?}", choice.order.kind));
+                    orders.push(choice.order);
+                }
+            }
+            resolve_turn(&mut state, &orders, &rules, &mut BattleLog::new())
+                .map_err(|error| format!("{seed}: {error} {orders:?}"))?;
+        }
+    }
+    assert!(lost > 0);
+    assert!(kinds.len() > 90, "{}", kinds.len());
     Ok(())
 }
 
