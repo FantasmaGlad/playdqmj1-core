@@ -509,12 +509,12 @@ impl Source<'_> {
                 let viewer = self.below(SPECTATOR_SIDE + 1);
                 let board = self.board(viewer);
                 let turn = self.word();
-                let state_digest = self.wide();
+                let turn_digest = self.array();
                 log.extend((0..self.word() % 641).map(|_| self.event()));
                 ServerMessage::TurnResolved(TurnResolved {
                     match_id,
                     turn,
-                    state_digest,
+                    turn_digest,
                     next_deadline_ms: NonZeroU64::new(time),
                     board,
                     events: Events::new(log),

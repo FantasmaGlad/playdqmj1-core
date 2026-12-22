@@ -45,7 +45,10 @@ pub use matches::{
     RatingChange, TurnResolved,
 };
 pub use orders::OrderList;
-pub use seed::{COMMITMENT_LEN, SEED_LEN, seed_commitment, turn_prng_words, verify_seed};
+pub use seed::{
+    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, turn_digest, turn_prng_words,
+    verify_seed,
+};
 pub use server::{
     AuthAccepted, MAX_ROOM_PLAYERS, MAX_SERVER_PAYLOAD, Notice, NoticeKind, QueueStatus,
     RULES_DIGEST_LEN, RoomCreated, RoomStatus, ServerHello, ServerMessage,

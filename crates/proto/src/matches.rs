@@ -8,7 +8,7 @@ use crate::coded::coded_enum;
 use crate::error::ProtoError;
 use crate::events::{Events, read_events, write_events};
 use crate::identity::{KeyId, Nickname, read_nickname, write_nickname};
-use crate::seed::{COMMITMENT_LEN, SEED_LEN};
+use crate::seed::{COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN};
 use crate::sides::{SPECTATOR_SIDE, winner_code, winner_from_code};
 
 const NO_WINNER: u8 = 3;
@@ -60,7 +60,7 @@ pub struct MatchStarted {
 pub struct TurnResolved<'a> {
     pub match_id: u64,
     pub turn: u16,
-    pub state_digest: u64,
+    pub turn_digest: [u8; TURN_DIGEST_LEN],
     pub next_deadline_ms: Option<NonZeroU64>,
     pub board: Board,
     pub events: Events<'a>,
@@ -174,7 +174,7 @@ pub(crate) fn write_turn_resolved(
 ) -> Result<(), ProtoError> {
     w.write_u64(resolved.match_id)?;
     w.write_u16(resolved.turn)?;
-    w.write_u64(resolved.state_digest)?;
+    w.write_slice(&resolved.turn_digest)?;
     w.write_u64(resolved.next_deadline_ms.map_or(0, NonZeroU64::get))?;
     write_board(w, &resolved.board)?;
     write_events(w, &resolved.events)
@@ -184,7 +184,7 @@ pub(crate) fn read_turn_resolved<'a>(r: &mut Reader<'a>) -> Result<TurnResolved<
     Ok(TurnResolved {
         match_id: r.read_u64()?,
         turn: r.read_u16()?,
-        state_digest: r.read_u64()?,
+        turn_digest: r.read_array()?,
         next_deadline_ms: NonZeroU64::new(r.read_u64()?),
         board: read_board(r)?,
         events: read_events(r)?,

@@ -11,8 +11,9 @@ use crate::matches::{
     read_match_started, read_opponent_status, read_turn_resolved, write_match_ended,
     write_match_started, write_opponent_status, write_turn_resolved,
 };
+use crate::seed::TURN_DIGEST_LEN;
 
-pub const MAX_SERVER_PAYLOAD: usize = 8 + 2 + 8 + 8 + MAX_BOARD_LEN + MAX_EVENTS_LEN;
+pub const MAX_SERVER_PAYLOAD: usize = 8 + 2 + TURN_DIGEST_LEN + 8 + MAX_BOARD_LEN + MAX_EVENTS_LEN;
 pub const RULES_DIGEST_LEN: usize = 32;
 pub const MAX_ROOM_PLAYERS: u8 = 2;
 

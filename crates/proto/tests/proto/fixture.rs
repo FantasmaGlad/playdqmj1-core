@@ -382,7 +382,7 @@ pub fn resolved<'a>(board: &Board, log: &'a [LogEvent]) -> TurnResolved<'a> {
     TurnResolved {
         match_id: MATCH_ID,
         turn: 0x0102,
-        state_digest: 0x8877_6655_4433_2211,
+        turn_digest: [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88],
         next_deadline_ms: NonZeroU64::new(NOW_MS),
         board: *board,
         events: Events::new(log),
