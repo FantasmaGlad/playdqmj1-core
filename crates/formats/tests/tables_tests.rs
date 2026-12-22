@@ -104,6 +104,23 @@ fn rejects_boundary_table_indices_without_overflow() -> Result<(), FormatError> 
     assert_eq!(ai.pattern_rule(0, AI_PATTERN_RULES), None);
     assert_eq!(ai.pattern_rule(1, 0), None);
     assert_eq!(ai.pattern_rule(u8::MAX, usize::MAX), None);
+
+    let mut groups = [0u8; 2 * AI_PATTERN_BLOCK_BYTES];
+    groups[AI_PATTERN_BLOCK_BYTES] = 7;
+    let two = AiTables::parse(
+        ai.action,
+        ai.correct,
+        ai.intel,
+        &groups,
+        ai.target_ally,
+        ai.target_enemy,
+        ai.target_item,
+    )?;
+    assert_eq!(
+        two.pattern_rule(1, 0).map(|rule| rule.condition_id),
+        Some(7)
+    );
+    assert_eq!(two.pattern_rule(0, AI_PATTERN_RULES), None);
     assert_eq!(
         AiTables::parse(
             ai.action,
