@@ -91,6 +91,17 @@ fn mana_is_checked_at_order_time() -> Result<(), Fault> {
     );
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
+    let orders = [cast(0, 1, 4), attack(1, 4)];
+    let refused = SimError::InsufficientMp {
+        slot: 0,
+        required: 3,
+        available: 0,
+    };
+    assert_eq!(validate_orders(&drained, 0, &orders, &rules), Err(refused));
+    assert_eq!(
+        validate_orders(&drained, 0, &[attack(0, 4), attack(1, 4)], &rules),
+        Ok(())
+    );
     let mut next = drained;
     let mut log = BattleLog::new();
     let mut orders = vec![cast(0, 1, 4)];

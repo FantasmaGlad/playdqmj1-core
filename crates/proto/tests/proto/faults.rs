@@ -114,6 +114,19 @@ fn refused_orders_have_a_detail_unless_the_server_is_at_fault() {
             rows: 0,
         },
         SimError::EventBufferFull { capacity: 0 },
+        SimError::ScriptedFighter { slot },
+        SimError::InvalidMind { slot },
+        SimError::InvalidFighter { side: 0, member: 0 },
+        SimError::InvalidTeamSize {
+            side: 0,
+            count: 0,
+            max: 3,
+        },
+        SimError::TooManyActions { count: 9, max: 8 },
+        SimError::InvalidEffects,
+        SimError::InvalidStages,
+        SimError::InvalidSkills,
+        SimError::InvalidInventory,
     ] {
         assert_eq!(ActionFault::from_order_error(error), None, "{error}");
     }

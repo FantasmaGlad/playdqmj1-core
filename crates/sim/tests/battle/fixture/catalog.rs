@@ -264,6 +264,8 @@ pub const SKILLS: &[SkillRow] = &[
     ridden(115, 110),
     ridden(116, 111),
     ridden(117, 112),
+    ridden(118, 113),
+    ridden(119, 114),
     grouped(power(124, 119, TECHNIQUE & !Flag::PHYSICAL)),
     power(126, 121, TECHNIQUE & !Flag::PHYSICAL),
     SkillRow {
@@ -283,7 +285,7 @@ pub const SKILLS: &[SkillRow] = &[
     walking(ailment(155, 149, Flag::BREATH)),
     walking(ailment(156, 150, Flag::BREATH)),
     ailment(158, 152, Flag::DANCE),
-    costing(0, ailment(159, 60, Flag::DANCE)),
+    costing(0, ailment(159, 60, Flag::DANCE | Flag::SIDE_SEALED)),
     ailment(162, 153, 0),
     stance(165, 154, Flag::DANCE | Flag::SHROUDED),
     grouped(ailment(168, 157, 0)),

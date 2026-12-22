@@ -394,3 +394,40 @@ fn the_turn_counter_wraps() -> Result<(), Fault> {
     assert_eq!(state.turn(), 0);
     Ok(())
 }
+
+#[test]
+fn two_sides_that_fall_together_draw() -> Result<(), Fault> {
+    let report = turns::mutual_fall().play()?;
+    assert_eq!(report.state.winner(), Some(BattleWinner::Draw));
+    let turn = events(&turns::mutual_fall(), 0)?;
+    assert_eq!(
+        turn[turn.len() - 4..],
+        [
+            LogEvent::Fainted { target: 4 },
+            LogEvent::Fainted { target: 0 },
+            LogEvent::TurnEnded { turn: 0 },
+            LogEvent::BattleEnded {
+                winner: BattleWinner::Draw,
+            },
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_full_tension_is_not_told_again() -> Result<(), Fault> {
+    let tensed = LogEvent::TensionChanged {
+        target: 0,
+        stage: 4,
+    };
+    let scene = Scene::new(
+        "tensed",
+        (83, 0x1F1F_1F1F),
+        [vec![fighter(&[222])], vec![fighter(&[])]],
+    )
+    .turn(&[cast(0, 222, 0)])
+    .turn(&[cast(0, 222, 0)]);
+    let told = |turn| -> Result<bool, Fault> { Ok(events(&scene, turn)?.contains(&tensed)) };
+    assert_eq!([told(0)?, told(1)?], [true, false]);
+    Ok(())
+}

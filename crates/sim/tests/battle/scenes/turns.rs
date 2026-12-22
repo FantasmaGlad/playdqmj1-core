@@ -14,6 +14,7 @@ pub fn all() -> Vec<Scene> {
         side_seal(),
         victory_stops_the_turn(),
         zero_health_after_a_swept_riposte(),
+        mutual_fall(),
     ]
 }
 
@@ -171,4 +172,21 @@ pub fn zero_health_after_a_swept_riposte() -> Scene {
     )
     .turn(&[attack(0, 4)])
     .turn(&[attack(1, 4)])
+}
+
+pub fn mutual_fall() -> Scene {
+    let martyr = FighterSpec {
+        agility: 900,
+        ..fighter(&[31])
+    };
+    let frail = FighterSpec {
+        max_hp: 1,
+        ..fighter(&[])
+    };
+    Scene::new(
+        "mutual_fall",
+        (101, 0x2A2A_2A2A),
+        [vec![martyr], vec![frail]],
+    )
+    .turn(&[cast(0, 31, 4)])
 }

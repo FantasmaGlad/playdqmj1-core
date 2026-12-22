@@ -228,3 +228,18 @@ fn a_mana_change_names_its_cause() -> Result<(), Fault> {
     assert_eq!(causes(2)?[0], (4, ChangeSource::Action, None));
     Ok(())
 }
+
+#[test]
+fn a_wild_side_uses_an_item_without_spending_it() -> Result<(), Fault> {
+    let scene = items::wild_supplies();
+    for turn in [0, 1] {
+        assert!(events(&scene, turn)?.contains(&LogEvent::ItemUsed {
+            actor: 7,
+            item_id: 1,
+            consumed: false,
+        }));
+    }
+    let state = scene.play()?.state;
+    assert_eq!(state.inventory(1).map(|stock| stock.count(1)), Some(1));
+    Ok(())
+}
