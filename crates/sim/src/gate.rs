@@ -42,7 +42,7 @@ pub(crate) fn mp_cost(fighter: &Fighter, skill: &Skill) -> i32 {
     if traits.has(Traits::MP_MISER) {
         cost = (cost + 1) / 2;
     }
-    if (32..=36).contains(&skill.id) && traits.has(Traits::BREATH_ADEPT) {
+    if traits.is_healing_adept(skill.id) {
         cost = nine_tenths(cost);
     }
     if traits.is_element_adept(skill.element) {

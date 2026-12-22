@@ -16,7 +16,6 @@ const FORTIFIED: [i32; 8] = [100, 75, 50, 25, 0, 0, 100, 100];
 const WEAKENED: [i32; 8] = [250, 150, 100, 75, 50, 10, 50, 50];
 pub(crate) const REFLECTING_TIER: u8 = 6;
 pub(crate) const ABSORBING_TIER: u8 = 7;
-const HEALING_ADEPT_SKILLS: core::ops::RangeInclusive<u8> = 32..=36;
 const FAMILY_BONUS: [i32; 4] = [1_125, 1_250, 1_500, 1_750];
 const LETHAL_WEAPONS: [(u8, u32); 2] = [(118, 8), (123, 16)];
 const LETHAL_WEAPON_SKILL: u8 = 29;
@@ -96,7 +95,7 @@ impl Engine<'_, '_> {
     pub fn adept_bonus(&self, actor: u8, skill: &Skill, amount: i32) -> i32 {
         let traits = self.fighter(actor).traits;
         let mut amount = amount;
-        if HEALING_ADEPT_SKILLS.contains(&skill.id) && traits.has(Traits::BREATH_ADEPT) {
+        if traits.is_healing_adept(skill.id) {
             amount += tenth_up(amount);
         }
         if traits.is_element_adept(skill.element) {

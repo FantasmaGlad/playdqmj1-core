@@ -137,3 +137,13 @@ fn traits_refuse_undocumented_bits() {
     assert_eq!(Traits::from_bits(1 << 27), None);
     assert_eq!(Traits::from_bits(1 << 31), None);
 }
+
+#[test]
+fn the_healing_trait_covers_the_five_healing_spells() {
+    let adept = Traits::from_bits(Traits::HEALING_ADEPT).unwrap_or_default();
+    let covered: Vec<u8> = (0..=u8::MAX)
+        .filter(|&id| adept.is_healing_adept(id))
+        .collect();
+    assert_eq!(covered, [32, 33, 34, 35, 36]);
+    assert!((0..=u8::MAX).all(|id| !Traits::default().is_healing_adept(id)));
+}

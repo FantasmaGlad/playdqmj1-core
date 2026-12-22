@@ -21,7 +21,7 @@ impl Traits {
     pub const PARALYSIS_ATTACK: u32 = 1 << 11;
     pub const HP_RECOVERY: u32 = 1 << 13;
     pub const MP_RECOVERY: u32 = 1 << 14;
-    pub const BREATH_ADEPT: u32 = 1 << 15;
+    pub const HEALING_ADEPT: u32 = 1 << 15;
     pub const ELEMENT_ADEPT_SHIFT: u32 = 16;
     pub const LAST_STAND: u32 = 1 << 22;
     pub const MP_SAVER: u32 = 1 << 24;
@@ -52,6 +52,10 @@ impl Traits {
 
     pub const fn has(self, mask: u32) -> bool {
         self.0 & mask != 0
+    }
+
+    pub const fn is_healing_adept(self, tokugi_id: u8) -> bool {
+        matches!(tokugi_id, 32..=36) && self.has(Self::HEALING_ADEPT)
     }
 
     pub const fn is_element_adept(self, element: u8) -> bool {
