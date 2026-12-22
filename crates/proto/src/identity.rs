@@ -1,7 +1,8 @@
-use crate::error::ProtoError;
 use sha2::{Digest, Sha256};
 
-use crate::types::ClientAuth;
+use crate::codec::{Reader, Writer};
+use crate::coded::coded_enum;
+use crate::error::ProtoError;
 
 pub const KEY_ID_LEN: usize = 16;
 pub const PUBLIC_KEY_LEN: usize = 32;
@@ -14,35 +15,12 @@ pub const MAX_POW_DIFFICULTY: u8 = 32;
 pub const ALG_MASK_ED25519: u8 = 1 << 0;
 
 const KEY_ID_DOMAIN: &[u8] = b"playdqmj1-keyid-v1";
-const AUTH_DOMAIN: &[u8] = b"playdqmj1-auth-v1";
 const POW_DOMAIN: &[u8] = b"playdqmj1-pow-v1";
 const ROOM_ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-pub const AUTH_TRANSCRIPT_MAX_LEN: usize = AUTH_DOMAIN.len()
-    + 1
-    + KEY_ID_LEN
-    + CHALLENGE_NONCE_LEN
-    + CLIENT_NONCE_LEN
-    + 8
-    + 1
-    + MAX_NICKNAME_LEN;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum SignatureAlgorithm {
-    Ed25519 = 1,
-}
-
-impl SignatureAlgorithm {
-    pub const fn from_raw(raw: u8) -> Result<Self, ProtoError> {
-        match raw {
-            1 => Ok(Self::Ed25519),
-            _ => Err(ProtoError::InvalidAlgorithm(raw)),
-        }
-    }
-
-    pub const fn as_u8(self) -> u8 {
-        self as u8
+coded_enum! {
+    SignatureAlgorithm: u8, as_u8, InvalidAlgorithm {
+        Ed25519 = 1,
     }
 }
 
@@ -66,6 +44,29 @@ impl KeyId {
     }
 }
 
+const fn is_hidden(character: char) -> bool {
+    matches!(
+        character,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{115F}'..='\u{1160}'
+            | '\u{17B4}'..='\u{17B5}'
+            | '\u{180B}'..='\u{180F}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{2028}'..='\u{202E}'
+            | '\u{2060}'..='\u{206F}'
+            | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FEFF}'
+            | '\u{FFA0}'
+            | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{1BCA0}'..='\u{1BCA3}'
+            | '\u{1D173}'..='\u{1D17A}'
+            | '\u{E0000}'..='\u{E0FFF}'
+    )
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Nickname {
     len: u8,
@@ -78,7 +79,7 @@ impl Nickname {
             return Err(ProtoError::InvalidNickname);
         }
         let text = core::str::from_utf8(raw).map_err(|_| ProtoError::InvalidNickname)?;
-        if text.trim() != text || text.chars().any(char::is_control) {
+        if text.trim() != text || text.chars().any(|c| c.is_control() || is_hidden(c)) {
             return Err(ProtoError::InvalidNickname);
         }
         let mut bytes = [0u8; MAX_NICKNAME_LEN];
@@ -129,50 +130,6 @@ impl RoomCode {
 
     pub fn as_str(&self) -> &str {
         core::str::from_utf8(&self.0).unwrap_or("")
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AuthTranscript {
-    bytes: [u8; AUTH_TRANSCRIPT_MAX_LEN],
-    len: usize,
-}
-
-impl AuthTranscript {
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes[..self.len]
-    }
-}
-
-pub fn build_auth_transcript(
-    alg: SignatureAlgorithm,
-    key_id: KeyId,
-    challenge_nonce: &[u8; CHALLENGE_NONCE_LEN],
-    client_nonce: &[u8; CLIENT_NONCE_LEN],
-    expires_at_s: u64,
-    nickname: &Nickname,
-) -> AuthTranscript {
-    let mut buf = [0u8; AUTH_TRANSCRIPT_MAX_LEN];
-    let mut pos = 0usize;
-    let parts: [&[u8]; 7] = [
-        AUTH_DOMAIN,
-        &[alg.as_u8()],
-        key_id.as_bytes(),
-        challenge_nonce,
-        client_nonce,
-        &expires_at_s.to_le_bytes(),
-        &[u8::try_from(nickname.as_bytes().len()).unwrap_or(0)],
-    ];
-    for part in parts {
-        buf[pos..pos + part.len()].copy_from_slice(part);
-        pos += part.len();
-    }
-    let nick = nickname.as_bytes();
-    buf[pos..pos + nick.len()].copy_from_slice(nick);
-    pos += nick.len();
-    AuthTranscript {
-        bytes: buf,
-        len: pos,
     }
 }
 
@@ -238,48 +195,12 @@ pub fn solve_pow(
     None
 }
 
-pub trait SignatureVerifier {
-    fn verify(
-        &self,
-        alg: SignatureAlgorithm,
-        public_key: &[u8; PUBLIC_KEY_LEN],
-        message: &[u8],
-        signature: &[u8; SIGNATURE_LEN],
-    ) -> bool;
+pub(crate) fn write_nickname(w: &mut Writer<'_>, nick: &Nickname) -> Result<(), ProtoError> {
+    w.write_u8(nick.len)?;
+    w.write_slice(nick.as_bytes())
 }
 
-pub fn verify_client_auth<V: SignatureVerifier>(
-    challenge_nonce: &[u8; CHALLENGE_NONCE_LEN],
-    expires_at_s: u64,
-    pow_difficulty: u8,
-    auth: &ClientAuth,
-    verifier: &V,
-) -> Result<(), ProtoError> {
-    let expected_id = KeyId::derive(auth.alg, &auth.public_key);
-    if expected_id != auth.key_id {
-        return Err(ProtoError::KeyIdMismatch);
-    }
-    verify_pow(
-        challenge_nonce,
-        &auth.client_nonce,
-        auth.pow_nonce,
-        pow_difficulty,
-    )?;
-    let transcript = build_auth_transcript(
-        auth.alg,
-        auth.key_id,
-        challenge_nonce,
-        &auth.client_nonce,
-        expires_at_s,
-        &auth.nickname,
-    );
-    if !verifier.verify(
-        auth.alg,
-        &auth.public_key,
-        transcript.as_bytes(),
-        &auth.signature,
-    ) {
-        return Err(ProtoError::SignatureRejected);
-    }
-    Ok(())
+pub(crate) fn read_nickname(r: &mut Reader<'_>) -> Result<Nickname, ProtoError> {
+    let len = usize::from(r.read_u8()?);
+    Nickname::parse(r.read_slice(len)?)
 }
