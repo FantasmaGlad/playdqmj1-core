@@ -107,6 +107,7 @@ fn refused_orders_have_a_detail_unless_the_server_is_at_fault() {
     assert!(ActionFault::ALL.iter().all(|fault| named.contains(fault)));
     for error in [
         SimError::BattleOver,
+        SimError::InvalidSide { side: 2 },
         SimError::MissingCatalog { name: "ItemTbl" },
         SimError::IncompleteCatalog {
             name: "DamageTbl",

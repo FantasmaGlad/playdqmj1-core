@@ -7,7 +7,8 @@ use crate::spec::Inventory;
 use crate::view::{FoeView, MonsterView, SideView};
 
 pub const MAX_SLOTS: usize = 8;
-pub const SIDE_SLOTS: usize = MAX_SLOTS / 2;
+pub(crate) const SIDE_COUNT: usize = 2;
+pub const SIDE_SLOTS: usize = MAX_SLOTS / SIDE_COUNT;
 pub const MAX_TEAM_SIZE: usize = SIDE_SLOTS - 1;
 pub const RESISTANCE_COUNT: usize = 28;
 
@@ -73,7 +74,7 @@ pub struct BattleState {
     pub(crate) turn: u16,
     pub(crate) prng: BattlePrng,
     pub(crate) fighters: [Fighter; MAX_SLOTS],
-    pub(crate) sides: [Side; 2],
+    pub(crate) sides: [Side; SIDE_COUNT],
     pub(crate) trail: Trail,
 }
 

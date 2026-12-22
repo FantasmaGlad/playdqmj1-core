@@ -1,13 +1,14 @@
 use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_sim::{
-    ActionKind, AiMind, AiScore, BattleLog, BattleMode, BattlePrng, BattleState, Effect,
-    FighterSpec, PrngState, SimError, choose_skill, resolve_turn, score_skill,
+    ActionKind, AiMind, AiScore, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleState,
+    Effect, FighterSpec, PrngState, SimError, choose_skill, resolve_turn, score_skill,
     supports_ai_condition, validate_order,
 };
 
 use crate::fixture::catalog;
 use crate::fixture::tables::Tables;
 use crate::fixture::{Fault, IDLE, Scene, attack, cast, fighter, order};
+use crate::scenes::turns;
 
 const VETO: i16 = i16::MIN;
 const DEFAULT_CLASS: usize = 0;
@@ -231,28 +232,63 @@ fn a_chosen_order_is_always_accepted() -> Result<(), Fault> {
 }
 
 #[test]
-fn a_choice_the_turn_would_refuse_is_an_error() -> Result<(), Fault> {
+fn a_mind_sets_aside_the_skills_a_turn_would_refuse() -> Result<(), Fault> {
     let mut tables = Tables::synthetic();
     tables.damage[3 * 8] = 250;
     let rules = tables.rules()?;
-    let refused = |skill, scene: &dyn Fn(Scene) -> Scene| -> Result<_, Fault> {
-        let script = Script::new(&[]).correct(skill, 0, 100);
-        let teams = [vec![fighter(&[skill])], vec![fighter(&[])]];
-        let mut state = scene(Scene::new("refused", (1, 2), teams)).start()?;
-        let before = state;
-        let ai = script.tables()?;
-        let choice = choose_skill(&mut state, 0, AiMind::default(), &ai, &rules);
-        assert_eq!(state == before, choice.is_err());
-        Ok(choice.map(|choice| choice.order))
+    let script = Script::new(&[]).correct(3, 0, 100).correct(110, 0, 90);
+    let script = script.correct(1, 0, 80);
+    let ai = script.tables()?;
+    let chosen = |skills: &[u8], solo: bool| -> Result<BattleOrder, Fault> {
+        let teams = [vec![fighter(skills)], vec![fighter(&[])]];
+        let scene = Scene::new("aside", (1, 2), teams);
+        let mut state = if solo { scene.in_solo() } else { scene }.start()?;
+        let choice = choose_skill(&mut state, 0, AiMind::default(), &ai, &rules)?;
+        assert_eq!(validate_order(&state, &choice.order, &rules), Ok(()));
+        Ok(choice.order)
     };
-    let unsupported = SimError::UnsupportedFormula {
-        tokugi_id: 3,
-        formula: 250,
+    assert_eq!(chosen(&[1, 3, 110], false)?, cast(0, 110, 4));
+    assert_eq!(chosen(&[1, 3, 110], true)?, cast(0, 1, 4));
+    let idle = [ActionKind::Attack, ActionKind::Skill(IDLE)];
+    assert!(idle.contains(&chosen(&[3], false)?.kind));
+    assert!(idle.contains(&chosen(&[110], true)?.kind));
+    Ok(())
+}
+
+#[test]
+fn a_mind_without_a_playable_action_changes_nothing() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    tables.damage[0] = 105;
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let ai = script.tables()?;
+    let mut state = duel().in_solo().start()?;
+    let before = state;
+    let plain = AiMind {
+        tactic: 3,
+        instinct: 0,
     };
-    assert_eq!(refused(3, &|scene| scene)?, Err(unsupported));
-    assert_eq!(refused(110, &|scene| scene)?, Ok(cast(0, 110, 4)));
-    let theft = SimError::UnsupportedInSolo { tokugi_id: 110 };
-    assert_eq!(refused(110, &Scene::in_solo)?, Err(theft));
+    let choice = choose_skill(&mut state, 0, plain, &ai, &rules);
+    assert_eq!(choice, Err(SimError::UnsupportedInSolo { tokugi_id: 0 }));
+    assert_eq!(state, before);
+    Ok(())
+}
+
+#[test]
+fn a_mind_has_nothing_to_choose_in_a_finished_battle() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let ai = script.tables()?;
+    let over = turns::victory_stops_the_turn().play()?.state;
+    for slot in [0, 4] {
+        let mut state = over;
+        let choice = choose_skill(&mut state, slot, AiMind::default(), &ai, &rules);
+        assert_eq!(choice, Err(SimError::BattleOver));
+        let rated = score_skill(&mut state, slot, AiMind::default(), 0, &ai, &rules);
+        assert_eq!(rated, Err(SimError::BattleOver));
+        assert_eq!(state, over);
+    }
     Ok(())
 }
 

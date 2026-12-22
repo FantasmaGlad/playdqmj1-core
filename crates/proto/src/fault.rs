@@ -103,6 +103,7 @@ impl ActionFault {
             SimError::MissingCatalog { .. }
             | SimError::IncompleteCatalog { .. }
             | SimError::BattleOver
+            | SimError::InvalidSide { .. }
             | SimError::ScriptedFighter { .. }
             | SimError::InvalidMind { .. }
             | SimError::InvalidFighter { .. }

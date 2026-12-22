@@ -6,7 +6,7 @@ use crate::gate::{can_afford, mp_cost};
 use crate::report::BattleOrder;
 use crate::rules::BattleRules;
 use crate::skill::{Skill, TargetSide};
-use crate::state::{BattleState, MAX_SLOTS, item_slot, side_of};
+use crate::state::{BattleState, MAX_SLOTS, SIDE_COUNT, item_slot, side_of};
 
 pub fn validate_order(
     state: &BattleState,
@@ -24,6 +24,9 @@ pub fn validate_orders(
     orders: &[BattleOrder],
     rules: &BattleRules<'_>,
 ) -> Result<(), SimError> {
+    if usize::from(side) >= SIDE_COUNT {
+        return Err(SimError::InvalidSide { side });
+    }
     check_running(state)?;
     let ordered = check_distinct(orders, |order| {
         if side_of(order.actor) != usize::from(side) {
@@ -51,7 +54,7 @@ pub(crate) fn validate_plan(
     check_complete(state, ordered, |_| true)
 }
 
-fn check_running(state: &BattleState) -> Result<(), SimError> {
+pub(crate) fn check_running(state: &BattleState) -> Result<(), SimError> {
     if state.winner().is_some() {
         Err(SimError::BattleOver)
     } else {
@@ -144,9 +147,7 @@ fn check_skill(
     if !known || !kind.is_canonical() {
         return Err(SimError::UnknownSkill { slot, tokugi_id });
     }
-    if state.mode().is_solo() && steals(&skill) {
-        return Err(SimError::UnsupportedInSolo { tokugi_id });
-    }
+    check_theft(state, &skill)?;
     state.occupied(order.target)?;
     let same_side = side_of(order.target) == side_of(slot);
     let reachable = match skill.aim {
@@ -183,6 +184,18 @@ fn check_price(
     })
 }
 
-fn steals(skill: &Skill) -> bool {
-    skill.rule.and_then(Rule::rider).is_some_and(Rider::steals)
+fn check_theft(state: &BattleState, skill: &Skill) -> Result<(), SimError> {
+    let steals = skill.rule.and_then(Rule::rider).is_some_and(Rider::steals);
+    if steals && state.mode().is_solo() {
+        return Err(SimError::UnsupportedInSolo {
+            tokugi_id: skill.id,
+        });
+    }
+    Ok(())
+}
+
+pub(crate) fn is_playable(state: &BattleState, tokugi_id: u8, rules: &BattleRules<'_>) -> bool {
+    rules
+        .supported_skill(tokugi_id)
+        .is_ok_and(|skill| check_theft(state, &skill).is_ok())
 }
