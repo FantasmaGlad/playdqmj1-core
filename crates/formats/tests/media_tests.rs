@@ -172,10 +172,28 @@ fn resource_names_keep_bytes_that_are_not_text() -> Result<(), FormatError> {
     assert_eq!(names, [ResourceName::from_padded(b"he\x82\x8A\0\0")]);
     assert_eq!(names[0].as_bytes(), b"he\x82\x8A");
     assert_eq!(names[0].to_string(), "he{82}{8a}");
-    assert_eq!(names[0], *"he{82}{8a}");
-    assert_ne!(names[0], *"he");
-    assert_ne!(names[0], *"");
+    assert!(names[0].matches_text("he{82}{8a}"));
+    assert!(!names[0].matches_text("he"));
+    assert!(!names[0].matches_text(""));
     Ok(())
+}
+
+#[test]
+fn resource_name_text_is_unique_and_debug_output_is_escaped() {
+    let byte = ResourceName::from_padded(b"\x82");
+    let literal = ResourceName::from_padded(b"{82}");
+    assert_eq!(byte.to_string(), "{82}");
+    assert_eq!(literal.to_string(), "{7b}82}");
+    assert!(byte.matches_text("{82}") && !literal.matches_text("{82}"));
+    assert!(literal.matches_text("{7b}82}") && !byte.matches_text("{7b}82}"));
+
+    let text = "a\u{1b}[31m\n\"b'\u{e9}";
+    let name = ResourceName::from_padded(text.as_bytes());
+    assert_eq!(format!("{name:?}"), format!("{text:?}"));
+    assert_eq!(
+        format!("{:?}", ResourceName::from_padded(b"\x1b\"\x82")),
+        r#""\x1b\"\x82""#
+    );
 }
 
 fn decode_bound_textures(

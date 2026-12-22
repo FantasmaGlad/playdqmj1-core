@@ -127,11 +127,11 @@ impl<'a> Tex0<'a> {
     }
 
     pub fn palette(&self, name: &str) -> Option<&PaletteInfo<'a>> {
-        self.palettes.iter().find(|p| p.name == *name)
+        self.palettes.iter().find(|p| p.name.matches_text(name))
     }
 
     pub fn texture(&self, name: &str) -> Option<&TextureInfo<'a>> {
-        self.textures.iter().find(|t| t.name == *name)
+        self.textures.iter().find(|t| t.name.matches_text(name))
     }
 
     pub fn palette_data(&self) -> &'a [u8] {
