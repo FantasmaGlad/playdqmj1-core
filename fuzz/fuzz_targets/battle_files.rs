@@ -12,7 +12,7 @@ use playdqmj1_core::formats::staging::effect::{
     EFFECT_CUE_SIZE, EFFECT_TABLE_LEN, EffectPhase, EffectTable, WHIP_EFFECT_TABLE_LEN,
     WhipEffectTable,
 };
-use playdqmj1_core::formats::staging::{BattleLooks, CodeImage, NameList};
+use playdqmj1_core::formats::staging::{BattleLooks, CameraPath, CodeImage, Lighting, NameList};
 
 const PHASES: [EffectPhase; 9] = [
     EffectPhase::Launch,
@@ -214,6 +214,67 @@ fn fuzz_sheets(seed: u8, data: &[u8]) {
     let _ = BattleFigures::parse(&[left, left, right]);
 }
 
+fn fuzz_camera(seed: u8, data: &[u8]) {
+    let mut bytes = data.to_vec();
+    if seed & 1 == 0 {
+        let frames = u32::from(seed >> 4);
+        let head = [frames, 16, 16 + frames * 12].map(u32::to_le_bytes);
+        bytes.splice(..0, [*b"CAN\0", head[0], head[1], head[2]].concat());
+    }
+    let Ok(path) = CameraPath::parse(&bytes) else {
+        return;
+    };
+    let word = |at: usize| i32::from_le_bytes(std::array::from_fn(|byte| bytes[at + byte]));
+    let start = |at: usize| usize::try_from(word(at)).unwrap_or(usize::MAX);
+    assert_eq!((path.len(), path.is_empty()), (start(4), false));
+    for index in 0..path.len() {
+        let point = |list: usize| [0, 4, 8].map(|axis| word(start(list) + index * 12 + axis));
+        let frame = path.frame(index).expect("a counted frame is read");
+        assert_eq!((frame.eye_fx32, frame.target_fx32), (point(8), point(12)));
+    }
+    assert_eq!(path.frame(path.len()), None);
+    assert_eq!(path.frame(usize::MAX), None);
+}
+
+fn fuzz_lighting(seed: u8, data: &[u8]) {
+    let _ = Lighting::parse(data);
+    let mut bytes = repeated(data, 136);
+    bytes[..4].copy_from_slice(b"SCN\0");
+    if seed & 1 == 0 {
+        for light in bytes[4..0x44].as_chunks_mut::<16>().0 {
+            for axis in light[..12].as_chunks_mut::<4>().0 {
+                let value = i16::from_le_bytes([axis[0], axis[1]]) % 4_097;
+                *axis = i32::from(value).to_le_bytes();
+            }
+            light[12..15].iter_mut().for_each(|channel| *channel &= 31);
+        }
+        bytes[0x44..0x48].iter_mut().for_each(|color| *color &= 31);
+        bytes[0x49] &= 0x7F;
+        bytes[0x4A..0x4C].fill(0);
+        bytes[0x4C] %= 11;
+        bytes[0x4D..0x50].fill(0);
+        bytes[0x50] &= 1;
+        bytes[0x54..0x74].iter_mut().for_each(|step| *step &= 0x7F);
+        for color in bytes[0x74..0x84].as_chunks_mut::<2>().0 {
+            color[1] &= 0x7F;
+        }
+        assert!(Lighting::parse(&bytes).is_ok());
+    }
+    let Ok(lighting) = Lighting::parse(&bytes) else {
+        return;
+    };
+    for (rank, light) in lighting.lights.iter().enumerate() {
+        assert_eq!(light.is_some(), bytes[4 + rank * 16 + 15] != 0);
+    }
+    assert_eq!(lighting.fog.is_some(), bytes[0x51] != 0);
+    let edged = bytes[0x84] != 0 && bytes[0x85] != 0;
+    assert_eq!(lighting.edge_colors.is_some(), edged);
+    if let Some(fog) = lighting.fog {
+        assert!(fog.offset <= 0x7FFF && fog.slope <= 10);
+        assert_eq!(fog.densities, bytes[0x54..0x74]);
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     let [target, seed, body @ ..] = data else {
         return;
@@ -221,11 +282,13 @@ fuzz_target!(|data: &[u8]| {
     if body.is_empty() {
         return;
     }
-    match target % 5 {
+    match target % 7 {
         0 => fuzz_effects(*seed, body),
         1 => fuzz_looks(*seed, body),
         2 => fuzz_sceneries(*seed, body),
         3 => fuzz_images(*seed, body),
-        _ => fuzz_sheets(*seed, body),
+        4 => fuzz_sheets(*seed, body),
+        5 => fuzz_camera(*seed, body),
+        _ => fuzz_lighting(*seed, body),
     }
 });
