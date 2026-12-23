@@ -1,5 +1,6 @@
 mod draw;
 mod error;
+mod music;
 mod opponent;
 
 use playdqmj1_formats::tables::master::{BattleMaster, BattleMasterTable, FieldMasterTable};
@@ -8,6 +9,7 @@ use playdqmj1_formats::tables::pattern::{MasterPatternTable, TEAM_PLACES};
 
 pub use draw::DrawnTeam;
 pub use error::CastError;
+pub use music::LINKED_BATTLE_MUSIC;
 pub use opponent::{Gender, OpeningAilment, Opponent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

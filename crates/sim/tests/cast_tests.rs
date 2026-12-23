@@ -6,7 +6,9 @@ use playdqmj1_formats::tables::monster::{
     BTL_ENMY_MAGIC, BattleEnemyTable, ENMY_KIND_MAGIC, MonsterSpeciesTable,
 };
 use playdqmj1_formats::tables::pattern::{MSTR_PTN_MAGIC, MasterPatternTable};
-use playdqmj1_sim::cast::{BattleCast, BattleKind, CastError, DrawnTeam, Gender, OpeningAilment};
+use playdqmj1_sim::cast::{
+    BattleCast, BattleKind, CastError, DrawnTeam, Gender, LINKED_BATTLE_MUSIC, OpeningAilment,
+};
 
 type Fault = Box<dyn std::error::Error>;
 
@@ -169,6 +171,24 @@ const KINDS: [BattleKind; 6] = [
     BattleKind::Boss,
     BattleKind::MasterEvent,
 ];
+
+#[test]
+fn each_kind_of_battle_has_its_music() -> Result<(), Fault> {
+    let usual = [40, 56, 40, 56, 41, 56];
+    let last = [40, 56, 40, 56, 46, 56];
+    for (sheets, expected) in [
+        ([0, 2, 778], usual),
+        ([780, 257, 41], usual),
+        ([1, 5, 6], last),
+        ([5, 1, 6], last),
+        ([5, 6, 779], last),
+    ] {
+        let team = DrawnTeam::new(&sheets)?;
+        assert_eq!(KINDS.map(|kind| kind.music(&team)), expected, "{sheets:?}");
+    }
+    assert_eq!(LINKED_BATTLE_MUSIC, 56);
+    Ok(())
+}
 
 fn check_forced_gender(forced: Gender) -> Result<(), Fault> {
     let files = Files::new();
