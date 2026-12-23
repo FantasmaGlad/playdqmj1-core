@@ -71,7 +71,8 @@ fn an_error_after_some_actions_leaves_the_state_and_an_empty_log() -> Result<(),
     )
     .turn(&[cast(0, 182, 0)]);
     let start = scene.play()?.state;
-    let mut tables = Tables::synthetic();
+    let (known, mut tables) = (Tables::synthetic(), Tables::synthetic());
+    let rules = known.rules()?;
     let mut minds = [None; 8];
     minds[0] = Some(AiMind::default());
     for (class, broken) in [(tables.action[9], false), (200, true)] {
@@ -82,7 +83,6 @@ fn an_error_after_some_actions_leaves_the_state_and_an_empty_log() -> Result<(),
         };
         let (mut state, mut log) = (start, BattleLog::new());
         log.push(LogEvent::Left { target: 6 })?;
-        let rules = tables.rules()?;
         let outcome =
             resolve_turn_with_minds(&mut state, &[attack(4, 0)], &thinkers, &rules, &mut log);
         let fault = SimError::MissingCatalog { name: "AiTables" };

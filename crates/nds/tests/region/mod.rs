@@ -17,7 +17,7 @@ const fn table(overlay: u32, ram_address: u32, len: u32) -> OverlayTable {
 fn overlay_tables_are_located_by_their_ram_address() -> Result<(), NdsError> {
     let mut bytes = build_synthetic_rom(*b"AJRP");
     bytes[0x0908..0x0910].copy_from_slice(b"overlaid");
-    let last = table(0, 0x0218_4B48, 8);
+    let last = table(5, 0x0218_4B48, 8);
     assert_eq!(Rom::parse(&bytes)?.overlay_table(last)?, b"overlaid");
     assert_eq!(
         RomIndex::parse(&bytes)?.overlay_table(last)?,
@@ -27,12 +27,12 @@ fn overlay_tables_are_located_by_their_ram_address() -> Result<(), NdsError> {
         }
     );
     for outside in [
-        table(0, 0x0218_4B48, 9),
-        table(0, 0x0218_4B50, 1),
-        table(0, 0x0218_4B3F, 1),
-        table(0, u32::MAX, 1),
-        table(0, 0x0218_4B48, u32::MAX),
-        table(1, 0x0218_4B48, 8),
+        table(5, 0x0218_4B48, 9),
+        table(5, 0x0218_4B50, 1),
+        table(5, 0x0218_4B3F, 1),
+        table(5, u32::MAX, 1),
+        table(5, 0x0218_4B48, u32::MAX),
+        table(0, 0x0218_4B48, 8),
     ] {
         assert_eq!(
             Rom::parse(&bytes)?.overlay_table(outside),

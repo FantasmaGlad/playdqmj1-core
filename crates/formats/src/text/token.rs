@@ -41,7 +41,7 @@ pub enum TextToken {
     Command(TextCommand),
 }
 
-const fn argument_count(code: u8) -> usize {
+pub(super) const fn argument_count(code: u8) -> usize {
     match code {
         0xD0 | 0xE0 | 0xE5..=0xE7 | 0xF0 | 0xF9 => 1,
         0xE8 | 0xF4 | 0xFA => 2,
@@ -57,6 +57,10 @@ pub struct TextTokens<'a> {
 impl<'a> TextTokens<'a> {
     pub const fn new(message: &'a [u8]) -> Self {
         Self { rest: message }
+    }
+
+    pub const fn rest(&self) -> &'a [u8] {
+        self.rest
     }
 
     fn command(&mut self, code: u8) -> Result<TextToken, FormatError> {

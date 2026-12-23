@@ -59,6 +59,11 @@ impl<'a> BattleRules<'a> {
                 return Err(SimError::IncompleteCatalog { name, rows });
             }
         }
+        let grouped = |class: &u8| usize::from(*class) < minds.pattern_group_count();
+        if let Some(rows) = minds.action.iter().position(|class| !grouped(class)) {
+            let name = "AI_ActionTBL";
+            return Err(SimError::IncompleteCatalog { name, rows });
+        }
         let rules = Self {
             damage,
             tokugi,

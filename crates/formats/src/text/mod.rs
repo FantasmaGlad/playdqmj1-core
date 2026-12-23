@@ -1,4 +1,5 @@
 mod glyph;
+pub mod insert;
 mod section;
 mod token;
 
@@ -9,6 +10,7 @@ use core::fmt::{self, Write as _};
 use crate::error::FormatError;
 
 pub use glyph::{GLYPH_COUNT, decode_char, encode_char};
+pub use insert::TextInsert;
 pub use section::{MAX_SECTIONS, MessageSections};
 pub use token::{TEXT_END, TextCommand, TextToken, TextTokens};
 

@@ -6,8 +6,8 @@ use std::hint::black_box;
 use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::formats::text::TEXT_END;
 use playdqmj1_core::formats::{
-    FormatError, MessageSections, MessageTable, TextToken, TextTokens, decode_char, decode_string,
-    encode_char, encode_string,
+    FormatError, MessageSections, MessageTable, TextInsert, TextToken, TextTokens, decode_char,
+    decode_string, encode_char, encode_string,
 };
 
 fn fuzz_signs(data: &[u8]) {
@@ -71,6 +71,42 @@ fn fuzz_tokens(data: &[u8]) {
     }
 }
 
+fn fuzz_choices(data: &[u8]) {
+    let message = data.split(|&byte| byte == TEXT_END).next().unwrap_or(data);
+    let mut tokens = TextTokens::new(message);
+    while let Some(Ok(token)) = tokens.next() {
+        let TextToken::Insert(code) = token else {
+            continue;
+        };
+        let Some(TextInsert::Choice(choice)) = TextInsert::from_code(code) else {
+            continue;
+        };
+        let after = tokens.rest();
+        let branches = choice.split(after);
+        let mut left = after;
+        for text in branches.texts() {
+            let cut = left.strip_prefix(*text).and_then(<[u8]>::split_first_chunk);
+            let Some((&[0xD0, mark], rest)) = cut else {
+                unreachable!("a branch ends at a mark");
+            };
+            let kind = TextInsert::from_code(mark);
+            assert!(matches!(kind, Some(TextInsert::Mark(_))));
+            left = rest;
+        }
+        assert_eq!(left, branches.rest);
+        let count = branches.texts().len();
+        let Some(mark) = branches.missing_mark else {
+            assert!((2..=3).contains(&count));
+            continue;
+        };
+        assert!(count < 3);
+        if TextTokens::new(after).all(|token| token.is_ok()) {
+            let closed = [after, &[0xD0, mark]].concat();
+            assert_eq!(choice.split(&closed).texts().len(), count + 1);
+        }
+    }
+}
+
 fn fuzz_table(data: &[u8]) {
     let Ok(table) = MessageTable::parse(data) else {
         return;
@@ -112,6 +148,7 @@ fuzz_target!(|data: &[u8]| {
     let (counts, body) = body.split_at(usize::from(len & 7).min(body.len()));
     fuzz_signs(body);
     fuzz_tokens(body);
+    fuzz_choices(body);
     fuzz_table(body);
     fuzz_sections(counts, body);
 });

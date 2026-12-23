@@ -30,3 +30,5 @@ cargo test --workspace --locked --release -- --include-ignored
 A reader of files or messages also has a fuzz target in `fuzz/`.
 
 The messages between a client and a server are specified in [PROTOCOL.md](PROTOCOL.md). A change to a message updates that page and [protocol-vectors.txt](protocol-vectors.txt).
+
+What the library reads in the texts of the game, and what it leaves to its caller, is described in [TEXTS.md](TEXTS.md).
