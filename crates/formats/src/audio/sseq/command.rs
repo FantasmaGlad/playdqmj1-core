@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use super::argument::{Argument, Encoding, Prefix, Reader};
+use super::fault::SequenceError;
 use crate::error::FormatError;
 
 const RANDOM_PREFIX: u8 = 0xA0;
@@ -229,7 +230,7 @@ impl Command {
             } => {
                 if key > 0x7F {
                     let value = i64::from(key);
-                    return Err(FormatError::InvalidArgument { code: key, value });
+                    return Err(SequenceError::InvalidArgument { code: key, value }.into());
                 }
                 open(out, key, length);
                 out.push(velocity);
@@ -314,7 +315,7 @@ fn write_one(
 fn write_address(code: u8, target: u32, out: &mut Vec<u8>) -> Result<(), FormatError> {
     if target > LARGEST_ADDRESS {
         let value = i64::from(target);
-        return Err(FormatError::InvalidArgument { code, value });
+        return Err(SequenceError::InvalidArgument { code, value }.into());
     }
     let [low, middle, high, _] = target.to_le_bytes();
     out.extend([code, low, middle, high]);

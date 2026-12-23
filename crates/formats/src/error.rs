@@ -1,5 +1,7 @@
 use core::fmt;
 
+use crate::audio::sseq::SequenceError;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
     Truncated {
@@ -65,24 +67,7 @@ pub enum FormatError {
         expected: usize,
         actual: usize,
     },
-    InvalidArgument {
-        code: u8,
-        value: i64,
-    },
-    LongLength {
-        code: u8,
-    },
-    MisplacedCommand {
-        recorded: u32,
-        written: usize,
-    },
-    UnknownTarget {
-        at: u32,
-        target: u32,
-    },
-    UnendedSequence {
-        commands: usize,
-    },
+    Sequence(SequenceError),
 }
 
 impl fmt::Display for FormatError {
@@ -179,24 +164,7 @@ impl fmt::Display for FormatError {
                     "text command {code:#04x} takes {expected} arguments, got {actual}"
                 )
             }
-            Self::InvalidArgument { code, value } => {
-                write!(f, "sequence command {code:#04x} cannot carry {value}")
-            }
-            Self::LongLength { code } => write!(
-                f,
-                "sequence command {code:#04x} has a length that starts with an empty byte or takes more than four"
-            ),
-            Self::MisplacedCommand { recorded, written } => write!(
-                f,
-                "sequence command recorded at {recorded} would be written at {written}"
-            ),
-            Self::UnknownTarget { at, target } => write!(
-                f,
-                "sequence command at {at} leads to {target}, where no command starts"
-            ),
-            Self::UnendedSequence { commands } => {
-                write!(f, "sequence of {commands} commands runs past its last one")
-            }
+            Self::Sequence(error) => error.fmt(f),
         }
     }
 }

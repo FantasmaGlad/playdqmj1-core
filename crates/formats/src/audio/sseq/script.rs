@@ -1,6 +1,7 @@
 use alloc::vec::Vec;
 
 use super::command::Instruction;
+use super::fault::SequenceError;
 use crate::error::{FormatError, read_u16_le};
 
 const RESERVE_TRACKS: u8 = 0xFE;
@@ -75,10 +76,11 @@ impl Script {
         }
         for (recorded, instruction) in &self.instructions {
             if usize::try_from(*recorded) != Ok(out.len()) {
-                return Err(FormatError::MisplacedCommand {
+                return Err(SequenceError::MisplacedCommand {
                     recorded: *recorded,
                     written: out.len(),
-                });
+                }
+                .into());
             }
             instruction.write(&mut out)?;
         }
@@ -90,9 +92,10 @@ impl Script {
     fn check_flow(&self) -> Result<(), FormatError> {
         let last = self.instructions.last();
         if !last.is_some_and(|(_, instruction)| instruction.ends_its_track()) {
-            return Err(FormatError::UnendedSequence {
+            return Err(SequenceError::UnendedSequence {
                 commands: self.instructions.len(),
-            });
+            }
+            .into());
         }
         for (at, instruction) in &self.instructions {
             let Some(target) = instruction.target() else {
@@ -102,7 +105,7 @@ impl Script {
                 .instructions
                 .binary_search_by_key(&target, |(at, _)| *at);
             if starts.is_err() {
-                return Err(FormatError::UnknownTarget { at: *at, target });
+                return Err(SequenceError::UnknownTarget { at: *at, target }.into());
             }
         }
         Ok(())

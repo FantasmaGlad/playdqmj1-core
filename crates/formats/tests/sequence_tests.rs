@@ -3,7 +3,7 @@ mod rom;
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::audio::Sdat;
 use playdqmj1_formats::audio::sseq::{
-    Argument, Command, Control, Instruction, LONGEST_LENGTH, Operation, Script, Sseq,
+    Argument, Command, Control, Instruction, LONGEST_LENGTH, Operation, Script, SequenceError, Sseq,
 };
 use playdqmj1_nds::Rom;
 
@@ -205,7 +205,9 @@ fn a_command_without_meaning_is_refused() {
 
 #[test]
 fn a_length_has_one_spelling_of_four_bytes_at_most() {
-    let refused = Err(FormatError::LongLength { code: 0x80 });
+    let refused = Err(FormatError::Sequence(SequenceError::LongLength {
+        code: 0x80,
+    }));
     assert_eq!(read(&[0x80, 0x80, 0x05]), refused);
     let too_long = [0x80, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
     assert_eq!(read(&too_long), refused);
@@ -230,7 +232,10 @@ fn a_value_that_does_not_fit_its_command_is_refused_and_writes_nothing() {
         (Command::Jump(u32::MAX), 0x94, i64::from(u32::MAX)),
     ] {
         let mut out = vec![7];
-        let refused = Err(FormatError::InvalidArgument { code, value });
+        let refused = Err(FormatError::Sequence(SequenceError::InvalidArgument {
+            code,
+            value,
+        }));
         assert_eq!(Instruction::from(command).write(&mut out), refused);
         assert_eq!(out, [7]);
     }
@@ -264,22 +269,22 @@ fn a_command_that_moved_is_not_written_at_another_place() -> Result<(), FormatEr
     let mut song = Script::read(&[0x94, 4, 0, 0, 0x80, 48, 0xFF])?;
     song.instructions
         .insert(1, (4, set(Control::Tempo, 120).into()));
-    let moved = Err(FormatError::MisplacedCommand {
+    let moved = Err(FormatError::Sequence(SequenceError::MisplacedCommand {
         recorded: 4,
         written: 7,
-    });
+    }));
     assert_eq!(song.to_bytecode(), moved);
-    let late = Err(FormatError::MisplacedCommand {
+    let late = Err(FormatError::Sequence(SequenceError::MisplacedCommand {
         recorded: 3,
         written: 0,
-    });
+    }));
     assert_eq!(script(&[(3, Command::End)]).to_bytecode(), late);
     Ok(())
 }
 
 #[test]
 fn a_command_leads_to_the_start_of_a_command() {
-    let refused = |at, target| FormatError::UnknownTarget { at, target };
+    let refused = |at, target| FormatError::Sequence(SequenceError::UnknownTarget { at, target });
     for command in [
         Command::Jump(5),
         Command::Call(1),
@@ -299,7 +304,7 @@ fn a_command_leads_to_the_start_of_a_command() {
 
 #[test]
 fn a_sequence_does_not_run_into_its_padding() {
-    let refused = |commands| FormatError::UnendedSequence { commands };
+    let refused = |commands| FormatError::Sequence(SequenceError::UnendedSequence { commands });
     let silent = Command::Note {
         key: 0,
         velocity: 0,
