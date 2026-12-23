@@ -3,6 +3,7 @@ use playdqmj1_formats::staging::effect::{
     EFFECT_CUE_SIZE, EFFECT_TABLE_LEN, EffectCue, EffectPhase, EffectTable, WHIP_EFFECT_TABLE_LEN,
     WhipEffectTable,
 };
+use playdqmj1_formats::staging::scenery::MAX_SCENERY_NAMES;
 use playdqmj1_formats::staging::{BattleLooks, CodeImage, HandOver, NameList, Scenery};
 
 const PHASES: [EffectPhase; 9] = [
@@ -133,8 +134,8 @@ fn a_look_names_its_model_and_its_postures() -> Result<(), FormatError> {
         hand_overs,
         [
             None,
-            Some(HandOver::AtFrame(40_960)),
-            Some(HandOver::AtFrame(0)),
+            Some(HandOver::AtFrameFx32(40_960)),
+            Some(HandOver::AtFrameFx32(0)),
             Some(HandOver::AtEnd),
             None,
         ]
@@ -239,4 +240,57 @@ fn sceneries_are_read_through_the_pointers_of_the_code() -> Result<(), FormatErr
         Err(FormatError::TooManyRecords { .. })
     ));
     Ok(())
+}
+
+#[test]
+fn a_master_has_one_of_thirty_six_looks() -> Result<(), FormatError> {
+    let looks = [look(1, 1, 1, 1); 38];
+    let models = names::<12>(&["", "hero"]);
+    let motions = names::<16>(&["", "hero_00"]);
+    let table = BattleLooks::parse(looks.as_flattened(), &models, &motions, &[0; 12])?;
+    assert!(table.species(0).is_some());
+    let known = (0..=u8::MAX).filter(|&model| table.master(model).is_some());
+    assert_eq!(known.collect::<Vec<_>>(), (0..36).collect::<Vec<_>>());
+    Ok(())
+}
+
+#[test]
+fn a_scenery_name_is_plain_text() {
+    for name in ["bf\u{e9}01a", "bf 01a", "bf\u{7f}01a", ""] {
+        let mut bytes = 0x1004u32.to_le_bytes().to_vec();
+        bytes.extend_from_slice(name.as_bytes());
+        bytes.push(0);
+        let image = CodeImage {
+            address: 0x1000,
+            bytes: &bytes,
+        };
+        assert_eq!(
+            image.scenery_names(0x1000, 1),
+            Err(FormatError::InvalidName {
+                table: "scenery names",
+                record: 0,
+            }),
+            "{name:?}"
+        );
+    }
+}
+
+#[test]
+fn a_scenery_list_has_a_bounded_length() {
+    let mut bytes = 0x1000u32.to_le_bytes().repeat(MAX_SCENERY_NAMES + 1);
+    bytes[..4].copy_from_slice(b"b1\0\0");
+    let image = CodeImage {
+        address: 0x1000,
+        bytes: &bytes,
+    };
+    let names = image.scenery_names(0x1004, MAX_SCENERY_NAMES);
+    assert_eq!(names.map(|names| names.len()), Ok(MAX_SCENERY_NAMES));
+    assert_eq!(
+        image.scenery_names(0x1004, MAX_SCENERY_NAMES + 1),
+        Err(FormatError::TooManyRecords {
+            table: "scenery names",
+            count: MAX_SCENERY_NAMES + 1,
+            max: MAX_SCENERY_NAMES,
+        })
+    );
 }

@@ -62,7 +62,7 @@ pub struct Look<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HandOver {
-    AtFrame(i32),
+    AtFrameFx32(i32),
     AtEnd,
 }
 
@@ -122,7 +122,7 @@ impl<'a> BattleLooks<'a> {
         let raw = *record.as_chunks().0.get(first)?;
         Some(match i32::from_le_bytes(raw) {
             AT_END => HandOver::AtEnd,
-            frame => HandOver::AtFrame(frame),
+            frame => HandOver::AtFrameFx32(frame),
         })
     }
 

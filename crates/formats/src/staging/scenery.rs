@@ -34,7 +34,9 @@ impl<'a> CodeImage<'a> {
                 let name = self.after(read_u32_le(pointers, record * 4)?, record)?;
                 let end = name.iter().take(SCENERY_NAME_LEN).position(|&b| b == 0);
                 end.and_then(|end| core::str::from_utf8(&name[..end]).ok())
-                    .filter(|name| !name.is_empty() && name.is_ascii())
+                    .filter(|name| {
+                        !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_graphic())
+                    })
                     .ok_or(FormatError::InvalidName {
                         table: TABLE,
                         record,

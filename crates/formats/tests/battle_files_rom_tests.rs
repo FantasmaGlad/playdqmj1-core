@@ -108,7 +108,10 @@ fn every_playable_species_has_a_model_five_postures_and_a_portrait() -> Result<(
         }
         for posture in 1..=3 {
             let hand_over = looks.hand_over(id, posture);
-            assert!(matches!(hand_over, Some(HandOver::AtFrame(1..))), "{id}");
+            assert!(
+                matches!(hand_over, Some(HandOver::AtFrameFx32(1..))),
+                "{id}"
+            );
         }
         let part = |kind| file(&rom, &format!("sd_{id:04x}.{kind}"));
         Portrait::parse(part("dma")?, part("pal")?)?;

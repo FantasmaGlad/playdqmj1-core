@@ -1,6 +1,6 @@
-use playdqmj1_formats::decode_string;
 use playdqmj1_formats::tables::encounter::EncounterTable;
 use playdqmj1_formats::tables::skill::{TOKUGI_RECORD_SIZE, TokugiTable};
+use playdqmj1_formats::{FormatError, decode_string};
 
 use crate::Fault;
 
@@ -28,6 +28,37 @@ fn an_encounter_reads_each_field_at_its_offset() -> Result<(), Fault> {
             (("BD054A__".to_owned(), 4, false), 1, 0x010D, 2),
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn an_encounter_without_a_scenery_name_is_refused() -> Result<(), Fault> {
+    let table = |name: &[u8; 8]| {
+        let mut table = b"ENCT\x02\0\0\0BF001B\0\0\x03\x01\x05\x02\x24\x0C\x09\x77".to_vec();
+        table.extend(name);
+        table.extend([0; 8]);
+        table
+    };
+    let refused = Some(FormatError::InvalidName {
+        table: "ENCT",
+        record: 1,
+    });
+    for name in [
+        b"\0F001A\0\0",
+        b"BF\xE9 1A\0\0",
+        b"BF\xC3\xA91A\0\0",
+        b"BF 01A\0\0",
+        b"BF\x7F01A\0\0",
+    ] {
+        assert_eq!(
+            EncounterTable::parse(&table(name)).err(),
+            refused,
+            "{name:?}"
+        );
+    }
+    let trailing = table(b"BF001A\0\xE9");
+    let kept = EncounterTable::parse(&trailing)?.get(1);
+    assert_eq!(kept.map(|entry| entry.scenery()), Some("BF001A"));
     Ok(())
 }
 
