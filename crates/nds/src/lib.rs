@@ -25,7 +25,10 @@ pub use index::{HEADER_READ_LEN, RomIndex, RomLayout, RomTables};
 pub use nitrofs::{FatEntry, NitroEntry, NitroFs, NitroIndex};
 pub use overlay::{OverlayEntry, parse_overlay_entries, parse_overlay_table};
 pub use pack::SubPack;
-pub use region::{Arm9Table, Language, REGION_PROFILES, Region, RegionProfile};
+pub use region::{
+    Arm9Table, BattleTables, Language, OverlayTable, REGION_PROFILES, Region, RegionProfile,
+    TextTables,
+};
 
 use crate::error::slice_range;
 
@@ -118,6 +121,16 @@ impl<'a> Rom<'a> {
 
     pub fn arm7_overlays(&self) -> &[OverlayEntry] {
         &self.arm7_overlays
+    }
+
+    pub fn overlay_table(&self, table: OverlayTable) -> Result<&'a [u8], NdsError> {
+        let range = table.locate(&self.arm9_overlays, self.nitrofs.index())?;
+        slice_range(
+            self.data,
+            "overlay table",
+            range.offset as usize,
+            range.size as usize,
+        )
     }
 
     pub fn overlay_bytes(&self, entry: &OverlayEntry) -> Result<&'a [u8], NdsError> {

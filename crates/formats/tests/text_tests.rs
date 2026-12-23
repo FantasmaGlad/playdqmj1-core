@@ -7,7 +7,7 @@ use playdqmj1_formats::{
     FormatError, MessageSections, MessageTable, TextCommand, TextToken, TextTokens, decode_char,
     decode_string, encode_char, encode_string,
 };
-use playdqmj1_nds::{Arm9Table, Rom};
+use playdqmj1_nds::Rom;
 
 const ICONS: [u8; 40] = [
     0x76, 0x77, 0x81, 0x82, 0x84, 0x85, 0x86, 0x91, 0x9E, 0x9F, 0xA0, 0xA1, 0xA3, 0xA4, 0xA5, 0xA6,
@@ -246,9 +246,9 @@ fn the_messages_of_a_battle_follow_the_sections_of_the_rom()
 -> Result<(), Box<dyn std::error::Error>> {
     let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
-    let counts = |ram_address, len| rom.arm9_table(Arm9Table { ram_address, len });
-    let battle = counts(0x0207_5C68, 24)?;
-    let names = counts(0x0207_5BC4, 54)?;
+    let tables = rom.profile().texts.ok_or("text tables")?;
+    let battle = rom.arm9_table(tables.battle_sections)?;
+    let names = rom.arm9_table(tables.name_sections)?;
     for language in ["E", "F", "D", "I", "S"] {
         let file = |name: &str| {
             let path = format!("{name}.bin{language}");

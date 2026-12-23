@@ -2,6 +2,8 @@ use alloc::vec::Vec;
 
 use crate::error::{NdsError, read_u32_le, slice_range};
 use crate::header::TableRange;
+use crate::nitrofs::NitroIndex;
+use crate::region::OverlayTable;
 
 pub const OVERLAY_ENTRY_SIZE: usize = 32;
 pub const MAX_OVERLAY_ENTRIES: usize = 1_024;
@@ -25,6 +27,35 @@ impl OverlayEntry {
 
     pub fn compressed_size(&self) -> u32 {
         self.flags & 0x00FF_FFFF
+    }
+}
+
+impl OverlayTable {
+    pub(crate) fn locate(
+        self,
+        overlays: &[OverlayEntry],
+        files: &NitroIndex,
+    ) -> Result<TableRange, NdsError> {
+        let outside = NdsError::InvalidRange {
+            section: "overlay table",
+            offset: self.ram_address as usize,
+            size: self.len as usize,
+        };
+        let entry = overlays
+            .iter()
+            .find(|entry| entry.id == self.overlay && !entry.is_compressed())
+            .ok_or(outside.clone())?;
+        let file = files.file_range(entry.file_id as usize)?;
+        let start = self.ram_address.checked_sub(entry.ram_address);
+        let offset = start.and_then(|start| file.start.checked_add(start));
+        let end = offset.and_then(|offset| offset.checked_add(self.len));
+        match (offset, end) {
+            (Some(offset), Some(end)) if end <= file.end => Ok(TableRange {
+                offset,
+                size: self.len,
+            }),
+            _ => Err(outside),
+        }
     }
 }
 

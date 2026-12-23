@@ -7,8 +7,9 @@ use playdqmj1_formats::staging::effect::EFFECT_ACTIONS;
 use playdqmj1_formats::staging::{
     BattleLooks, CodeImage, EffectCue, EffectPhase, EffectTable, HandOver, WhipEffectTable,
 };
+use playdqmj1_formats::tables::master::MasterItemRules;
 use playdqmj1_formats::tables::monster::MonsterSpeciesTable;
-use playdqmj1_nds::{Arm9Table, Rom, SubPack};
+use playdqmj1_nds::{Rom, SubPack};
 
 type Fault = Box<dyn std::error::Error>;
 
@@ -122,27 +123,56 @@ fn every_playable_species_has_a_model_five_postures_and_a_portrait() -> Result<(
     Ok(())
 }
 
-#[test]
-#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
-fn every_scenery_named_by_the_battle_code_has_its_model() -> Result<(), Fault> {
-    let bytes = rom::read_eur()?;
+fn check_battle_tables(variable: &str) -> Result<[Vec<String>; 2], Fault> {
+    let bytes = rom::read(variable)?;
     let rom = Rom::parse(&bytes)?;
-    let overlay = rom.arm9_overlays().get(1).ok_or("overlay 1")?;
+    let tables = rom.profile().battle.ok_or("battle tables")?;
+    let overlays = rom.arm9_overlays();
+    let overlay = overlays
+        .iter()
+        .find(|entry| entry.id == tables.sceneries.overlay);
+    let overlay = overlay.ok_or("battle overlay")?;
     let image = CodeImage {
         address: overlay.ram_address,
         bytes: rom.overlay_bytes(overlay)?,
     };
-    let sceneries = image.sceneries(0x0221_9DEC, 55)?;
-    let drawn = image.scenery_names(0x0221_9FA4, 72)?;
+    let count = usize::try_from(tables.sceneries.len / 8)?;
+    let sceneries = image.sceneries(tables.sceneries.ram_address, count)?;
+    let drawn = tables.drawn_sceneries;
+    let drawn = image.scenery_names(drawn.ram_address, usize::try_from(drawn.len / 4)?)?;
     let names = sceneries.iter().flat_map(|place| [place.day, place.night]);
-    let names: Vec<_> = names.chain(drawn.iter().copied()).collect();
-    for name in &names {
+    let names: Vec<_> = names.collect();
+    for name in names.iter().chain(&drawn) {
         file(&rom, &format!("{name}.nsbmd"))?;
     }
-    assert_eq!(names.len(), 182);
+    assert_eq!((names.len(), drawn.len()), (110, 72));
     assert_eq!(sceneries.iter().filter(|p| p.day != p.night).count(), 20);
-    let listed = |name: &&str| sceneries.iter().any(|p| [p.day, p.night].contains(name));
-    assert!(drawn.iter().all(listed));
+    assert!(drawn.iter().all(|name| names.contains(name)));
+
+    let rules = MasterItemRules::parse(rom.overlay_table(tables.master_item_rules)?)?;
+    let items = [0, 1, 6, 7, 13, 14].map(|rule| rules.items(rule));
+    let expected = [[0, 0], [1, 0], [9, 0], [10, 10], [17, 17]].map(Some);
+    assert_eq!(items[..5], expected);
+    assert_eq!(items[5], None);
+    let turns = rom.overlay_table(tables.ailment_turns)?;
+    for limits in turns.chunks(4) {
+        assert!(limits.is_sorted_by(|low, high| low < high) && limits[3] == 8);
+    }
+    let owned = |names: Vec<&str>| names.into_iter().map(str::to_owned).collect();
+    Ok([owned(names), owned(drawn)])
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn every_scenery_named_by_the_battle_code_has_its_model() -> Result<(), Fault> {
+    check_battle_tables("PLAYDQMJ1_ROM_EUR").map(|_| ())
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR and a JPN ROM in PLAYDQMJ1_ROM_JPN"]
+fn the_battle_tables_of_both_regions_name_the_same_sceneries() -> Result<(), Fault> {
+    let japanese = check_battle_tables("PLAYDQMJ1_ROM_JPN")?;
+    assert_eq!(japanese, check_battle_tables("PLAYDQMJ1_ROM_EUR")?);
     Ok(())
 }
 
@@ -197,16 +227,11 @@ fn shifted(sign: &TileImage<'_>, by: usize) -> Vec<Option<u8>> {
 fn the_fonts_draw_the_signs_the_text_table_names() -> Result<(), Fault> {
     let bytes = rom::read_eur()?;
     let rom = Rom::parse(&bytes)?;
-    let slice = |ram_address, len: usize| {
-        let len = u32::try_from(len)?;
-        Ok::<_, Fault>(rom.arm9_table(Arm9Table { ram_address, len })?)
-    };
-    let small = Font::byte_len(SignHeight::One);
-    for address in [0x0206_E234, 0x0206_FC34] {
-        Font::parse(slice(address, small)?, SignHeight::One)?;
+    let tables = rom.profile().texts.ok_or("text tables")?;
+    for table in [tables.filled_font, tables.outlined_font] {
+        Font::parse(rom.arm9_table(table)?, SignHeight::One)?;
     }
-    let tall = slice(0x0207_1634, Font::byte_len(SignHeight::Two))?;
-    let tall = Font::parse(tall, SignHeight::Two)?;
+    let tall = Font::parse(rom.arm9_table(tables.tall_font)?, SignHeight::Two)?;
     for (usual, variant, by) in [
         (0x70, 0xC9, 2),
         (0x71, 0xCE, 2),
@@ -217,9 +242,8 @@ fn the_fonts_draw_the_signs_the_text_table_names() -> Result<(), Fault> {
         let (usual, variant) = signs.ok_or("sign")?;
         assert_eq!(shifted(&usual, 0), shifted(&variant, by));
     }
-    let widths = [0x0207_5D80, 0x0207_5E50].map(|address| slice(address, 208));
-    for widths in widths {
-        let widths = GlyphWidths::parse(widths?)?;
+    for table in [tables.small_widths, tables.tall_widths] {
+        let widths = GlyphWidths::parse(rom.arm9_table(table)?)?;
         assert_eq!(
             [0x70, 0xC9, 0xCF].map(|code| widths.advance(code)),
             [2, 4, 0]

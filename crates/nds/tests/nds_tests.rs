@@ -1,3 +1,4 @@
+mod region;
 mod synthetic;
 
 use playdqmj1_nds::digest::{RomHasher, sha256};

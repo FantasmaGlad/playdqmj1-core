@@ -19,7 +19,6 @@ const GENDERS_OF_THE_GAME: [(Option<Gender>, u64); 4] = [
     (Some(Gender::Negative), 0x6d56_e8ff_8476_16ec),
     (Some(Gender::Neutral), 0xf1db_a2c2_cf1e_0ae0),
 ];
-const AILMENT_TURNS: u32 = 0x0221_9698;
 const KINDS: [BattleKind; 6] = [
     BattleKind::RovingMaster,
     BattleKind::MasterChallenge,
@@ -204,10 +203,8 @@ fn every_sheet_opens_a_battle_like_the_original_game() -> Result<(), Fault> {
     let bytes = read_eur_rom()?;
     let rom = Rom::parse(&bytes)?;
     let cast = parse_cast(&rom)?;
-    let overlay = rom.arm9_overlays().get(1).ok_or("overlay 1")?;
-    let start = usize::try_from(AILMENT_TURNS - overlay.ram_address)?;
-    let rows = rom.overlay_bytes(overlay)?;
-    let rows = rows.get(start..start + 16).ok_or("ailment turns")?;
+    let tables = rom.profile().battle.ok_or("battle tables")?;
+    let rows = rom.overlay_table(tables.ailment_turns)?;
     let mut digest = Digest::new();
     let mut loads = 0;
     let sheets = u16::try_from(cast.enemies.len())?;
