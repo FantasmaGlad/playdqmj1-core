@@ -88,9 +88,11 @@ A server draws two independent secrets per match, 32 bytes each.
 `SeedPublished`, kind `0xCF`, holds the match number as a `u64`, then the seed. `verify_seed` checks both against the commitment of the `MatchStarted` with the same number. With the seed, a player can replay the draws and estimate the attack and the agility of an opponent. A server therefore follows four rules:
 
 1. `MatchEnded` never holds the seed.
-2. The seed is published once the server can no longer accept a `Rematch` between the two players: the time to ask is over, a player left the room, or the match had no room.
+2. The seed is published once the server can no longer accept a `Rematch`: the time to ask is over, a player left the room, or the match had no room.
 3. When rematches follow each other, the seeds of the whole series are published after the last one, one frame per match.
 4. Both players and the spectators are told at the same moment, never one before the others. A cancelled match follows the same rules.
+
+`Rematch`, kind `0x0B`, holds the number of a match that ended in a room. It asks for another match between the same two teams, in the same room. Two players who meet again in another room or through the queue play a new match with its own seed: the rule does not cover it, and each may have estimated the attack and the agility that the other had before.
 
 The kind has bit 7 set, so a client that does not check seeds ignores it.
 
