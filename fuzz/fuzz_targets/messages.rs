@@ -6,8 +6,8 @@ use std::hint::black_box;
 use libfuzzer_sys::fuzz_target;
 use playdqmj1_core::formats::text::TEXT_END;
 use playdqmj1_core::formats::{
-    FormatError, MessageSections, MessageTable, TextToken, TextTokens, decode_char, decode_string,
-    encode_char, encode_string,
+    FormatError, MessageSections, MessageTable, TextInsert, TextToken, TextTokens, decode_char,
+    decode_string, encode_char, encode_string,
 };
 
 fn fuzz_signs(data: &[u8]) {
@@ -71,6 +71,47 @@ fn fuzz_tokens(data: &[u8]) {
     }
 }
 
+fn fuzz_choices(data: &[u8]) {
+    let message = data.split(|&byte| byte == TEXT_END).next().unwrap_or(data);
+    let mut tokens = TextTokens::new(message);
+    while let Some(Ok(token)) = tokens.next() {
+        let TextToken::Insert(code) = token else {
+            continue;
+        };
+        let Some(TextInsert::Choice(choice)) = TextInsert::from_code(code) else {
+            continue;
+        };
+        let after = tokens.rest();
+        match choice.split(after) {
+            Ok(branches) => {
+                assert!((2..=3).contains(&branches.texts().len()));
+                let mut left = after;
+                for text in branches.texts() {
+                    let mark = left.strip_prefix(*text).and_then(|cut| {
+                        let ([0xD0, mark], rest) = cut.split_first_chunk()? else {
+                            return None;
+                        };
+                        left = rest;
+                        TextInsert::from_code(*mark)
+                    });
+                    assert!(matches!(mark, Some(TextInsert::Mark(_))));
+                }
+                assert_eq!(left, branches.rest);
+            }
+            Err(FormatError::OpenChoice { mark }) => {
+                let kind = TextInsert::from_code(mark);
+                assert!(matches!(kind, Some(TextInsert::Mark(_))));
+                if TextTokens::new(after).all(|token| token.is_ok()) {
+                    let closed = [after, &[0xD0, mark]].concat();
+                    let still = Err(FormatError::OpenChoice { mark });
+                    assert_ne!(choice.split(&closed), still);
+                }
+            }
+            Err(error) => unreachable!("{error}"),
+        }
+    }
+}
+
 fn fuzz_table(data: &[u8]) {
     let Ok(table) = MessageTable::parse(data) else {
         return;
@@ -112,6 +153,7 @@ fuzz_target!(|data: &[u8]| {
     let (counts, body) = body.split_at(usize::from(len & 7).min(body.len()));
     fuzz_signs(body);
     fuzz_tokens(body);
+    fuzz_choices(body);
     fuzz_table(body);
     fuzz_sections(counts, body);
 });

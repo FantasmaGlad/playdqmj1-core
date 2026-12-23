@@ -15,6 +15,6 @@ pub mod text;
 pub use error::FormatError;
 pub use tables::MagicTable;
 pub use text::{
-    MessageSections, MessageTable, TextCommand, TextToken, TextTokens, decode_char, decode_string,
-    encode_char, encode_string,
+    MessageSections, MessageTable, TextCommand, TextInsert, TextToken, TextTokens, decode_char,
+    decode_string, encode_char, encode_string,
 };
