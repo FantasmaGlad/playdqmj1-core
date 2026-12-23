@@ -42,14 +42,13 @@ impl Dependencies {
                 section = deps.enter(header);
                 continue;
             }
-            let path = line.split('=').next().unwrap_or_default();
-            let mut keys = path.split('.').map(str::trim);
             let Some(set) = deps.of_kind(&section) else {
-                if keys.any(|key| deps.of_kind(key).is_some()) {
+                if line.contains("dependencies") || line.contains('\\') {
                     return Err(unreadable());
                 }
                 continue;
             };
+            let mut keys = line.split(['=', '.']).map(str::trim);
             let key = keys.next().filter(|key| !key.is_empty());
             set.insert(key.ok_or_else(unreadable)?.to_owned());
         }
@@ -93,6 +92,9 @@ fn a_dependency_is_seen_in_every_form() {
         "dependencies = { a = \"1\" }\n",
         "[target.x86_64-pc-windows-msvc]\ndependencies.a = \"1\"\n",
         "[dependencies] # shared\na = \"1\"\n",
+        "[target]\n'cfg(target_os = \"linux\")'.dependencies.a = { path = \"../a\" }\n",
+        "[target]\n'cfg(unix)' = { dependencies = { a = \"1\" } }\n",
+        "\"depend\\u0065ncies\".a = \"1\"\n",
     ] {
         assert!(read(manifest).is_err(), "{manifest}");
     }

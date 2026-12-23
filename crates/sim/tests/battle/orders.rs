@@ -1,9 +1,9 @@
 use playdqmj1_formats::tables::growth::DamageTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::{
-    ActionKind, AiMind, BattleLog, BattleOrder, BattleRules, BattleState, FoeScript, LogEvent,
-    LostCause, SimError, TurnMinds, resolve_turn, resolve_turn_with_minds, validate_order,
-    validate_orders,
+    ActionKind, AiMind, BattleLog, BattleOrder, BattleRules, BattleState, FighterSpec, FoeScript,
+    LogEvent, LostCause, SimError, Traits, TurnMinds, resolve_turn, resolve_turn_with_minds,
+    validate_order, validate_orders,
 };
 
 use crate::fixture::tables::Tables;
@@ -209,6 +209,43 @@ fn an_error_during_a_turn_leaves_the_state_and_an_empty_log() -> Result<(), Faul
     let mut state = start;
     assert_eq!(think_in(&mut state, &tables, &[0, 1])?, BattleLog::new());
     assert_eq!(state, start);
+    Ok(())
+}
+
+#[test]
+fn an_error_after_the_first_events_empties_the_log_too() -> Result<(), Fault> {
+    let tireless = FighterSpec {
+        traits: Traits::from_bits(Traits::DOUBLE_ACTION).ok_or("known trait")?,
+        ..fighter(&[1, 183])
+    };
+    let teams = [vec![tireless], vec![fighter(&[])]];
+    let prepared = Scene::new("tireless", (5, 0x5A5A_5A5A), teams)
+        .turn(&[cast(0, 183, 0), defend(4)])
+        .play()?
+        .state;
+    let play = |state: &mut BattleState, tables: &Tables| -> Result<_, Fault> {
+        let mut minds = [None; 8];
+        minds[0] = Some(AiMind::default());
+        let minds = TurnMinds {
+            tables: tables.minds()?,
+            minds,
+        };
+        let mut log = BattleLog::new();
+        let orders = [defend(4)];
+        let outcome = resolve_turn_with_minds(state, &orders, &minds, &tables.rules()?, &mut log);
+        Ok((outcome.map(|_| ()), log))
+    };
+    let mut tables = Tables::synthetic();
+    let (outcome, log) = play(&mut { prepared }, &tables)?;
+    assert_eq!(outcome, Ok(()));
+    let acts = |event: &&LogEvent| matches!(event, LogEvent::ActionStarted { actor: 0, .. });
+    assert_eq!(log.as_slice().iter().filter(acts).count(), 2);
+    tables.action[1] = 200;
+    let mut state = prepared;
+    let name = "AiTables";
+    let refused = (Err(SimError::MissingCatalog { name }), BattleLog::new());
+    assert_eq!(play(&mut state, &tables)?, refused);
+    assert_eq!(state, prepared);
     Ok(())
 }
 

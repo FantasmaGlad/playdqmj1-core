@@ -3,6 +3,7 @@
 use std::hint::black_box;
 
 use libfuzzer_sys::fuzz_target;
+use playdqmj1_core::formats::interface::image::{PORTRAIT_BYTES, PORTRAIT_PALETTE_BYTES};
 use playdqmj1_core::formats::interface::{
     BattleFigures, CellBank, ConsoleScreen, Font, GlyphWidths, Portrait, SignHeight, StampSheet,
     TileImage,
@@ -127,6 +128,22 @@ fn fuzz_sceneries(seed: u8, data: &[u8]) {
     }
 }
 
+fn fuzz_portrait(seed: u8, bytes: &[u8]) {
+    let (tiles, rest) = bytes.split_at(PORTRAIT_BYTES);
+    let colors = &rest[..PORTRAIT_PALETTE_BYTES];
+    let portrait = Portrait::parse(tiles, colors).expect("both parts have their size");
+    assert_eq!((portrait.image.width(), portrait.image.height()), (24, 24));
+    assert_eq!(portrait.image.color_index(0, 0), Some(tiles[0] & 15));
+    assert_eq!(portrait.image.color_index(23, 23), Some(tiles[287] >> 4));
+    assert_eq!(portrait.palette.color_count(), 16);
+    let cut = usize::from(seed);
+    assert!(Portrait::parse(&tiles[..cut], colors).is_err());
+    assert_eq!(
+        Portrait::parse(tiles, &rest[..cut]).is_ok(),
+        cut == PORTRAIT_PALETTE_BYTES
+    );
+}
+
 fn fuzz_images(seed: u8, data: &[u8]) {
     let columns = usize::from(seed & 7);
     if let Ok(image) = TileImage::parse(data, columns) {
@@ -140,8 +157,8 @@ fn fuzz_images(seed: u8, data: &[u8]) {
         assert_eq!(image.color_index(last.0 + 1, 0), None);
         assert_eq!(image.color_index(0, last.1 + 1), None);
     }
-    let _ = Portrait::parse(data, data);
     let bytes = repeated(data, 208 * 64);
+    fuzz_portrait(seed, &bytes);
     for (height, sign) in [(SignHeight::One, 32), (SignHeight::Two, 64)] {
         let font = Font::parse(&bytes[..208 * sign], height).ok();
         let first = font.and_then(|font| font.sign(seed)?.color_index(0, 0));
