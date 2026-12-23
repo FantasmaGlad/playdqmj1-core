@@ -82,32 +82,27 @@ fn fuzz_choices(data: &[u8]) {
             continue;
         };
         let after = tokens.rest();
-        match choice.split(after) {
-            Ok(branches) => {
-                assert!((2..=3).contains(&branches.texts().len()));
-                let mut left = after;
-                for text in branches.texts() {
-                    let mark = left.strip_prefix(*text).and_then(|cut| {
-                        let ([0xD0, mark], rest) = cut.split_first_chunk()? else {
-                            return None;
-                        };
-                        left = rest;
-                        TextInsert::from_code(*mark)
-                    });
-                    assert!(matches!(mark, Some(TextInsert::Mark(_))));
-                }
-                assert_eq!(left, branches.rest);
-            }
-            Err(FormatError::OpenChoice { mark }) => {
-                let kind = TextInsert::from_code(mark);
-                assert!(matches!(kind, Some(TextInsert::Mark(_))));
-                if TextTokens::new(after).all(|token| token.is_ok()) {
-                    let closed = [after, &[0xD0, mark]].concat();
-                    let still = Err(FormatError::OpenChoice { mark });
-                    assert_ne!(choice.split(&closed), still);
-                }
-            }
-            Err(error) => unreachable!("{error}"),
+        let branches = choice.split(after);
+        let mut left = after;
+        for text in branches.texts() {
+            let cut = left.strip_prefix(*text).and_then(<[u8]>::split_first_chunk);
+            let Some((&[0xD0, mark], rest)) = cut else {
+                unreachable!("a branch ends at a mark");
+            };
+            let kind = TextInsert::from_code(mark);
+            assert!(matches!(kind, Some(TextInsert::Mark(_))));
+            left = rest;
+        }
+        assert_eq!(left, branches.rest);
+        let count = branches.texts().len();
+        let Some(mark) = branches.missing_mark else {
+            assert!((2..=3).contains(&count));
+            continue;
+        };
+        assert!(count < 3);
+        if TextTokens::new(after).all(|token| token.is_ok()) {
+            let closed = [after, &[0xD0, mark]].concat();
+            assert_eq!(choice.split(&closed).texts().len(), count + 1);
         }
     }
 }

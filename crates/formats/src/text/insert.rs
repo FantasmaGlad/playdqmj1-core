@@ -1,4 +1,3 @@
-use crate::error::FormatError;
 use crate::text::token::argument_count;
 
 const INSERT: u8 = 0xD0;
@@ -52,6 +51,12 @@ pub enum ReadyName {
     Species,
     Player,
     Other,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BareName {
+    Actor,
+    Target,
     Next,
 }
 
@@ -60,7 +65,7 @@ pub enum Condition {
     AmountIsOne(u8),
     AmountIsOneManyOrNone,
     EndsWithS(ReadyName),
-    StartsWithVowel(ReadyName),
+    StartsWithVowel(BareName),
     GenderOf(Named),
     ItemIsPlural,
     ActorIsOwnMonster,
@@ -91,7 +96,7 @@ const CHOICES: [(u8, Condition, &[u8]); 24] = [
     (0x37, Condition::EndsWithS(ReadyName::Actor), &[0x38, 0x39]),
     (
         0x3A,
-        Condition::StartsWithVowel(ReadyName::Actor),
+        Condition::StartsWithVowel(BareName::Actor),
         &[0x3B, 0x3C],
     ),
     (0x3D, Condition::ActorIsOwnMonster, &[0x3E, 0x3F]),
@@ -103,7 +108,7 @@ const CHOICES: [(u8, Condition, &[u8]); 24] = [
     ),
     (
         0x4A,
-        Condition::StartsWithVowel(ReadyName::Target),
+        Condition::StartsWithVowel(BareName::Target),
         &[0x4B, 0x4C],
     ),
     (
@@ -113,7 +118,7 @@ const CHOICES: [(u8, Condition, &[u8]); 24] = [
     ),
     (
         0x57,
-        Condition::StartsWithVowel(ReadyName::Next),
+        Condition::StartsWithVowel(BareName::Next),
         &[0x58, 0x59],
     ),
     (0x5A, Condition::TargetIsAlly, &[0x5B, 0x5C]),
@@ -239,6 +244,7 @@ pub struct Branches<'a> {
     texts: [&'a [u8]; MAX_BRANCHES],
     len: usize,
     pub rest: &'a [u8],
+    pub missing_mark: Option<u8>,
 }
 
 impl<'a> Branches<'a> {
@@ -248,19 +254,23 @@ impl<'a> Branches<'a> {
 }
 
 impl Choice {
-    pub fn split<'a>(&self, after: &'a [u8]) -> Result<Branches<'a>, FormatError> {
+    pub fn split<'a>(&self, after: &'a [u8]) -> Branches<'a> {
         let mut branches = Branches {
             texts: [&[]; MAX_BRANCHES],
-            len: self.marks.len(),
+            len: 0,
             rest: after,
+            missing_mark: None,
         };
         for (text, &mark) in branches.texts.iter_mut().zip(self.marks) {
-            let end = mark_position(branches.rest, mark);
-            let end = end.ok_or(FormatError::OpenChoice { mark })?;
+            let Some(end) = mark_position(branches.rest, mark) else {
+                branches.missing_mark = Some(mark);
+                break;
+            };
             *text = &branches.rest[..end];
             branches.rest = &branches.rest[end + 2..];
+            branches.len += 1;
         }
-        Ok(branches)
+        branches
     }
 }
 

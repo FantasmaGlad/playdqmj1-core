@@ -60,9 +60,6 @@ pub enum FormatError {
         record: usize,
         address: u32,
     },
-    OpenChoice {
-        mark: u8,
-    },
     TruncatedCommand {
         code: u8,
         expected: usize,
@@ -153,9 +150,6 @@ impl fmt::Display for FormatError {
                     f,
                     "{table} record {record} points outside, at {address:#010x}"
                 )
-            }
-            Self::OpenChoice { mark } => {
-                write!(f, "a choice of the text never reaches its mark {mark:#04x}")
             }
             Self::TruncatedCommand {
                 code,
