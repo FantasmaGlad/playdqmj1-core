@@ -94,7 +94,7 @@ A server draws two independent secrets per match, 32 bytes each.
 
 `Rematch`, kind `0x0B`, holds the number of a match that ended in a room. It asks for another match between the same two teams, in the same room. Two players who meet again in another room or through the queue play a new match with its own seed: the rule does not cover it, and each may have estimated the attack and the agility that the other had before.
 
-The kind has bit 7 set, so a client that does not check seeds ignores it.
+The kind of `SeedPublished` has bit 7 set, so a client that does not check seeds ignores that message.
 
 ## Nickname
 
