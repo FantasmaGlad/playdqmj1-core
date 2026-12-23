@@ -147,7 +147,6 @@ impl Argument {
                 let value = i64::from(value);
                 written.ok_or(SequenceError::InvalidArgument { code, value })?;
             }
-
             Self::Random { low, high } => {
                 out.extend(low.to_le_bytes());
                 out.extend(high.to_le_bytes());
