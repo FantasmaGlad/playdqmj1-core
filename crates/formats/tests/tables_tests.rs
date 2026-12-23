@@ -393,6 +393,17 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
         {
             let tbl = EncounterTable::parse(fs.file_by_id(usize::from(entry.file_id))?)?;
             assert!(!tbl.is_empty());
+            for encounter in (0..tbl.len()).filter_map(|index| tbl.get(index)) {
+                let scenery = encounter.scenery();
+                assert!(
+                    encounter.terrain() <= 5 && encounter.zone() <= 5,
+                    "{scenery}"
+                );
+                assert!((1..=9).contains(&encounter.variant()), "{scenery}");
+                assert_ne!(encounter.scheme(), 0, "{scenery}");
+                let by_night = scenery.starts_with("BF") && scenery.ends_with('B');
+                assert!(encounter.is_night() || !by_night, "{scenery}");
+            }
             enct_count += 1;
         }
     }

@@ -183,9 +183,13 @@ fn fuzz_items_and_encounters(count: usize, data: &[u8]) {
             let entry = table.get(index);
             let record = record_bytes(&bytes[8..], 16, index);
             assert_eq!(entry.map(|e| e.raw()), record);
-            let fields = entry.map(|e| (e.group_id(), e.param()));
-            assert_eq!(fields, record.map(|r| (half(r, 8), half(r, 10))));
-            black_box(entry.map(|e| e.map_tag().len()));
+            let fields =
+                entry.map(|e| (e.terrain(), e.is_night(), e.zone(), e.scheme(), e.variant()));
+            assert_eq!(
+                fields,
+                record.map(|r| (r[8], r[9] != 0, half(r, 10), half(r, 12), r[14]))
+            );
+            black_box(entry.map(|e| e.scenery().len()));
         }
     }
 }

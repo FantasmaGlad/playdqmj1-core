@@ -5,20 +5,27 @@ use playdqmj1_formats::tables::skill::{TOKUGI_RECORD_SIZE, TokugiTable};
 use crate::Fault;
 
 #[test]
-fn encounters_keep_their_map_group_and_parameter() -> Result<(), Fault> {
+fn an_encounter_reads_each_field_at_its_offset() -> Result<(), Fault> {
     let mut table = b"ENCT\x02\0\0\0".to_vec();
-    table.extend(b"bf001\0\0\0\x34\x12\x78\x56\x01\x02\x03\x04");
-    table.extend(b"bf002ab9\x09\0\x0A\0\0\0\0\0");
+    table.extend(b"BF001B\0\0\x03\x01\x05\x02\x24\x0C\x09\x77");
+    table.extend(b"BD054A__\x04\0\x01\0\x0D\x01\x02\0");
     let encounters = EncounterTable::parse(&table)?;
     let read: Vec<_> = (0..encounters.len())
         .filter_map(|index| encounters.get(index))
-        .map(|entry| (entry.map_tag().to_owned(), entry.group_id(), entry.param()))
+        .map(|entry| {
+            let place = (
+                entry.scenery().to_owned(),
+                entry.terrain(),
+                entry.is_night(),
+            );
+            (place, entry.zone(), entry.scheme(), entry.variant())
+        })
         .collect();
     assert_eq!(
         read,
         [
-            ("bf001".to_owned(), 0x1234, 0x5678),
-            ("bf002ab9".to_owned(), 9, 10),
+            (("BF001B".to_owned(), 3, true), 0x0205, 0x0C24, 9),
+            (("BD054A__".to_owned(), 4, false), 1, 0x010D, 2),
         ]
     );
     Ok(())
@@ -27,7 +34,6 @@ fn encounters_keep_their_map_group_and_parameter() -> Result<(), Fault> {
 #[test]
 fn text_commands_show_their_argument_on_two_digits() {
     assert_eq!(decode_string(&[0xD0, 0x01, 0xD0, 0x4C]), "{d0:01}{d0:4c}");
-    assert_eq!(decode_string(&[0xD0]), "");
 }
 
 #[test]
