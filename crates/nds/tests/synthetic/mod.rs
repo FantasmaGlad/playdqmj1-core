@@ -65,7 +65,7 @@ pub fn build_synthetic_rom(game_code: [u8; 4]) -> Vec<u8> {
     rom[0x0920..0x0928].copy_from_slice(b"PAYLOAD1");
     rom[0x0930..0x0934].copy_from_slice(b"DWC!");
 
-    rom[0x0800..0x0804].copy_from_slice(&0u32.to_le_bytes());
+    rom[0x0800..0x0804].copy_from_slice(&5u32.to_le_bytes());
     rom[0x0804..0x0808].copy_from_slice(&0x0218_4B40u32.to_le_bytes());
     rom[0x0808..0x080C].copy_from_slice(&0x10u32.to_le_bytes());
     rom[0x0818..0x081C].copy_from_slice(&0u32.to_le_bytes());
