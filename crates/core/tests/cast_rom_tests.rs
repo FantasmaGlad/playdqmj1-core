@@ -1,10 +1,10 @@
-use playdqmj1_core::formats::cast::{BattleCast, BattleKind, LineUp, OpeningAilment};
 use playdqmj1_core::formats::tables::master::{BattleMasterTable, FieldMasterTable};
 use playdqmj1_core::formats::tables::monster::{BattleEnemyTable, MonsterSpeciesTable};
-use playdqmj1_core::formats::tables::pattern::{DrawnTeam, MasterPatternTable};
+use playdqmj1_core::formats::tables::pattern::MasterPatternTable;
 use playdqmj1_core::formats::text::MessageTable;
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::PrngState;
+use playdqmj1_core::sim::cast::{BattleCast, BattleKind, DrawnTeam, LineUp, OpeningAilment};
 
 type Fault = Box<dyn std::error::Error>;
 
@@ -99,7 +99,7 @@ fn write_line_up(
     names: &MessageTable<'_>,
     digest: &mut Digest,
 ) -> Result<(), Fault> {
-    for fighter in &line.opponents {
+    for fighter in line.opponents() {
         let (enemy, species) = (fighter.enemy, fighter.species);
         let [vitality, mana, attributes @ ..] = enemy.stats();
         let [first, second] = enemy.drops();
@@ -167,8 +167,8 @@ fn every_master_brings_the_monsters_of_the_original_game() -> Result<(), Fault> 
                 let mut prng = PrngState::new(u32::from(*master), turn * 99_991 + kind as u32);
                 let line = cast.line_up(kind, *master, team, || prng.next_u32())?;
                 battles += 1;
-                monsters += line.opponents.len();
-                digest.write(&[kind as u8, *master, u8::try_from(line.opponents.len())?]);
+                monsters += line.opponents().count();
+                digest.write(&[kind as u8, *master, u8::try_from(line.opponents().count())?]);
                 write_line_up(&line, &names, &mut digest)?;
                 digest.write_generator(prng);
             }
@@ -215,7 +215,7 @@ fn every_sheet_opens_a_battle_like_the_original_game() -> Result<(), Fault> {
             let mut prng = PrngState::new(sheet.into(), value);
             let team = DrawnTeam::new(&[sheet])?;
             let line = cast.line_up(kind, 1, &team, || prng.next_u32())?;
-            let fighter = line.opponents.first().ok_or("opponent")?;
+            let fighter = line.opponents().next().ok_or("opponent")?;
             digest.write(&[kind as u8]);
             digest.write_halves(&[sheet, fighter.hp]);
             digest.write(&[fighter.gender, fighter.scout_rate, fighter.mark]);

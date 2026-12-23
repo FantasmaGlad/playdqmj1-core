@@ -5,6 +5,7 @@ mod aftermath;
 pub mod ai;
 mod aim;
 mod amount;
+pub mod cast;
 mod chance;
 mod coded;
 mod damage;

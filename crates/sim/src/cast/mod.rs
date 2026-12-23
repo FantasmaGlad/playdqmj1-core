@@ -1,12 +1,13 @@
+mod draw;
+mod error;
 mod opponent;
 
-use alloc::vec::Vec;
+use playdqmj1_formats::tables::master::{BattleMaster, BattleMasterTable, FieldMasterTable};
+use playdqmj1_formats::tables::monster::{BattleEnemyTable, MonsterSpeciesTable};
+use playdqmj1_formats::tables::pattern::{MasterPatternTable, TEAM_PLACES};
 
-use crate::error::FormatError;
-use crate::tables::master::{BattleMaster, BattleMasterTable, FieldMasterTable};
-use crate::tables::monster::{BattleEnemyTable, MonsterSpeciesTable};
-use crate::tables::pattern::{DrawnTeam, MasterPatternTable, TEAM_PLACES};
-
+pub use draw::DrawnTeam;
+pub use error::CastError;
 pub use opponent::{OpeningAilment, Opponent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -30,8 +31,14 @@ impl BattleKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LineUp<'a> {
-    pub opponents: Vec<Opponent<'a>>,
+    places: [Option<Opponent<'a>>; TEAM_PLACES],
     pub master: Option<BattleMaster<'a>>,
+}
+
+impl<'a> LineUp<'a> {
+    pub fn opponents(&self) -> impl Iterator<Item = &Opponent<'a>> {
+        self.places.iter().flatten()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,15 +55,14 @@ impl<'a> BattleCast<'a> {
         &self,
         master: u8,
         random: impl FnMut() -> u32,
-    ) -> Result<DrawnTeam, FormatError> {
+    ) -> Result<DrawnTeam, CastError> {
         let field = self.field_masters.get(usize::from(master));
         let id = field
             .ok_or_else(|| absent("FldMstrPrm", master))?
             .pattern_id();
         let pattern = self.patterns.find(id);
-        Ok(pattern
-            .ok_or_else(|| absent("MstrPtnTbl", id))?
-            .draw(random))
+        let pattern = pattern.ok_or_else(|| absent("MstrPtnTbl", id))?;
+        Ok(DrawnTeam::draw(&pattern, random))
     }
 
     pub fn line_up(
@@ -65,7 +71,7 @@ impl<'a> BattleCast<'a> {
         master: u8,
         team: &DrawnTeam,
         mut random: impl FnMut() -> u32,
-    ) -> Result<LineUp<'a>, FormatError> {
+    ) -> Result<LineUp<'a>, CastError> {
         let master = if kind.has_master() {
             let sheet = self.battle_masters.get(usize::from(master));
             Some(sheet.ok_or_else(|| absent("BtlMstrPrm", master))?)
@@ -79,18 +85,17 @@ impl<'a> BattleCast<'a> {
         if let [chief, neighbour, _] = order {
             core::mem::swap(chief, neighbour);
         }
-        let opponents = order
-            .iter()
-            .zip(marks)
-            .map(|(&sheet, mark)| self.opponent(kind, sheet, mark, &mut random))
-            .collect::<Result<_, _>>()?;
-        Ok(LineUp { opponents, master })
+        let mut places = [None; TEAM_PLACES];
+        for ((place, &sheet), mark) in places.iter_mut().zip(&*order).zip(marks) {
+            *place = Some(self.opponent(kind, sheet, mark, &mut random)?);
+        }
+        Ok(LineUp { places, master })
     }
 }
 
-fn absent(table: &'static str, number: impl Into<u32>) -> FormatError {
-    FormatError::UnknownRecord {
+fn absent(table: &'static str, number: impl Into<u16>) -> CastError {
+    CastError::UnknownRecord {
         table,
-        kind: number.into(),
+        number: number.into(),
     }
 }

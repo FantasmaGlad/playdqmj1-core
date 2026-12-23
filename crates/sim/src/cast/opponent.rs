@@ -1,6 +1,6 @@
-use crate::cast::{BattleCast, BattleKind, absent};
-use crate::error::FormatError;
-use crate::tables::monster::{BattleEnemy, MonsterSpecies};
+use playdqmj1_formats::tables::monster::{BattleEnemy, MonsterSpecies};
+
+use crate::cast::{BattleCast, BattleKind, CastError, absent};
 
 const AILMENT_ODDS: [u32; 4] = [0, 1, 2, 4];
 const NAMES_PER_SPECIES: u16 = 4;
@@ -33,7 +33,7 @@ impl<'a> BattleCast<'a> {
         sheet: u16,
         mark: u8,
         random: &mut impl FnMut() -> u32,
-    ) -> Result<Opponent<'a>, FormatError> {
+    ) -> Result<Opponent<'a>, CastError> {
         let enemy = self.enemies.get(usize::from(sheet));
         let enemy = enemy.ok_or_else(|| absent("BtlEnmyPrm", sheet))?;
         let id = enemy.species_id();
@@ -68,16 +68,10 @@ fn opening_ailment(
     sheet: u16,
     enemy: BattleEnemy<'_>,
     random: &mut impl FnMut() -> u32,
-) -> Result<Option<OpeningAilment>, FormatError> {
+) -> Result<Option<OpeningAilment>, CastError> {
     let (kind, rank) = enemy.opening_ailment();
     let odds = AILMENT_ODDS.get(usize::from(rank));
-    let odds = *odds.ok_or(FormatError::InvalidField {
-        table: "BtlEnmyPrm",
-        record: usize::from(sheet),
-        field: "ailment odds",
-        value: usize::from(rank),
-        max: 3,
-    })?;
+    let odds = *odds.ok_or(CastError::UnknownAilmentOdds { sheet, rank })?;
     if random() & 3 >= odds {
         return Ok(None);
     }

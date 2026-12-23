@@ -14,33 +14,6 @@ pub struct Candidate {
     pub repeats: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct DrawnTeam {
-    sheets: [u16; TEAM_PLACES],
-    len: u8,
-}
-
-impl DrawnTeam {
-    pub fn new(chosen: &[u16]) -> Result<Self, FormatError> {
-        let mut team = Self::default();
-        let places = team
-            .sheets
-            .get_mut(..chosen.len())
-            .ok_or(FormatError::TooManyRecords {
-                table: "drawn team",
-                count: chosen.len(),
-                max: TEAM_PLACES,
-            })?;
-        places.copy_from_slice(chosen);
-        team.len = u8::try_from(chosen.len()).unwrap_or(0);
-        Ok(team)
-    }
-
-    pub fn sheets(&self) -> &[u16] {
-        &self.sheets[..usize::from(self.len)]
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TeamPattern<'a> {
     raw: &'a [u8],
@@ -70,50 +43,6 @@ impl<'a> TeamPattern<'a> {
             repeats: self.raw[9 + rank] != 0,
             sheet: read_u16_le(self.raw, 14 + rank * 2).ok()?,
         })
-    }
-
-    pub fn draw(&self, mut random: impl FnMut() -> u32) -> DrawnTeam {
-        let mut taken = [None; TEAM_PLACES];
-        let mut team = DrawnTeam {
-            len: self.size(),
-            ..DrawnTeam::default()
-        };
-        for place in 0..usize::from(self.size()) {
-            let rank = self
-                .imposed(place)
-                .or_else(|| self.pick(&taken, &mut random));
-            taken[place] = rank;
-            if let Some(candidate) = rank.and_then(|rank| self.candidate(rank)) {
-                team.sheets[place] = candidate.sheet;
-            }
-        }
-        team
-    }
-
-    fn pick(
-        &self,
-        taken: &[Option<usize>; TEAM_PLACES],
-        random: &mut impl FnMut() -> u32,
-    ) -> Option<usize> {
-        let open = || {
-            (0..TEAM_CANDIDATES).filter_map(|rank| {
-                let candidate = self.candidate(rank)?;
-                let free = candidate.repeats || !taken.contains(&Some(rank));
-                free.then_some((rank, u32::from(candidate.weight)))
-            })
-        };
-        let total: u32 = open().map(|(_, weight)| weight).sum();
-        if total == 0 {
-            return None;
-        }
-        let mut left = random() % total;
-        for (rank, weight) in open() {
-            if left < weight {
-                return Some(rank);
-            }
-            left -= weight;
-        }
-        None
     }
 
     fn check(&self, record: usize) -> Result<(), FormatError> {

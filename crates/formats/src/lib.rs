@@ -3,7 +3,6 @@
 extern crate alloc;
 
 pub mod audio;
-pub mod cast;
 pub mod error;
 pub mod g2d;
 pub mod g3d;

@@ -1,7 +1,6 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use playdqmj1_core::formats::cast::{BattleCast, BattleKind};
 use playdqmj1_core::formats::tables::master::{
     BTL_MSTR_MAGIC, BattleMasterTable, FLD_MSTR_MAGIC, FieldMasterTable, MASTER_ITEM_RULES_LEN,
     MasterItemRules,
@@ -13,6 +12,7 @@ use playdqmj1_core::formats::tables::pattern::{
     MSTR_PTN_MAGIC, MasterPatternTable, TEAM_CANDIDATES, TEAM_PLACES, TeamPattern,
 };
 use playdqmj1_core::sim::PrngState;
+use playdqmj1_core::sim::cast::{BattleCast, BattleKind, DrawnTeam};
 
 const RECORDS: u8 = 16;
 const KINDS: [BattleKind; 6] = [
@@ -35,7 +35,7 @@ fn magic_table(magic: [u8; 4], stride: usize, count: u8, data: &[u8]) -> Vec<u8>
 fn check_draw(pattern: &TeamPattern<'_>, prng: &mut PrngState) {
     let drawn = usize::from(pattern.size());
     let before = prng.counter;
-    let team = pattern.draw(|| prng.next_u32());
+    let team = DrawnTeam::draw(pattern, || prng.next_u32());
     assert_eq!(team.sheets().len(), drawn);
     let imposed = |place| pattern.imposed(place);
     let free = (0..drawn).filter(|&place| imposed(place).is_none()).count();
@@ -123,18 +123,18 @@ fn fuzz_cast(master: u8, count: u8, data: &[u8], prng: &mut PrngState) {
             battle_masters,
             patterns,
         };
-        let team = pattern.draw(|| prng.next_u32());
+        let team = DrawnTeam::draw(&pattern, || prng.next_u32());
         let _ = cast.draw_team(master, || prng.next_u32());
         for kind in KINDS {
             if let Ok(line) = cast.line_up(kind, master, &team, || prng.next_u32()) {
-                assert_eq!(line.opponents.len(), team.sheets().len());
+                assert_eq!(line.opponents().count(), team.sheets().len());
                 assert_eq!(line.master.is_some(), kind.has_master());
-                assert!(line.opponents.iter().all(|o| o.hp > 0 && o.gender < 3));
-                let named = line.opponents.iter().filter(|o| o.name.is_some()).count();
+                assert!(line.opponents().all(|o| o.hp > 0 && o.gender < 3));
+                let named = line.opponents().filter(|o| o.name.is_some()).count();
                 assert_eq!(
                     named,
                     if kind.has_master() {
-                        line.opponents.len()
+                        line.opponents().count()
                     } else {
                         0
                     }
