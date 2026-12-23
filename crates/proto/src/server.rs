@@ -11,7 +11,7 @@ use crate::matches::{
     read_match_started, read_opponent_status, read_turn_resolved, write_match_ended,
     write_match_started, write_opponent_status, write_turn_resolved,
 };
-use crate::seed::TURN_DIGEST_LEN;
+use crate::seed::{SEED_LEN, TURN_DIGEST_LEN};
 
 pub const MAX_SERVER_PAYLOAD: usize = 8 + 2 + TURN_DIGEST_LEN + 8 + MAX_BOARD_LEN + MAX_EVENTS_LEN;
 pub const RULES_DIGEST_LEN: usize = 32;
@@ -31,6 +31,7 @@ const OPPONENT_STATUS: u8 = 0xCB;
 const ROOM_STATUS: u8 = 0xCC;
 const NOTICE: u8 = 0xCD;
 const REMATCH_OFFERED: u8 = 0xCE;
+const SEED_PUBLISHED: u8 = 0xCF;
 
 coded_enum! {
     NoticeKind: u8, as_u8, InvalidNotice {
@@ -99,6 +100,7 @@ pub enum ServerMessage<'a> {
     RoomStatus(RoomStatus),
     Notice(Notice),
     RematchOffered { match_id: u64 },
+    SeedPublished { match_id: u64, seed: [u8; SEED_LEN] },
 }
 
 impl ServerMessage<'_> {
@@ -118,6 +120,7 @@ impl ServerMessage<'_> {
             Self::RoomStatus(_) => ROOM_STATUS,
             Self::Notice(_) => NOTICE,
             Self::RematchOffered { .. } => REMATCH_OFFERED,
+            Self::SeedPublished { .. } => SEED_PUBLISHED,
         }
     }
 }
@@ -162,6 +165,10 @@ pub(crate) fn write_server_body(
             w.write_u64(notice.at_ms)
         }
         ServerMessage::RematchOffered { match_id } => w.write_u64(*match_id),
+        ServerMessage::SeedPublished { match_id, seed } => {
+            w.write_u64(*match_id)?;
+            w.write_slice(seed)
+        }
     }
 }
 
@@ -202,6 +209,10 @@ pub(crate) fn read_server_body<'a>(
         NOTICE => return Ok(read_notice(r)?.map(ServerMessage::Notice)),
         REMATCH_OFFERED => ServerMessage::RematchOffered {
             match_id: r.read_u64()?,
+        },
+        SEED_PUBLISHED => ServerMessage::SeedPublished {
+            match_id: r.read_u64()?,
+            seed: r.read_array()?,
         },
         _ => return Ok(None),
     }))

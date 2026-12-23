@@ -410,12 +410,13 @@ pub fn resolved<'a>(board: &Board, log: &'a [LogEvent]) -> Result<TurnResolved<'
     })
 }
 
+pub const SEED: [u8; 32] = [0x5A; 32];
+
 pub const ENDED: MatchEnded = MatchEnded {
     match_id: MATCH_ID,
     winner: Some(BattleWinner::Side(1)),
     reason: MatchEndReason::Knockout,
     turns: 17,
-    seed: [0x5A; 32],
     ratings: Some([
         RatingChange {
             before: 1_516,
@@ -528,6 +529,10 @@ fn match_messages() -> TestResult<Vec<ServerMessage<'static>>> {
         }),
         status(OpponentState::Returned),
         ServerMessage::RematchOffered { match_id: MATCH_ID },
+        ServerMessage::SeedPublished {
+            match_id: MATCH_ID,
+            seed: SEED,
+        },
     ])
 }
 

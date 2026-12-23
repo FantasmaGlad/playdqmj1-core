@@ -1,8 +1,9 @@
 use playdqmj1_proto::{
-    DigestKey, ProtoError, seed_commitment, turn_digest, turn_prng_words, verify_seed,
+    DigestKey, FRAME_HEADER_LEN, Incoming, ProtoError, ServerMessage, decode_server_frame,
+    seed_commitment, turn_digest, turn_prng_words, verify_seed,
 };
 
-use crate::fixture::MATCH_ID;
+use crate::fixture::{CANCELLED, ENDED, MATCH_ID, SEED, TestResult, server_frame};
 
 const COMMITMENT: [u8; 32] = [
     0x69, 0x77, 0xf0, 0x0e, 0x35, 0x84, 0x39, 0x10, 0x1e, 0xbb, 0xef, 0x31, 0x91, 0x0e, 0xd1, 0x3d,
@@ -89,4 +90,40 @@ fn a_turn_digest_depends_on_the_key_the_match_the_turn_and_the_state() {
 #[test]
 fn a_digest_key_is_never_printed() {
     assert_eq!(format!("{:?}", key()), "DigestKey(..)");
+}
+
+#[test]
+fn a_published_seed_is_checked_against_the_commitment_of_its_match() -> TestResult {
+    let commitment = seed_commitment(MATCH_ID, &SEED);
+    let frame = server_frame(&ServerMessage::SeedPublished {
+        match_id: MATCH_ID,
+        seed: SEED,
+    })?;
+    let Incoming::Message(ServerMessage::SeedPublished { match_id, seed }) =
+        decode_server_frame(&frame)?
+    else {
+        return Err("expected a seed".into());
+    };
+    assert_eq!(verify_seed(match_id, &seed, &commitment), Ok(()));
+    for at in FRAME_HEADER_LEN..frame.len() {
+        let mut altered = frame.clone();
+        altered[at] ^= 1;
+        let Incoming::Message(ServerMessage::SeedPublished { match_id, seed }) =
+            decode_server_frame(&altered)?
+        else {
+            return Err("expected a seed".into());
+        };
+        let verdict = verify_seed(match_id, &seed, &commitment);
+        assert_eq!(verdict, Err(ProtoError::SeedMismatch));
+    }
+    Ok(())
+}
+
+#[test]
+fn the_end_of_a_match_never_holds_its_seed() -> TestResult {
+    for ended in [ENDED, CANCELLED] {
+        let frame = server_frame(&ServerMessage::MatchEnded(ended))?;
+        assert!(frame.len() < SEED.len(), "{}", frame.len());
+    }
+    Ok(())
 }

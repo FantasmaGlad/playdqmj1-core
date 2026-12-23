@@ -76,14 +76,23 @@ Sources, causes, effects and stats are numbered from 0 in the order of their enu
 
 ## Seed and digest
 
-The server draws two independent secrets per match, 32 bytes each.
+A server draws two independent secrets per match, 32 bytes each.
 
 | Secret | Use | Published |
 | :--- | :--- | :--- |
-| seed | `seed_commitment` in `MatchStarted`, draws of every turn by `seed_turn` | in `MatchEnded`, to every participant |
+| seed | `seed_commitment` in `MatchStarted`, draws of every turn by `seed_turn` | in `SeedPublished`, once no rematch is possible |
 | `DigestKey` | `turn_digest` in `TurnResolved` | with the replay only, which also holds both teams |
 
-`turn_digest` is the first 8 bytes of SHA-256 over `playdqmj1-digest-v2`, the key, the match, the turn and `state_digest`. That state holds the HP, MP and items of both sides. The key is distinct from the seed because the seed becomes public: whoever held both the seed and the digests could try values until a digest matched. A `DigestKey` must not be derived from the seed, sent in a frame or written to a log.
+`turn_digest` is the first 8 bytes of SHA-256 over `playdqmj1-digest-v2`, the key, the match, the turn and `state_digest`. That state holds the HP, MP and items of both sides. The key of the digest is distinct from the seed because the seed becomes public: whoever held both the seed and the digests could try values until a digest matched. A `DigestKey` must not be derived from the seed, sent in a frame or written to a log.
+
+`SeedPublished`, kind `0xCF`, holds the match number as a `u64`, then the seed. `verify_seed` checks both against the commitment of the `MatchStarted` with the same number. With the seed, a player can replay the draws and estimate the attack and the agility of an opponent. A server therefore follows four rules:
+
+1. `MatchEnded` never holds the seed.
+2. The seed is published once the server can no longer accept a `Rematch` between the two players: the time to ask is over, a player left the room, or the match had no room.
+3. When rematches follow each other, the seeds of the whole series are published after the last one, one frame per match.
+4. Both players and the spectators are told at the same moment, never one before the others. A cancelled match follows the same rules.
+
+The kind has bit 7 set, so a client that does not check seeds ignores it.
 
 ## Nickname
 
