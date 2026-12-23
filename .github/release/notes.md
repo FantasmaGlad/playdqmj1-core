@@ -9,20 +9,6 @@
 
 No game data is part of the release.
 
-## Installation
-
-```bash
-cargo add --git https://github.com/@REPOSITORY@ \
-  --tag v@VERSION@ playdqmj1-core
-```
-
-From the archive, verified as below:
-
-```bash
-tar --extract --gzip --file playdqmj1-core.tar.gz
-cargo add --path playdqmj1-core-@VERSION@/crates/core
-```
-
 ## Verification
 
 ```bash

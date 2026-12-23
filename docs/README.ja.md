@@ -27,19 +27,7 @@
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" alt="ライセンス：MIT"></a>
 </p>
 
-## インストール
-
-```sh
-cargo add --git \
-  https://github.com/FantasmaGlad/playdqmj1-core \
-  playdqmj1-core
-```
-
 ゲームのデータは含まれていません。ROM を読み取るには、ご自身が所有するゲームが必要です。
-
-## セキュリティ
-
-脆弱性は非公開で報告してください：[報告ページ](https://security.dqmj1.wiki/ja/)
 
 ## 開発に参加する
 

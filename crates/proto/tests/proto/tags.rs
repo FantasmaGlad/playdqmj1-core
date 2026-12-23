@@ -4,7 +4,7 @@ use playdqmj1_sim::LogEvent;
 use crate::events::first_byte;
 use crate::fixture::{LOG, TestResult};
 
-const GUIDE: &str = include_str!("../../../../docs/PROTOCOL.md");
+const TITLES: &str = include_str!("tags.txt");
 const TAGS: std::ops::Range<usize> = 0..22;
 
 const fn title(event: ShownEvent) -> &'static str {
@@ -40,18 +40,19 @@ const fn told_title(event: LogEvent) -> &'static str {
     }
 }
 
-fn written_tags() -> Vec<(usize, &'static str)> {
-    let rows = GUIDE.lines().filter_map(|line| {
-        let mut cells = line.strip_prefix("| ")?.split(" | ");
-        let tag = cells.next()?.parse().ok()?;
-        Some((tag, cells.next()?.split(',').next()?))
-    });
-    rows.skip_while(|(_, title)| *title != "action started")
-        .collect()
+fn written_tags() -> TestResult<Vec<(usize, &'static str)>> {
+    let mut tags = Vec::new();
+    for line in TITLES.lines() {
+        let (tag, title) = line
+            .split_once(' ')
+            .ok_or_else(|| format!("unreadable tag {line:?}"))?;
+        tags.push((tag.parse()?, title));
+    }
+    Ok(tags)
 }
 
 #[test]
-fn the_guide_names_every_tag() -> TestResult {
+fn every_tag_keeps_its_event() -> TestResult {
     let mut tags = Vec::new();
     for event in LOG {
         for viewer in [0, 1] {
@@ -64,6 +65,6 @@ fn the_guide_names_every_tag() -> TestResult {
     tags.sort_unstable();
     tags.dedup();
     assert!(tags.iter().map(|(tag, _)| *tag).eq(TAGS));
-    assert_eq!(written_tags(), tags);
+    assert_eq!(written_tags()?, tags);
     Ok(())
 }
