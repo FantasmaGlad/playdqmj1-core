@@ -180,7 +180,9 @@ impl Engine<'_, '_> {
     }
 
     pub fn postpones_upkeep(&self, slot: u8, skill: &Skill) -> bool {
-        !RELEASED_SKILLS.contains(&skill.id) && self.acts_again(slot, skill)
+        !RELEASED_SKILLS.contains(&skill.id)
+            && !self.marked(slot, Marks::TURN_DONE)
+            && self.acts_again(slot, skill)
     }
 
     fn repeats_an_ally(&self, slot: u8, skill: &Skill, earlier: &[u8]) -> bool {

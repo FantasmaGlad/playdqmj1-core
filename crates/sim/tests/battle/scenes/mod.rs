@@ -2,6 +2,7 @@ pub mod ailments;
 pub mod arms;
 pub mod blows;
 pub mod crowds;
+pub mod doubts;
 pub mod edges;
 pub mod golden;
 pub mod items;
@@ -26,6 +27,7 @@ pub fn all() -> Vec<Scene> {
     scenes.extend(edges::all());
     scenes.extend(crowds::all());
     scenes.extend(minded::all());
+    scenes.extend(doubts::all());
     scenes.push(golden::battle());
     scenes
 }
