@@ -3,6 +3,7 @@
 mod action;
 mod aftermath;
 pub mod ai;
+mod aim;
 mod amount;
 mod chance;
 mod coded;
@@ -17,11 +18,11 @@ pub mod events;
 mod family;
 mod fighter;
 mod gate;
+mod gauge;
 mod initiative;
 pub mod prng;
 mod reaction;
 pub mod report;
-mod retarget;
 pub mod roster;
 pub mod rules;
 pub mod scout;
@@ -36,7 +37,9 @@ pub mod validate;
 pub mod view;
 mod vitality;
 
-pub use ai::{AiChoice, AiMind, AiScore, choose_skill, score_skill, supports_ai_condition};
+pub use ai::{
+    AiChoice, AiMind, AiScore, choose_skill, choose_target, score_skill, supports_ai_condition,
+};
 pub use effects::{
     ActiveEffect, EFFECT_COUNT, Effect, EffectSet, MAX_EFFECT_TURNS, STAGE_LIMIT, STAT_COUNT,
     Stage, StageSet,

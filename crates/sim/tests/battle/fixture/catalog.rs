@@ -212,6 +212,7 @@ pub const SKILLS: &[SkillRow] = &[
     ailment(50, 47, CHARM),
     boon(52, 49, CHARM),
     ailment(54, 51, CHARM),
+    boon(56, 53, CHARM),
     ailment(58, 55, CHARM),
     walking(ailment(60, 57, CHARM)),
     ailment(61, 58, CHARM),
@@ -247,6 +248,7 @@ pub const SKILLS: &[SkillRow] = &[
         categories: RESISTIBLE,
         ..blow(85, 81)
     },
+    blow(98, 94),
     blow(99, 95),
     blow(100, 96),
     grouped(blow(101, 97)),
@@ -266,6 +268,10 @@ pub const SKILLS: &[SkillRow] = &[
     ridden(117, 112),
     ridden(118, 113),
     ridden(119, 114),
+    ridden(120, 115),
+    ridden(121, 116),
+    ridden(122, 117),
+    power(123, 118, TECHNIQUE & !Flag::PHYSICAL),
     grouped(power(124, 119, TECHNIQUE & !Flag::PHYSICAL)),
     power(126, 121, TECHNIQUE & !Flag::PHYSICAL),
     SkillRow {
@@ -298,7 +304,7 @@ pub const SKILLS: &[SkillRow] = &[
     }),
     costing(0, stance(173, 162, Flag::BREATH | Flag::SHROUDED)),
     ailment(174, 163, 0),
-    ailment(175, 164, 0),
+    walking(ailment(175, 164, 0)),
     walking(ailment(176, 165, 0)),
     ailment(177, 166, 0),
     grouped(boon(178, 167, 0)),
@@ -308,7 +314,10 @@ pub const SKILLS: &[SkillRow] = &[
         spread: true,
         ..boon(182, 170, 0)
     },
-    stance(183, 171, 0),
+    SkillRow {
+        spread: true,
+        ..boon(183, 171, 0)
+    },
     ailment(187, 172, Flag::SHROUDED),
     boon(188, 173, CHARM),
     blow(193, 174),

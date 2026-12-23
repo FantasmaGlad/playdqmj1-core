@@ -1,3 +1,4 @@
+pub mod aims;
 pub mod catalog;
 pub mod events;
 pub mod tables;
@@ -20,6 +21,7 @@ pub struct Scene {
     pub teams: [Vec<FighterSpec>; 2],
     pub items: [Vec<ItemStack>; 2],
     pub turns: Vec<Vec<BattleOrder>>,
+    pub instinct: u8,
 }
 
 pub struct Report {
@@ -86,6 +88,7 @@ impl Scene {
             teams,
             items: [Vec::new(), Vec::new()],
             turns: Vec::new(),
+            instinct: 0,
         }
     }
 
@@ -127,7 +130,12 @@ impl Scene {
                 items: Inventory::new(&self.items[side])?,
             })
         };
-        BattleState::start(self.mode, BattlePrng::new(seed, seed), [team(0)?, team(1)?])
+        let prng = BattlePrng::new(seed, seed);
+        let mut state = BattleState::start(self.mode, prng, [team(0)?, team(1)?])?;
+        for (slot, _) in (4..).zip(&self.teams[1]) {
+            state.set_instinct(slot, self.instinct)?;
+        }
+        Ok(state)
     }
 
     pub fn play(&self) -> Result<Report, Fault> {

@@ -135,6 +135,14 @@ impl Skill {
         self.weapon_flags & flag != 0
     }
 
+    pub const fn is_wise(&self) -> bool {
+        self.wisdom.0 != 0 || self.wisdom.1 != 0
+    }
+
+    pub fn hunted_family(&self) -> Option<u8> {
+        self.rule.and_then(Rule::hunted_family)
+    }
+
     pub const fn is_reserved(&self) -> bool {
         self.restrictions & 1 != 0
     }

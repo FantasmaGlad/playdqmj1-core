@@ -1,3 +1,4 @@
+use crate::aim::MAX_INSTINCT;
 use crate::coded::coded_enum;
 use crate::digest::Fnv1a64;
 use crate::error::SimError;
@@ -113,6 +114,15 @@ impl BattleState {
 
     pub const fn set_prng(&mut self, prng: BattlePrng) {
         self.prng = prng;
+    }
+
+    pub fn set_instinct(&mut self, slot: u8, instinct: u8) -> Result<(), SimError> {
+        self.occupied(slot)?;
+        if instinct > MAX_INSTINCT {
+            return Err(SimError::InvalidMind { slot });
+        }
+        self.fighters[usize::from(slot)].instinct = instinct;
+        Ok(())
     }
 
     pub(crate) fn occupied(&self, slot: u8) -> Result<&Fighter, SimError> {

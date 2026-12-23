@@ -1,12 +1,15 @@
+use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_formats::tables::item::ItemTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::BattleRules;
 
 use super::Fault;
+use super::aims::AIMS;
 use super::catalog::{ITEMS, SKILLS};
 
 pub const UNSUPPORTED_FORMULA: u8 = 250;
+const IDLE_MIND: [u8; 2_560] = [0; 2_560];
 
 #[derive(Clone, Copy)]
 pub struct SkillRow {
@@ -42,6 +45,8 @@ pub struct Tables {
     pub tokugi: Vec<u8>,
     pub damage_items: Vec<u8>,
     pub items: Vec<u8>,
+    pub aims_by_wit: Vec<u8>,
+    pub aims_by_instinct: Vec<u8>,
 }
 
 fn write_halves(record: &mut [u8], offset: usize, values: &[i16]) {
@@ -101,18 +106,40 @@ impl Tables {
             record[5..7].copy_from_slice(&row.span);
             record[0x15] = u8::from(row.reach != 0);
         }
+        let mut aims_by_wit = vec![0u8; 1_280];
+        let mut aims_by_instinct = vec![0u8; 768];
+        for (id, by_wit, by_instinct) in AIMS {
+            let id = usize::from(*id);
+            aims_by_wit[id * 5..id * 5 + 5].copy_from_slice(by_wit);
+            aims_by_instinct[id * 3..id * 3 + 3].copy_from_slice(by_instinct);
+        }
         Self {
             damage,
             tokugi,
             damage_items,
             items,
+            aims_by_wit,
+            aims_by_instinct,
         }
+    }
+
+    pub fn minds(&self) -> Result<AiTables<'_>, Fault> {
+        Ok(AiTables::parse(
+            &IDLE_MIND[..256],
+            &IDLE_MIND[..2_048],
+            &IDLE_MIND,
+            &IDLE_MIND[..240],
+            &self.aims_by_wit,
+            &self.aims_by_instinct,
+            &IDLE_MIND[..32],
+        )?)
     }
 
     pub fn rules(&self) -> Result<BattleRules<'_>, Fault> {
         Ok(BattleRules::new(
             DamageTable::parse(&self.damage)?,
             TokugiTable::parse(&self.tokugi)?,
+            &self.minds()?,
         )?
         .with_items(
             DamageItemTable::parse(&self.damage_items)?,

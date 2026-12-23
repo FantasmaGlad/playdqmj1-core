@@ -67,6 +67,7 @@ pub(crate) struct Fighter {
     pub skills: SkillList,
     pub learned: Option<u8>,
     pub last_skill: Option<u8>,
+    pub instinct: u8,
     pub effects: EffectSet,
     pub stages: StageSet,
     pub tension: u8,
@@ -107,6 +108,7 @@ impl Fighter {
             skills: spec.skills,
             learned: None,
             last_skill: None,
+            instinct: 0,
             effects: EffectSet::EMPTY,
             stages: StageSet::default(),
             tension: 0,
@@ -152,6 +154,11 @@ impl Fighter {
     pub fn learned_skill(&self) -> Option<u8> {
         self.learned
             .filter(|_| self.skills.as_slice().len() < MAX_KNOWN_SKILLS)
+    }
+
+    pub fn known_skills(&self) -> impl Iterator<Item = u8> + '_ {
+        let learned = self.learned_skill();
+        self.skills.as_slice().iter().copied().chain(learned)
     }
 
     pub fn knows(&self, skill_id: u8) -> bool {
@@ -207,6 +214,7 @@ impl Fighter {
             self.learned.unwrap_or(0),
             u8::from(self.last_skill.is_some()),
             self.last_skill.unwrap_or(0),
+            self.instinct,
         ]);
         hasher.write_halves(&[
             self.species_id,

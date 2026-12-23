@@ -5,13 +5,14 @@ use playdqmj1_formats::tables::ai::{
     AI_PATTERN_RULES, AI_RULE_TERMINATOR, AI_SCORE_VETO, AiPatternRule, AiTables,
 };
 
+use crate::aim::{MAX_INSTINCT, wit};
 use crate::effects::Effect;
 use crate::engine::Engine;
 use crate::error::SimError;
 use crate::events::ActionKind;
 use crate::gate::mp_cost;
 use crate::report::{BattleLog, BattleOrder};
-use crate::rules::{BattleRules, SKILL_ATTACK};
+use crate::rules::{BattleRules, SKILL_ATTACK, SKILL_DEFEND};
 use crate::spec::MAX_KNOWN_SKILLS;
 use crate::state::{BattleState, MAX_SLOTS};
 use crate::validate::{check_order, check_running, is_playable};
@@ -19,9 +20,7 @@ use condition::{Condition, Query};
 
 const MAX_CANDIDATES: usize = MAX_KNOWN_SKILLS + 3;
 const PLAIN_TACTIC: u8 = 3;
-const MAX_INSTINCT: u8 = 2;
 const VARIED_TACTIC: u8 = 1;
-const WIT_BOUNDS: [u16; 4] = [20, 300, 690, 850];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct AiMind {
@@ -89,12 +88,28 @@ pub fn choose_skill(
     Ok(choice)
 }
 
-fn wit(wisdom: u16) -> u8 {
-    WIT_BOUNDS
-        .iter()
-        .zip(0u8..)
-        .find(|(bound, _)| wisdom <= **bound)
-        .map_or(4, |(_, level)| level)
+pub fn choose_target(
+    state: &mut BattleState,
+    slot: u8,
+    skill_id: u8,
+    rules: &BattleRules<'_>,
+) -> Result<u8, SimError> {
+    check_running(state)?;
+    if !state.occupied(slot)?.is_up() {
+        return Err(SimError::FallenActor { slot });
+    }
+    let mut next = *state;
+    let mut log = BattleLog::new();
+    let mut engine = Engine {
+        state: &mut next,
+        rules,
+        log: &mut log,
+        chosen: [SKILL_ATTACK; MAX_SLOTS],
+    };
+    let skill = engine.skill_of(slot, skill_id)?;
+    let target = engine.pick_target(slot, &skill)?;
+    *state = next;
+    Ok(target)
 }
 
 impl<'a, 'r, 't> Judge<'a, 'r, 't> {
@@ -210,7 +225,8 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
             return Ok(self.settle(SKILL_ATTACK, target, None, 0));
         }
         if self.tactic == PLAIN_TACTIC {
-            return self.aim(SKILL_ATTACK, None, 0);
+            let skill_id = self.strike_or_defend(1)?;
+            return self.aim(skill_id, None, 0);
         }
         let mut ranked = [(SKILL_ATTACK, AI_SCORE_VETO); MAX_CANDIDATES];
         let mut missing_conditions = 0u16;
@@ -231,8 +247,23 @@ impl<'a, 'r, 't> Judge<'a, 'r, 't> {
         self.rank(&mut ranked);
         let (skill_id, score) = ranked[0];
         let score = (score >= 0).then_some(score);
-        let skill_id = score.map_or(SKILL_ATTACK, |_| skill_id);
+        let skill_id = match score {
+            Some(_) => skill_id,
+            None => self.strike_or_defend(2)?,
+        };
         self.aim(skill_id, score, missing_conditions)
+    }
+
+    fn strike_or_defend(&mut self, doubts: u8) -> Result<u8, SimError> {
+        if self.level == 0 {
+            return Ok(SKILL_ATTACK);
+        }
+        for _ in 0..doubts {
+            if self.engine.should_strike(self.slot)? {
+                return Ok(SKILL_ATTACK);
+            }
+        }
+        Ok(SKILL_DEFEND)
     }
 
     fn aim(

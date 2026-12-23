@@ -1,3 +1,4 @@
+use playdqmj1_core::formats::tables::ai::AiTables;
 use playdqmj1_core::formats::tables::growth::{AbilityCurveTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::monster::{
@@ -58,6 +59,15 @@ fn battle_rules<'a>(rom: &Rom<'a>) -> TestResult<BattleRules<'a>> {
     Ok(BattleRules::new(
         DamageTable::parse(get("DamageTbl.bin")?)?,
         TokugiTable::parse(get("TokugiDataTbl.bin")?)?,
+        &AiTables::parse(
+            get("AI_ActionTBL.bin")?,
+            get("AI_CorrectTbl.bin")?,
+            get("AI_IntelTBL.bin")?,
+            get("AI_PatternTbl.bin")?,
+            get("AI_TargetSelectAllyTbl.bin")?,
+            get("AI_TargetSelectEnemyTbl.bin")?,
+            get("AI_TargetSelectItemTbl.bin")?,
+        )?,
     )?)
 }
 

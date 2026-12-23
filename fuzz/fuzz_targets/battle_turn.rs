@@ -28,6 +28,8 @@ const ITEM_FORMULAS: [u8; 20] = [
 ];
 const ITEM_ROWS: usize = 32;
 const AI_CLASSES: u8 = 2;
+const IDLE_MIND: [u8; 2_560] = [0; 2_560];
+const AIM_ROUTINES: u32 = 149;
 const LOG_CEILING: usize = MAX_LOG_EVENTS / 2;
 
 struct Cursor<'a> {
@@ -76,6 +78,7 @@ struct Catalog {
     tokugi: Vec<u8>,
     damage_items: Vec<u8>,
     items: Vec<u8>,
+    aims: Vec<u8>,
 }
 
 impl Catalog {
@@ -120,14 +123,25 @@ impl Catalog {
             tokugi,
             damage_items,
             items,
+            aims: (0..1_280).map(|_| cur.below(AIM_ROUTINES)).collect(),
         }
     }
 
     fn rules(&self) -> Option<BattleRules<'_>> {
+        let minds = AiTables::parse(
+            &IDLE_MIND[..256],
+            &IDLE_MIND[..2_048],
+            &IDLE_MIND,
+            &IDLE_MIND[..240],
+            &self.aims,
+            &self.aims[..768],
+            &IDLE_MIND[..32],
+        );
         Some(
             BattleRules::new(
                 DamageTable::parse(&self.damage).ok()?,
                 TokugiTable::parse(&self.tokugi).ok()?,
+                &minds.ok()?,
             )
             .ok()?
             .with_items(
@@ -211,7 +225,11 @@ fn build_battle(cur: &mut Cursor<'_>) -> Result<BattleState, SimError> {
         fighters: &teams[index],
         items: stocks[index],
     };
-    BattleState::start(mode, prng, [side(0), side(1)])
+    let mut state = BattleState::start(mode, prng, [side(0), side(1)])?;
+    for slot in 0..8 {
+        let _ = state.set_instinct(slot, cur.below(4));
+    }
+    Ok(state)
 }
 
 fn build_order(cur: &mut Cursor<'_>, state: &BattleState, actor: u8) -> BattleOrder {

@@ -1,3 +1,4 @@
+use crate::effects::Effect;
 use crate::engine::{Engine, Slots};
 use crate::error::SimError;
 use crate::estimate::Edge;
@@ -65,6 +66,24 @@ impl Engine<'_, '_> {
             }
         }
         Ok(false)
+    }
+
+    pub fn should_strike(&mut self, slot: u8) -> Result<bool, SimError> {
+        let foes = self.foes_of(slot);
+        let exposed = |foe: &Fighter| !foe.has(Effect::PhysicalCounter) && !foe.has(Effect::Shroud);
+        if !self.any(foes, exposed) {
+            return Ok(false);
+        }
+        let attack = self.rules.skill(SKILL_ATTACK)?;
+        if self.felled_by(slot, &attack, foes)? > 1 {
+            return Ok(true);
+        }
+        let mut doomed = true;
+        for foe in foes.iter() {
+            let least = self.estimate(foe, slot, &attack, Edge::Low)?;
+            doomed &= least >= i32::from(self.fighter(slot).hp);
+        }
+        Ok(!doomed || self.roll(4) == 0)
     }
 
     pub fn outperforms_attack(&mut self, slot: u8, skill: &Skill) -> Result<bool, SimError> {

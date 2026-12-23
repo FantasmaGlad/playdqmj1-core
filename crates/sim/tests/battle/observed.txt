@@ -18,7 +18,7 @@
 326 400 400 400 400 400 | 197 200 200 200 200 200 | 16 | 5 Paralysis 1:0
 173 400 400 400 400 400 | 197 200 200 200 200 200 | 20 |
 0 400 400 400 400 400 | 197 200 200 200 200 200 | 24 |
-0 173 400 400 400 400 | 197 200 200 200 200 200 | 25 |
+0 182 400 400 400 400 | 197 200 200 200 200 200 | 29 |
 [confusion]
 400 400 400 400 400 400 | 197 197 200 200 200 200 | 16 | 4 Confusion 1:3, 5 Confusion 1:4
 330 400 400 327 400 400 | 197 197 200 200 200 200 | 24 | 4 Confusion 1:2, 5 Confusion 1:3
@@ -230,9 +230,9 @@
 400 - - 0 8928 8929 | 200 - - 200 200 200 | 14 |
 400 - - 0 8857 8929 | 200 - - 200 200 200 | 11 |
 400 - - 0 8857 8855 | 200 - - 200 200 200 | 11 |
-400 - - 0 8785 8855 | 200 - - 200 200 200 | 15 |
-400 - - 0 8712 8855 | 200 - - 200 200 200 | 11 |
-400 - - 0 8712 8781 | 200 - - 200 200 200 | 11 |
+400 - - 0 8857 8776 | 200 - - 200 200 200 | 18 |
+400 - - 0 8778 8776 | 200 - - 200 200 200 | 11 |
+400 - - 0 8778 8705 | 200 - - 200 200 200 | 11 |
 [keen_arm]
 400 - - 8928 9000 9000 | 200 - - 200 200 200 | 13 |
 400 - - 8928 8927 9000 | 200 - - 200 200 200 | 12 |
@@ -290,9 +290,9 @@
 400 - - 0 900 900 | 197 - - 200 200 200 | 13 |
 400 - - 0 822 900 | 194 - - 200 200 200 | 10 |
 400 - - 0 822 827 | 191 - - 200 200 200 | 10 |
-400 - - 0 822 750 | 188 - - 200 200 200 | 11 |
-400 - - 0 750 750 | 185 - - 200 200 200 | 12 |
-400 - - 0 750 674 | 182 - - 200 200 200 | 10 |
+400 - - 0 822 753 | 188 - - 200 200 200 | 10 |
+400 - - 0 750 753 | 185 - - 200 200 200 | 11 |
+400 - - 0 750 676 | 182 - - 200 200 200 | 10 |
 [shared_wounds]
 79 400 - 179 900 - | 197 200 - 200 200 - | 9 |
 79 1 - 179 1 - | 197 197 - 200 200 - | 10 |
@@ -357,7 +357,7 @@
 400 - - 900 - - | 197 - - 200 - - | 4 | 0 tension 4
 400 - - 600 - - | 194 - - 200 - - | 5 |
 [fallen_target]
-400 400 400 0 755 900 | 200 200 200 200 200 200 | 26 |
+400 400 400 0 749 900 | 200 200 200 200 200 200 | 29 |
 [deaths]
 400 - - 400 0 400 | 197 - - 200 200 200 | 9 |
 400 - - 400 0 400 | 194 - - 200 200 200 | 7 |
@@ -620,7 +620,7 @@
 400 400 - 0 400 400 | 200 197 - 200 197 197 | 18 |
 [gift_to_a_fallen_ally]
 400 20 400 400 - - | 200 200 179 197 - - | 10 |
-400 0 400 400 - - | 100 200 200 197 - - | 13 |
+400 0 400 400 - - | 200 200 179 197 - - | 13 |
 [last_stand_at_a_quarter]
 350 - - 400 - - | 200 - - 197 - - | 5 | 0 Poison 2:0
 300 - - 400 - - | 200 - - 197 - - | 4 | 0 Poison 2:0
@@ -653,8 +653,706 @@
 243 0 - 248 - - | 200 200 - 200 - - | 14 |
 [mutual_fall]
 0 - - 0 - - | 197 - - 200 - - | 5 |
+[crowd_2_0_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 618 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 860 0 910 599 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 860 0 910 0 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0
+640 910 860 0 910 0 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Attack -2:2
+640 910 860 0 910 0 | 411 468 984 200 591 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 5 Attack -2:1, 5 Defense -2:3
+640 910 860 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Attack -2:0, 5 Defense -2:2
+[crowd_2_0_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 610 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1
+640 910 853 0 910 578 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1
+640 910 853 0 910 0 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1
+640 910 853 0 910 0 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack -2:0, 5 SpellMirror 1:0
+640 910 853 0 910 0 | 411 468 984 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0
+640 910 853 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_0_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 601 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1
+640 910 860 0 910 560 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 860 0 910 0 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0
+640 910 860 0 910 0 | 414 471 987 200 594 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0
+640 910 860 0 910 0 | 411 468 984 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 ActionWard 1:0, 5 Defense -2:3
+640 910 860 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Defense -2:2, 5 Agility -2:3
+[crowd_2_0_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 599 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1
+640 910 853 0 910 559 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 853 0 910 0 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0
+640 910 853 0 910 0 | 414 471 987 200 594 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Attack -2:4
+640 910 853 0 910 0 | 411 468 984 200 591 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 5 Attack -2:3
+640 910 853 0 910 0 | 408 468 981 200 591 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Attack -2:2
+[crowd_2_0_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 626 640 910 900 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 908 626 640 910 900 | 200 594 657 417 477 993 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0
+0 908 626 640 910 0 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 908 626 640 910 0 | 200 591 654 411 474 990 | 8 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 908 626 640 910 0 | 200 588 651 408 471 990 | 8 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 908 626 640 910 0 | 200 588 648 405 471 990 | 9 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_0_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 626 640 910 900 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 908 626 640 910 900 | 200 594 657 417 477 993 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0
+0 908 0 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 908 0 640 910 900 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack -2:3
+0 908 0 640 910 900 | 200 588 657 408 471 984 | 12 | 1 SpellMirror 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Attack -2:2, 6 Defense -2:2
+0 908 0 640 910 900 | 200 588 657 405 471 981 | 12 | 1 Agility -2:3, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack -2:1, 6 Defense -2:1
+[crowd_2_1_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1, 6 Wisdom -2:5
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:4
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1, 6 Sleep 1:2, 6 Blindness 1:2, 6 Wisdom -2:3
+640 910 900 0 910 640 | 414 471 999 200 594 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 Sleep 1:1, 6 Blindness 1:1, 6 Wisdom -2:2
+640 910 900 0 910 640 | 411 468 996 200 591 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:0, 6 Blindness 1:0, 6 SpellSeal 1:3, 6 Wisdom -2:1
+640 910 900 0 910 640 | 408 468 993 200 591 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:4, 6 SpellSeal 1:2, 6 Wisdom -2:0
+[crowd_2_1_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:3
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:2, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:2
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 Blindness 1:1, 5 SpellMirror 1:0, 6 Sleep 1:3, 6 Blindness 1:2, 6 Wisdom -2:1
+640 910 900 0 910 640 | 414 471 999 200 594 628 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Blindness 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:0
+640 910 900 0 910 640 | 411 468 996 200 591 628 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:1, 6 Blindness 1:0, 6 SpellSeal 1:3
+640 910 900 0 910 640 | 408 468 993 200 591 628 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Sleep 1:0, 6 SpellSeal 1:2
+[crowd_2_1_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:4
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:2, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:2, 6 Wisdom -2:3
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 Blindness 1:1, 5 SpellMirror 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:2
+640 910 900 0 910 640 | 414 471 999 200 594 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Blindness 1:0, 6 Sleep 1:1, 6 Blindness 1:0, 6 Wisdom -2:1
+640 910 900 0 910 640 | 411 468 996 200 591 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:0, 6 SpellSeal 1:3, 6 Wisdom -2:0
+640 910 900 0 910 640 | 408 468 993 200 591 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:4, 6 SpellSeal 1:2
+[crowd_2_1_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:3
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:3, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:2, 6 Wisdom -2:2
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 Blindness 1:2, 5 SpellMirror 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:1
+640 910 900 0 910 640 | 414 471 999 200 594 625 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Blindness 1:1, 6 Sleep 1:1, 6 Blindness 1:0, 6 Wisdom -2:0
+640 910 900 0 910 640 | 411 468 996 200 591 625 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 Blindness 1:0, 5 ActionWard 1:0, 6 Sleep 1:0
+640 910 900 0 910 640 | 408 468 993 200 591 625 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:3
+[crowd_2_1_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 14 | 2 Wisdom -2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 640 640 910 900 | 200 594 657 417 477 993 | 13 | 2 Blindness 1:4, 2 ActionWard 1:0, 2 Wisdom -2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 657 414 474 990 | 14 | 1 SpellMirror 1:3, 2 Sleep 1:3, 2 Blindness 1:3, 2 ActionWard 1:0, 2 Wisdom -2:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 640 640 910 900 | 200 591 631 411 474 999 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Sleep 1:2, 2 Blindness 1:2, 2 ActionWard 1:0, 2 Wisdom -2:0, 4 tension 1, 4 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 631 408 471 996 | 12 | 1 SpellMirror 1:1, 2 Sleep 1:1, 2 Blindness 1:1, 2 SpellSeal 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 631 405 471 993 | 12 | 1 SpellMirror 1:0, 2 Sleep 1:0, 2 Blindness 1:0, 2 SpellSeal 1:2, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_1_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 14 | 2 Wisdom -2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 640 640 910 900 | 200 594 657 417 477 993 | 13 | 2 Blindness 1:4, 2 ActionWard 1:0, 2 Wisdom -2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 657 414 474 990 | 14 | 1 SpellMirror 1:3, 2 Sleep 1:3, 2 Blindness 1:3, 2 ActionWard 1:0, 2 Wisdom -2:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 640 640 910 900 | 200 591 631 411 474 999 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Sleep 1:2, 2 Blindness 1:2, 2 ActionWard 1:0, 2 Wisdom -2:0, 4 tension 1, 4 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 631 408 471 996 | 12 | 1 SpellMirror 1:1, 2 Sleep 1:1, 2 Blindness 1:1, 2 SpellSeal 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 631 405 471 993 | 12 | 1 SpellMirror 1:0, 2 Sleep 1:0, 2 Blindness 1:0, 2 SpellSeal 1:2, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_2_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 855 611 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1
+640 910 758 0 855 448 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 758 0 855 448 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:3
+640 910 758 0 855 440 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:2
+640 910 758 0 855 343 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:2
+640 910 758 0 855 343 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_2_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 18 |
+640 910 900 0 868 619 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1
+640 910 733 0 868 437 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 733 0 868 437 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:6
+640 910 733 0 868 429 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:5
+640 910 733 0 868 328 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:4, 6 SpellMirror 1:2
+640 910 733 0 868 328 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:3, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_2_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 835 614 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1
+640 910 699 0 835 403 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 699 0 835 403 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:3
+640 910 699 0 835 395 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:2
+640 910 699 0 835 290 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:2
+640 910 699 0 835 290 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_2_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 857 611 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:5, 6 tension 1
+640 910 757 0 857 381 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1
+640 910 757 0 857 381 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:3, 6 tension 1, 6 WeakenedResistance 1:3
+640 910 757 0 857 372 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 5 SpellMirror 1:2, 6 tension 1, 6 WeakenedResistance 1:2
+640 910 757 0 857 274 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:4
+640 910 757 0 857 167 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:3, 6 DeepBreath 1:0
+[crowd_2_2_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 17 |
+0 889 628 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 889 589 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 889 589 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 WeakenedResistance 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 1:2
+0 865 589 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 WeakenedResistance 1:2, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 6 WeakenedResistance 1:1
+0 865 589 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 WeakenedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 WeakenedResistance 1:0
+0 865 579 640 910 900 | 200 588 648 405 471 981 | 15 | 2 tension 1, 2 WeakenedResistance 1:0, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_2_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 17 |
+0 889 628 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 889 589 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 889 589 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 WeakenedResistance 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 1:2
+0 865 589 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 WeakenedResistance 1:2, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 6 WeakenedResistance 1:1
+0 865 589 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 WeakenedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 WeakenedResistance 1:0
+0 865 579 640 910 900 | 200 588 648 405 471 981 | 15 | 2 tension 1, 2 WeakenedResistance 1:0, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_3_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 490 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 865 490 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 732 0 865 490 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0, 6 tension 1
+640 910 732 0 833 490 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 6 tension 1
+640 910 732 0 833 490 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 6 tension 1, 6 SpellMirror 1:2
+640 910 732 0 811 490 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_3_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 481 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:4, 6 tension 1
+640 910 900 0 864 481 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1
+640 910 744 0 864 481 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:2, 6 tension 1
+640 910 744 0 864 462 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 tension 1
+640 910 744 0 864 354 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 Defense -2:3
+640 910 744 0 864 354 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Defense -2:2
+[crowd_2_3_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 478 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 478 | 417 474 993 200 597 657 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 739 0 910 478 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 739 0 910 460 | 414 471 987 200 594 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 739 0 910 351 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 Defense -2:3
+640 910 739 0 910 351 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Defense -2:2
+[crowd_2_3_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 484 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1
+640 910 900 0 864 484 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1
+640 910 737 0 864 484 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1, 6 tension 1
+640 910 737 0 864 463 | 414 471 987 200 594 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 tension 1
+640 910 737 0 864 353 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:5, 6 Defense -2:3
+640 910 737 0 864 224 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:4, 6 DeepBreath 1:0, 6 Defense -2:2
+[crowd_2_3_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 558 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:4
+0 906 558 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0
+0 885 558 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 814 558 640 910 900 | 200 591 654 411 474 987 | 13 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 814 558 640 910 900 | 200 588 651 408 471 984 | 12 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0
+0 814 532 640 910 900 | 200 588 648 405 471 981 | 19 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_3_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 558 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:4
+0 906 558 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0
+0 885 558 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 814 558 640 910 900 | 200 591 654 411 474 987 | 13 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 814 558 640 910 900 | 200 588 651 408 471 984 | 12 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0
+0 814 532 640 910 900 | 200 588 648 405 471 981 | 19 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_4_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 788 0 910 416 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 788 0 910 416 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 788 0 900 416 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 788 0 900 416 | 411 468 984 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:3
+640 910 788 0 900 313 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:2, 6 DeepBreath 1:0
+[crowd_2_4_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 540 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:5, 6 tension 1
+640 910 794 0 910 328 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1
+640 910 794 0 910 328 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:3, 6 tension 1
+640 910 794 0 899 328 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:2, 6 tension 1
+640 910 794 0 899 328 | 411 468 984 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:1, 6 tension 1, 6 SpellMirror 1:3
+640 910 794 0 899 224 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:2, 6 DeepBreath 1:0
+[crowd_2_4_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1
+640 910 790 0 910 420 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 790 0 910 420 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 790 0 899 420 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 790 0 899 410 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+640 910 790 0 899 302 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_4_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 540 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:4, 6 tension 1
+640 910 796 0 910 332 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1
+640 910 796 0 910 332 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:2, 6 tension 1
+640 910 796 0 899 332 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 tension 1
+640 910 796 0 899 321 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+640 910 796 0 899 220 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_4_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 835 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5
+0 910 640 640 910 835 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0
+0 910 536 640 910 835 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 Stun 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 910 536 640 910 835 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2
+[crowd_2_4_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 835 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5
+0 910 640 640 910 835 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0
+0 910 536 640 910 835 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 Stun 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 910 536 640 910 835 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2
+[crowd_2_5_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 538 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:3, 6 tension 1, 6 Poison 2:0
+640 910 900 0 888 458 | 417 474 993 200 597 657 | 16 | 5 Paralysis 1:2, 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0
+640 910 900 0 865 378 | 414 471 990 200 597 654 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 Paralysis 1:1, 5 SpellMirror 1:1, 6 tension 1, 6 Poison 2:0
+640 910 900 0 865 287 | 414 471 987 200 597 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 Paralysis 1:0, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Confusion 1:1
+640 910 900 0 865 100 | 411 468 984 200 597 651 | 19 | 0 tension 1, 1 SpellMirror 1:3, 6 Poison 2:0, 6 Attack -2:3
+640 910 900 0 865 0 | 408 468 981 200 597 651 | 14 | 0 tension 1, 1 SpellMirror 1:2, 5 tension 1
+[crowd_2_5_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 527 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0
+640 910 900 0 910 335 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:1
+640 910 900 0 910 150 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:0
+640 910 900 0 910 0 | 414 471 987 200 594 657 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0
+640 910 900 0 910 0 | 411 468 984 200 591 657 | 8 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0
+640 910 900 0 889 0 | 408 468 981 200 591 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1
+[crowd_2_5_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 539 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0
+640 910 900 0 910 353 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:2
+640 910 900 0 910 165 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:1
+640 910 900 0 910 0 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0
+640 910 900 0 910 0 | 411 468 984 200 591 657 | 8 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2
+640 910 900 0 887 0 | 408 468 981 200 591 657 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 Agility -2:4
+[crowd_2_5_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 537 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0
+640 910 900 0 910 355 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:3
+640 910 900 0 910 171 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:2
+640 910 900 0 899 91 | 414 471 987 200 594 657 | 18 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 Confusion 1:4, 6 Poison 2:0, 6 Paralysis 1:1
+640 910 900 0 870 11 | 411 468 984 200 594 657 | 20 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 6 Poison 2:0, 6 Paralysis 1:0
+640 910 900 0 850 0 | 408 468 981 200 594 657 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 Agility -2:5
+[crowd_2_5_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 719 | 200 597 660 417 477 996 | 18 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Poison 2:0
+0 910 640 640 910 607 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Poison 2:0
+0 910 538 640 910 495 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:5, 2 tension 1, 2 Sleep 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Poison 2:0
+0 888 538 640 910 383 | 200 591 657 411 474 987 | 16 | 1 Confusion 1:3, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 Sleep 1:2, 4 tension 1, 4 ActionWard 1:0, 6 Poison 2:0
+0 888 370 640 910 271 | 200 591 657 408 471 984 | 22 | 1 Confusion 1:2, 1 SpellMirror 1:3, 2 tension 1, 2 Attack -2:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Poison 2:0
+0 867 303 640 910 159 | 200 591 654 405 471 981 | 23 | 1 SpellMirror 1:2, 1 Agility -2:6, 2 tension 1, 2 Attack -2:4, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Poison 2:0
+[crowd_2_5_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 719 | 200 597 660 417 477 996 | 18 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Poison 2:0
+0 910 640 640 910 607 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Poison 2:0
+0 910 538 640 910 495 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:5, 2 tension 1, 2 Sleep 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Poison 2:0
+0 888 538 640 910 383 | 200 591 657 411 474 987 | 16 | 1 Confusion 1:3, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 Sleep 1:2, 4 tension 1, 4 ActionWard 1:0, 6 Poison 2:0
+0 888 370 640 910 271 | 200 591 657 408 471 984 | 22 | 1 Confusion 1:2, 1 SpellMirror 1:3, 2 tension 1, 2 Attack -2:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Poison 2:0
+0 867 303 640 910 159 | 200 591 654 405 471 981 | 23 | 1 SpellMirror 1:2, 1 Agility -2:6, 2 tension 1, 2 Attack -2:4, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Poison 2:0
+[crowd_2_6_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 532 | 417 477 996 200 597 660 | 17 | 5 SpellMirror 1:3, 6 tension 1, 6 Wisdom -2:7
+640 910 900 0 889 532 | 417 474 993 200 597 657 | 16 | 5 BreathSeal 1:5, 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:6
+640 910 900 0 889 532 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 BreathSeal 1:4, 5 SpellMirror 1:1, 6 tension 1, 6 Wisdom -2:5
+640 910 900 0 889 522 | 414 471 987 200 594 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 BreathSeal 1:3, 5 SpellMirror 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:4
+640 910 900 0 889 493 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 BreathSeal 1:2, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:2, 6 Wisdom -2:3
+640 910 900 0 889 471 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 BreathSeal 1:1, 6 tension 1, 6 Blindness 1:1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Wisdom -2:2
+[crowd_2_6_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:5, 6 tension 1
+640 910 900 0 910 532 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1, 6 BreathSeal 1:3
+640 910 900 0 910 532 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:3, 6 tension 1, 6 BreathSeal 1:2
+640 910 900 0 910 532 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:2, 6 tension 1, 6 BreathSeal 1:1
+640 910 900 0 910 506 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 BreathSeal 1:0, 6 SpellMirror 1:3
+640 910 900 0 910 476 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:2
+[crowd_2_6_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 533 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:5
+640 910 900 0 889 533 | 417 474 993 200 597 657 | 15 | 5 BreathSeal 1:3, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:4
+640 910 900 0 889 533 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 BreathSeal 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Wisdom -2:3
+640 910 900 0 889 523 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 BreathSeal 1:1, 6 tension 1, 6 Blindness 1:4, 6 Wisdom -2:2
+640 910 900 0 889 490 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 BreathSeal 1:0, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:3, 6 SpellMirror 1:2, 6 Wisdom -2:1
+640 910 900 0 889 453 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Wisdom -2:0
+[crowd_2_6_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 528 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:4
+640 910 900 0 888 528 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:3
+640 910 900 0 888 528 | 414 471 990 200 594 654 | 11 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Wisdom -2:2
+640 910 900 0 888 518 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:1
+640 910 900 0 888 518 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:2, 6 Wisdom -2:0
+640 910 900 0 888 477 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Blindness 1:1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_6_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 839 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 Wisdom -2:3
+0 910 640 640 910 839 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 Wisdom -2:2
+0 890 640 640 910 839 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 Wisdom -2:1
+0 869 640 640 910 839 | 200 591 654 411 474 987 | 15 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Wisdom -2:0
+0 869 640 640 910 839 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0
+0 869 640 640 910 839 | 200 588 648 405 471 981 | 12 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0
+[crowd_2_6_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 839 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 Wisdom -2:3
+0 910 640 640 910 839 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 Wisdom -2:2
+0 890 640 640 910 839 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 Wisdom -2:1
+0 869 640 640 910 839 | 200 591 654 411 474 987 | 15 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Wisdom -2:0
+0 869 640 640 910 839 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0
+0 869 640 640 910 839 | 200 588 648 405 471 981 | 12 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0
+[crowd_2_7_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 603 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 850 603 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 900 0 798 571 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 900 0 647 564 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 900 0 647 564 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:2
+640 910 1 0 647 1 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_7_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 613 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 582 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 900 0 860 555 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 900 0 684 548 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 900 0 684 548 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+640 910 1 0 684 1 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_7_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 606 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 571 | 417 474 993 200 597 657 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 900 0 854 546 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1
+640 910 900 0 705 539 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1
+640 910 900 0 705 323 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+640 910 1 0 705 1 | 408 468 981 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_2_7_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 617 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 583 | 417 474 993 200 597 657 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+640 910 900 0 844 556 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:0, 6 tension 1
+640 910 900 0 698 549 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 6 tension 1
+640 910 900 0 698 343 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:3
+640 910 900 0 698 343 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 DeepBreath 1:0
+[crowd_2_7_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 633 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 604 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 859 577 640 910 900 | 200 591 657 414 474 990 | 15 | 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 713 498 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0
+0 713 498 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:1, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 594 498 640 910 1 | 200 588 648 405 471 981 | 14 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_7_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 633 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 599 640 910 900 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 862 574 640 910 900 | 200 591 657 414 474 990 | 15 | 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 693 501 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0
+0 693 501 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 693 451 640 910 1 | 200 588 648 405 471 981 | 14 | 1 SpellMirror 1:1, 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_8_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 179 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 179 0 910 640 | 417 474 993 200 597 657 | 14 | 5 Sleep 1:1, 5 SpellMirror 1:1, 6 Sleep 1:4
+640 910 179 0 910 640 | 414 471 990 200 597 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 Sleep 1:0, 5 SpellMirror 1:0, 6 Paralysis 1:1
+640 910 179 0 910 640 | 414 471 987 200 597 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 5 Poison 1:0, 6 Poison 1:0, 6 Paralysis 1:0
+640 910 179 0 854 600 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0
+640 910 179 0 741 520 | 408 468 981 200 594 636 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 DeepBreath 1:0
+[crowd_2_8_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Sleep 1:3
+640 910 179 0 910 127 | 414 471 990 200 594 657 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 Paralysis 1:1, 5 SpellMirror 1:0, 6 Paralysis 1:1
+640 910 179 0 910 127 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 Poison 1:0, 5 Paralysis 1:0, 6 Poison 1:0, 6 Paralysis 1:0
+640 910 179 0 854 87 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 Poison 2:0, 6 Poison 2:0
+640 910 179 0 741 7 | 408 468 981 200 594 637 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 Poison 2:0, 6 Poison 2:0, 6 DeepBreath 1:0
+[crowd_2_8_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:4, 6 tension 1
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 Sleep 1:2
+640 910 179 0 910 127 | 414 471 990 200 594 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:2, 6 Paralysis 1:2
+640 910 179 0 910 127 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 Poison 1:0, 6 Paralysis 1:1
+640 910 179 0 910 87 | 411 468 984 200 591 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 Poison 2:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:0
+640 910 179 0 797 7 | 408 468 981 200 591 637 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0
+[crowd_2_8_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 14 | 5 Sleep 1:1, 5 SpellMirror 1:1, 6 Sleep 1:3
+640 910 179 0 910 127 | 414 471 990 200 597 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 Sleep 1:0, 5 SpellMirror 1:0, 6 Paralysis 1:4
+640 910 179 0 910 127 | 414 471 987 200 597 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Poison 1:0, 6 Poison 1:0, 6 Paralysis 1:3
+640 910 179 0 854 87 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:2
+640 910 179 0 741 7 | 408 468 981 200 594 634 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:1
+[crowd_2_8_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 384 640 910 179 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 384 640 910 179 | 200 594 657 417 477 993 | 13 | 2 Sleep 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 384 640 910 179 | 200 591 657 414 474 990 | 15 | 1 Paralysis 1:1, 1 SpellMirror 1:5, 2 Paralysis 1:1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 384 640 910 179 | 200 591 657 411 474 987 | 12 | 1 Poison 1:0, 1 Paralysis 1:0, 1 SpellMirror 1:4, 2 Poison 1:0, 2 Paralysis 1:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0
+0 854 344 640 910 179 | 200 591 657 408 471 984 | 12 | 1 Poison 2:0, 1 SpellMirror 1:3, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 741 264 640 910 179 | 200 591 634 405 471 981 | 13 | 1 Poison 2:0, 1 SpellMirror 1:2, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_8_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 384 640 910 179 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 384 640 910 179 | 200 594 657 417 477 993 | 13 | 2 Sleep 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 384 640 910 179 | 200 591 657 414 474 990 | 15 | 1 Paralysis 1:1, 1 SpellMirror 1:5, 2 Paralysis 1:1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 384 640 910 179 | 200 591 657 411 474 987 | 12 | 1 Poison 1:0, 1 Paralysis 1:0, 1 SpellMirror 1:4, 2 Poison 1:0, 2 Paralysis 1:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0
+0 854 344 640 910 179 | 200 591 657 408 471 984 | 12 | 1 Poison 2:0, 1 SpellMirror 1:3, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 741 264 640 910 179 | 200 591 634 405 471 981 | 13 | 1 Poison 2:0, 1 SpellMirror 1:2, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_9_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 999 200 597 633 | 14 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 640 | 417 474 996 200 597 630 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0
+640 910 900 0 910 640 | 414 471 993 200 594 630 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 WeakenedResistance 2:3, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3
+640 910 900 0 910 640 | 414 471 990 200 594 627 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 5 WeakenedResistance 2:2, 6 WeakenedResistance 2:2, 6 Attack -2:4, 6 Defense -2:4, 6 Agility -2:3, 6 Wisdom -2:4
+640 910 900 0 910 640 | 411 468 987 200 591 624 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1
+640 910 900 0 910 640 | 408 468 984 200 591 624 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 Pinned 1:0
+[crowd_2_9_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 999 200 597 632 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 640 | 417 474 996 200 597 629 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0
+640 910 900 0 910 640 | 414 471 993 200 594 629 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3
+640 910 900 0 910 640 | 414 471 990 200 594 626 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 6 WeakenedResistance 2:2, 6 Attack -2:2, 6 Defense -2:5, 6 Agility -2:6, 6 Wisdom -2:4
+640 910 900 0 910 640 | 411 468 987 200 591 623 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2
+640 910 900 0 910 640 | 408 468 984 200 591 623 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 Pinned 1:0
+[crowd_2_9_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 999 200 597 635 | 13 | 5 SpellMirror 1:2, 6 tension 1
+640 910 900 0 910 640 | 417 474 996 200 597 632 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0
+640 910 900 0 910 640 | 414 471 993 200 594 632 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 WeakenedResistance 2:3, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3
+640 910 900 0 910 640 | 414 471 990 200 594 629 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 WeakenedResistance 2:2, 6 WeakenedResistance 2:2, 6 Attack -2:1, 6 Defense -2:5, 6 Agility -2:3, 6 Wisdom -2:3
+640 910 900 0 910 640 | 411 468 987 200 591 626 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0
+640 910 900 0 910 640 | 408 468 984 200 591 626 | 11 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 Pinned 1:0
+[crowd_2_9_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 999 200 597 631 | 13 | 5 SpellMirror 1:3, 6 tension 1
+640 910 900 0 910 640 | 417 474 996 200 597 628 | 11 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 Stun 2:0
+640 910 900 0 910 640 | 414 471 993 200 594 628 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:1, 6 WeakenedResistance 2:4
+640 910 900 0 910 640 | 414 471 990 200 594 625 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3, 6 Attack -2:1, 6 Defense -2:3, 6 Agility -2:6, 6 Wisdom -2:3
+640 910 900 0 910 640 | 411 468 987 200 591 622 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2
+640 910 900 0 910 640 | 408 468 984 200 591 622 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 Pinned 1:0
+[crowd_2_9_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 632 417 477 999 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 640 640 910 900 | 200 594 629 417 477 996 | 12 | 2 Stun 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 629 414 474 993 | 14 | 1 SpellMirror 1:2, 2 WeakenedResistance 2:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 640 640 910 900 | 200 591 626 411 474 990 | 16 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 2:2, 2 ActionWard 1:0, 2 Attack -2:4, 2 Defense -2:4, 2 Agility -2:3, 2 Wisdom -2:4, 4 tension 1, 4 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 623 408 471 987 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 620 405 471 984 | 13 | 1 Pinned 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_9_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 632 417 477 999 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2
+0 910 640 640 910 900 | 200 594 629 417 477 996 | 12 | 2 Stun 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 629 414 474 993 | 14 | 1 SpellMirror 1:2, 2 WeakenedResistance 2:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 910 640 640 910 900 | 200 591 626 411 474 990 | 16 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 2:2, 2 ActionWard 1:0, 2 Attack -2:4, 2 Defense -2:4, 2 Agility -2:3, 2 Wisdom -2:4, 4 tension 1, 4 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 623 408 471 987 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 910 640 640 910 900 | 200 588 620 405 471 984 | 13 | 2 Pinned 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_10_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:1, 6 DanceSeal 1:3
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:3
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:2, 6 CriticalWard 1:3
+640 910 900 0 910 556 | 411 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 DanceSeal 1:0, 6 BreathSeal 1:1, 6 SpellMirror 1:2, 6 CriticalWard 1:2
+640 910 900 0 910 453 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:1, 6 CriticalWard 1:1
+[crowd_2_10_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:3, 6 Stun 3:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 DanceSeal 1:3
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:1, 6 DanceSeal 1:2, 6 BreathSeal 1:3
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:2, 6 CriticalWard 1:3
+640 910 900 0 910 551 | 411 468 984 200 591 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 ActionWard 1:0, 6 DanceSeal 1:0, 6 BreathSeal 1:1, 6 SpellMirror 1:5, 6 CriticalWard 1:2
+640 910 900 0 910 443 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 ActionWard 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:4, 6 CriticalWard 1:1
+[crowd_2_10_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 14 | 5 DanceSeal 1:6, 5 SpellMirror 1:1, 6 DanceSeal 1:5
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 DanceSeal 1:5, 5 SpellMirror 1:0, 6 DanceSeal 1:4, 6 BreathSeal 1:3
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 DanceSeal 1:4, 6 DanceSeal 1:3, 6 BreathSeal 1:2, 6 CriticalWard 1:3
+640 910 900 0 910 552 | 411 468 984 200 591 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 DanceSeal 1:3, 5 ActionWard 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:1, 6 SpellMirror 1:4, 6 CriticalWard 1:2
+640 910 900 0 910 440 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 DanceSeal 1:2, 5 ActionWard 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:0, 6 SpellMirror 1:3, 6 CriticalWard 1:1
+[crowd_2_10_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 |
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:1, 6 DanceSeal 1:4
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 DanceSeal 1:3, 6 BreathSeal 1:3
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:2, 6 CriticalWard 1:6
+640 910 900 0 910 558 | 411 468 984 200 591 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 ActionWard 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:1, 6 SpellMirror 1:2, 6 CriticalWard 1:5
+640 910 900 0 910 558 | 408 468 984 200 591 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 DanceSeal 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:1, 6 CriticalWard 1:4
+[crowd_2_10_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 13 | 2 Stun 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 910 640 640 910 900 | 200 594 660 417 477 993 | 13 | 2 DanceSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 660 414 474 990 | 14 | 1 BreathSeal 1:3, 1 SpellMirror 1:5, 2 tension 1, 2 DanceSeal 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 910 640 640 910 900 | 200 591 657 411 474 987 | 12 | 1 BreathSeal 1:2, 1 SpellMirror 1:4, 2 tension 1, 2 DanceSeal 1:1, 2 CriticalWard 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 892 640 640 910 900 | 200 588 654 408 471 984 | 14 | 1 BreathSeal 1:1, 1 SpellMirror 1:3, 2 tension 1, 2 DanceSeal 1:0, 2 CriticalWard 1:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 892 630 640 910 900 | 200 588 651 405 471 984 | 16 | 1 BreathSeal 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 CriticalWard 1:4, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_2_10_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 |
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 13 | 2 Stun 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:3
+0 910 640 640 910 900 | 200 594 660 417 477 993 | 13 | 2 DanceSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0
+0 910 640 640 910 900 | 200 591 660 414 474 990 | 14 | 1 SpellMirror 1:5, 2 tension 1, 2 DanceSeal 1:2, 2 BreathSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1
+0 910 640 640 910 900 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 DanceSeal 1:1, 2 BreathSeal 1:2, 2 CriticalWard 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0
+0 892 640 640 910 900 | 200 588 654 408 471 984 | 14 | 1 SpellMirror 1:3, 2 tension 1, 2 DanceSeal 1:0, 2 BreathSeal 1:1, 2 CriticalWard 1:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0
+0 892 630 640 910 900 | 200 588 651 405 471 984 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 BreathSeal 1:0, 2 CriticalWard 1:4, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_1_0_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 480 495 531 594 651 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+1 910 900 640 910 640 | 200 477 492 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+1 910 900 640 910 640 | 200 477 489 525 591 648 | 14 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_0_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 11 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_0_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+1 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:5
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 14 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:4, 6 DeepBreath 1:0
+[crowd_1_0_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 6 tension 1
+0 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 11 | 1 SpellMirror 1:1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_0_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 15 | 5 SpellMirror 1:2
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 15 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 21 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0
+640 910 640 0 910 900 | 534 591 654 200 480 495 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0
+640 910 640 1 910 900 | 531 588 651 200 477 492 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0
+640 910 640 1 910 900 | 528 588 648 200 477 489 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_1_0_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 15 | 5 SpellMirror 1:2
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 15 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 21 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0
+640 910 640 0 910 900 | 534 591 654 200 474 990 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0
+640 910 640 1 910 900 | 531 588 651 200 471 987 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0
+640 910 640 1 910 900 | 528 588 648 200 471 984 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0
+[crowd_1_1_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 13 | 1 SpellMirror 1:0, 2 Attack 2:1, 2 Defense 2:6, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 13 | 1 Agility 2:3, 2 Attack 2:0, 2 Defense 2:5, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_1_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 18 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:4, 2 Attack 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:2, 2 Attack 2:1, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 12 | 1 SpellMirror 1:1, 2 Attack 2:0, 2 Defense 2:2, 2 Agility 2:3, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_1_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:2, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:0, 2 Attack 2:3, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 13 | 2 Attack 2:2, 2 Defense 2:2, 2 Agility 2:6, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_1_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 17 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:3, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:1, 2 Attack 2:2, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 12 | 1 SpellMirror 1:0, 2 Attack 2:1, 2 Defense 2:2, 2 Agility 2:5, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0
+[crowd_1_1_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 17 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack 2:4
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 5 Attack 1:1, 6 Attack 2:2
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 5 Attack 1:0, 6 Attack 2:1, 6 Defense 2:3
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack 2:0, 6 Defense 2:2, 6 Agility 2:3
+[crowd_1_1_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 17 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack 2:4
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 5 Attack 1:1, 6 Attack 2:2
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 5 Attack 1:0, 6 Attack 2:1, 6 Defense 2:3
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack 2:0, 6 Defense 2:2, 6 Agility 2:3
+[crowd_1_2_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 14 | 2 Wisdom 2:6, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 12 | 1 BreathBarrier 2:3, 2 Wisdom 2:5, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 BreathBarrier 2:2, 2 FortifiedResistance 1:3, 2 Wisdom 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 BreathBarrier 2:1, 1 DeepBreath 1:0, 2 FortifiedResistance 1:2, 2 Wisdom 2:3, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 1 BreathBarrier 2:0, 2 FortifiedResistance 1:1, 2 Wisdom 2:2, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 FortifiedResistance 1:0, 2 PreparedRevival 1:0, 2 Wisdom 2:1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind
+[crowd_1_2_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:3, 1 Wisdom 2:1, 2 BreathBarrier 2:2, 2 FortifiedResistance 1:5, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:1, 2 FortifiedResistance 1:4, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:1, 2 BreathBarrier 2:0, 2 FortifiedResistance 1:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 1 SpellMirror 1:0, 2 FortifiedResistance 1:2, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind
+[crowd_1_2_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 Wisdom 2:1, 2 BreathBarrier 2:2, 2 FortifiedResistance 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:1, 2 FortifiedResistance 1:5, 4 tension 1, 4 ActionWard 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 2 BreathBarrier 2:0, 2 FortifiedResistance 1:4, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 FortifiedResistance 1:3, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind
+[crowd_1_2_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 Wisdom 2:1, 2 BreathBarrier 2:5, 2 FortifiedResistance 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:4, 2 FortifiedResistance 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 2 BreathBarrier 2:3, 2 FortifiedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 BreathBarrier 2:2, 2 FortifiedResistance 1:0, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind
+[crowd_1_2_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2, 6 Wisdom 2:2
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 BreathBarrier 2:3, 6 Wisdom 2:1
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 BreathBarrier 2:2, 6 FortifiedResistance 1:5, 6 Wisdom 2:0
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 6 BreathBarrier 2:1, 6 FortifiedResistance 1:4
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 6 BreathBarrier 2:0, 6 FortifiedResistance 1:3, side 1 headwind
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 FortifiedResistance 1:2, 6 PreparedRevival 1:0, side 1 headwind
+[crowd_1_2_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2, 6 Wisdom 2:3
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 BreathBarrier 2:3, 6 Wisdom 2:2
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 BreathBarrier 2:2, 6 FortifiedResistance 1:5, 6 Wisdom 2:1
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 6 BreathBarrier 2:1, 6 FortifiedResistance 1:4, 6 Wisdom 2:0
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 6 BreathBarrier 2:0, 6 FortifiedResistance 1:3, side 1 headwind
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 FortifiedResistance 1:2, 6 PreparedRevival 1:0, side 1 headwind
+[crowd_1_3_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 14 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1
+0 888 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1
+[crowd_1_3_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1
+0 910 798 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+[crowd_1_3_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 2 PreparedHealing 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1
+0 888 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1
+[crowd_1_3_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 |
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1
+0 887 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1
+[crowd_1_3_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:4, 6 PreparedHealing 1:0
+640 910 640 0 910 900 | 537 594 657 200 477 996 | 10 | 2 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0
+640 910 640 0 910 798 | 534 591 657 200 474 996 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:2
+[crowd_1_3_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 |
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:4, 6 PreparedHealing 1:0
+640 910 640 0 910 900 | 537 594 657 200 477 996 | 10 | 2 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0
+640 910 640 0 910 798 | 534 591 657 200 474 996 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:2
 [golden]
-296 0 246 260 103 201 | 197 200 200 200 197 200 | 38 |
-296 90 182 260 139 257 | 197 200 197 197 194 197 | 23 | 0 Sleep 1:0, 2 Poison 1:0, 6 Attack 2:2
-235 90 0 260 21 199 | 197 197 194 197 191 197 | 26 | 1 SpellMirror 1:3, 6 Attack 2:1
-156 0 400 260 21 199 | 194 197 194 194 191 197 | 19 | 6 Attack 2:0
+292 0 120 260 100 204 | 197 200 200 200 197 200 | 41 |
+243 90 85 260 84 172 | 194 200 197 197 194 197 | 39 | 0 Sleep 1:3, 2 Poison 1:0, 6 Attack 2:4
+187 90 0 260 19 172 | 194 197 197 197 191 197 | 22 | 0 Sleep 1:2, 1 SpellMirror 1:2, 6 Attack 2:3
+57 0 0 260 19 172 | 194 197 197 194 191 197 | 19 | 0 Sleep 1:1, 6 Attack 2:2

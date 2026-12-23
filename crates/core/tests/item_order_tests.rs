@@ -1,3 +1,7 @@
+use playdqmj1_core::formats::tables::ai::{
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_BLOCK_BYTES, AI_TARGET_ALLY_LEN,
+    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+};
 use playdqmj1_core::formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
@@ -62,11 +66,25 @@ fn an_item_order_and_its_event_cross_the_protocol() -> TestResult {
     let mut items = b"ITEM\x02\0\0\0".to_vec();
     items.extend([0; 2 * 92]);
     items[8 + 92 + 1] = 100;
-    let rules = BattleRules::new(DamageTable::parse(&damage)?, TokugiTable::parse(&tokugi)?)?
-        .with_items(
-            DamageItemTable::parse(&damage_items)?,
-            ItemTable::parse(&items)?,
-        );
+    let mind = [0; AI_INTEL_LEN];
+    let minds = AiTables::parse(
+        &mind[..AI_ACTION_LEN],
+        &mind[..AI_CORRECT_LEN],
+        &mind,
+        &mind[..AI_PATTERN_BLOCK_BYTES],
+        &mind[..AI_TARGET_ALLY_LEN],
+        &mind[..AI_TARGET_ENEMY_LEN],
+        &mind[..AI_TARGET_ITEM_LEN],
+    )?;
+    let rules = BattleRules::new(
+        DamageTable::parse(&damage)?,
+        TokugiTable::parse(&tokugi)?,
+        &minds,
+    )?
+    .with_items(
+        DamageItemTable::parse(&damage_items)?,
+        ItemTable::parse(&items)?,
+    );
     let fighters = [FighterSpec::default()];
     let side = |stock: &[ItemStack]| -> TestResult<TeamSpec<'_>> {
         Ok(TeamSpec {

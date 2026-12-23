@@ -1,7 +1,9 @@
+use playdqmj1_formats::tables::ai::AiTables;
 use playdqmj1_formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_formats::tables::item::ItemTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 
+use crate::aim::Aims;
 use crate::error::SimError;
 use crate::events::ActionKind;
 use crate::family::item::ItemRule;
@@ -41,11 +43,16 @@ pub(crate) struct Item {
 pub struct BattleRules<'a> {
     damage: DamageTable<'a>,
     tokugi: TokugiTable<'a>,
+    aims: Aims<'a>,
     items: Option<(DamageItemTable<'a>, ItemTable<'a>)>,
 }
 
 impl<'a> BattleRules<'a> {
-    pub fn new(damage: DamageTable<'a>, tokugi: TokugiTable<'a>) -> Result<Self, SimError> {
+    pub fn new(
+        damage: DamageTable<'a>,
+        tokugi: TokugiTable<'a>,
+        minds: &AiTables<'a>,
+    ) -> Result<Self, SimError> {
         for (name, rows) in [("DamageTbl", damage.len()), ("TokugiDataTbl", tokugi.len())] {
             if rows < SKILL_COUNT {
                 return Err(SimError::IncompleteCatalog { name, rows });
@@ -54,6 +61,7 @@ impl<'a> BattleRules<'a> {
         let rules = Self {
             damage,
             tokugi,
+            aims: Aims::new(minds)?,
             items: None,
         };
         for tokugi_id in IMPOSED_SKILLS {
@@ -70,6 +78,10 @@ impl<'a> BattleRules<'a> {
     ) -> Self {
         self.items = Some((damage_items, items));
         self
+    }
+
+    pub(crate) const fn aims(&self) -> Aims<'a> {
+        self.aims
     }
 
     pub(crate) fn skill(&self, tokugi_id: u8) -> Result<Skill, SimError> {

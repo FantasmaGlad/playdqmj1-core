@@ -318,13 +318,46 @@ fn an_incomplete_catalog_makes_no_rules() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let build = |damage, tokugi| -> Result<_, Fault> {
         let (damage, tokugi) = (DamageTable::parse(damage)?, TokugiTable::parse(tokugi)?);
-        Ok(BattleRules::new(damage, tokugi).map(|_| ()))
+        Ok(BattleRules::new(damage, tokugi, &tables.minds()?).map(|_| ()))
     };
     let short = |name| Err(SimError::IncompleteCatalog { name, rows: 255 });
     let (damage, tokugi) = (&tables.damage[..], &tables.tokugi[..]);
     assert_eq!(build(damage, tokugi)?, Ok(()));
     assert_eq!(build(&damage[..255 * 8], tokugi)?, short("DamageTbl"));
     assert_eq!(build(damage, &tokugi[..255 * 40])?, short("TokugiDataTbl"));
+    Ok(())
+}
+
+#[test]
+fn an_unknown_aiming_routine_makes_no_rules() -> Result<(), Fault> {
+    let refusal = |name, rows| Err(SimError::IncompleteCatalog { name, rows });
+    let build = |tables: &Tables| -> Result<_, Fault> {
+        let damage = DamageTable::parse(&tables.damage)?;
+        let tokugi = TokugiTable::parse(&tables.tokugi)?;
+        Ok(BattleRules::new(damage, tokugi, &tables.minds()?).map(|_| ()))
+    };
+    let mut tables = Tables::synthetic();
+    tables.aims_by_wit[7 * 5 + 4] = 148;
+    assert_eq!(build(&tables)?, Ok(()));
+    tables.aims_by_wit[7 * 5 + 4] = 149;
+    assert_eq!(build(&tables)?, refusal("AI_TargetSelectAllyTbl", 7));
+    let mut tables = Tables::synthetic();
+    tables.aims_by_instinct[255 * 3 + 2] = u8::MAX;
+    assert_eq!(build(&tables)?, refusal("AI_TargetSelectEnemyTbl", 255));
+    Ok(())
+}
+
+#[test]
+fn an_instinct_goes_from_zero_to_two() -> Result<(), Fault> {
+    let mut state = started()?;
+    let before = state;
+    let refused = Err(SimError::InvalidMind { slot: 4 });
+    assert_eq!(state.set_instinct(4, 3), refused);
+    let nobody = Err(SimError::InactiveSlot { slot: 3 });
+    assert_eq!(state.set_instinct(3, 1), nobody);
+    assert_eq!(state, before);
+    assert_eq!(state.set_instinct(4, 2), Ok(()));
+    assert_ne!(state.state_digest(), before.state_digest());
     Ok(())
 }
 
@@ -337,6 +370,7 @@ fn a_catalog_supports_every_skill_the_engine_imposes() -> Result<(), Fault> {
         let made = BattleRules::new(
             DamageTable::parse(&tables.damage)?,
             TokugiTable::parse(&tables.tokugi)?,
+            &tables.minds()?,
         );
         let expected = if imposed.contains(&tokugi_id) {
             Err(SimError::UnsupportedFormula {
@@ -357,6 +391,7 @@ fn an_item_needs_the_item_catalog() -> Result<(), Fault> {
     let bare = BattleRules::new(
         DamageTable::parse(&tables.damage)?,
         TokugiTable::parse(&tables.tokugi)?,
+        &tables.minds()?,
     )?;
     assert_eq!(
         validate_order(&started()?, &give(3, 1, 0), &bare),

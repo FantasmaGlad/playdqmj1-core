@@ -233,10 +233,10 @@ fn two_identical_battles_share_their_log_and_digest() -> Result<(), Fault> {
 }
 
 const GOLDEN_DIGESTS: [u64; 4] = [
-    1_844_979_893_410_834_418,
-    18_441_870_493_918_477_050,
-    4_411_651_295_083_703_765,
-    17_573_200_170_821_954_943,
+    7_510_801_074_237_004_612,
+    345_685_339_038_561_220,
+    10_179_479_793_818_074_261,
+    424_812_696_986_326_856,
 ];
 
 fn digest_after(scene: &Scene, tables: &Tables) -> Result<(BattleState, u64), Fault> {
@@ -253,6 +253,7 @@ fn the_digest_covers_a_learned_skill() -> Result<(), Fault> {
     let mut tables = Tables::synthetic();
     tables.damage.copy_within(9 * 8..10 * 8, 10 * 8);
     tables.tokugi.copy_within(9 * 40..10 * 40, 10 * 40);
+    tables.aims_by_wit.copy_within(9 * 5..10 * 5, 10 * 5);
     let lesson = |skill| {
         let pupil = FighterSpec {
             agility: 900,

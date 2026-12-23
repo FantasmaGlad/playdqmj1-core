@@ -54,6 +54,68 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
 }
 
 #[test]
+fn a_mind_that_any_foe_would_fell_defends_three_times_out_of_four() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let ai = script.tables()?;
+    let plain = AiMind {
+        tactic: 3,
+        instinct: 0,
+    };
+    let start = |wisdom, value: u32| {
+        let doomed = FighterSpec {
+            wisdom,
+            max_hp: 5,
+            ..fighter(&[])
+        };
+        let teams = [vec![doomed], vec![fighter(&[]); 2]];
+        Scene::new("doomed", (3, value.wrapping_mul(0x9E37_79B1)), teams).start()
+    };
+    let mut defences = 0;
+    for value in 0..64 {
+        let mut state = start(21, value)?;
+        let drawn = state.generator().next_u32();
+        let choice = choose_skill(&mut state, 0, plain, &ai, &rules)?;
+        let defends = drawn & 3 != 0;
+        let expected = if defends {
+            ActionKind::Defend
+        } else {
+            ActionKind::Attack
+        };
+        assert_eq!((choice.order.kind, choice.score), (expected, None));
+        defences += usize::from(defends);
+        let choice = choose_skill(&mut start(20, value)?, 0, plain, &ai, &rules)?;
+        assert_eq!(choice.order.kind, ActionKind::Attack);
+    }
+    assert!((1..64).contains(&defences));
+    Ok(())
+}
+
+#[test]
+fn a_mind_that_fells_two_foes_never_defends() -> Result<(), Fault> {
+    let tables = Tables::synthetic();
+    let rules = tables.rules()?;
+    let script = Script::new(&[]);
+    let mind = AiMind {
+        tactic: 3,
+        instinct: 0,
+    };
+    let frail = FighterSpec {
+        max_hp: 5,
+        ..fighter(&[])
+    };
+    for value in 0..32u32 {
+        let teams = [vec![frail], vec![frail; 2]];
+        let mut state =
+            Scene::new("slayer", (3, value.wrapping_mul(0x9E37_79B1)), teams).start()?;
+        let choice = choose_skill(&mut state, 0, mind, &script.tables()?, &rules)?;
+        assert_eq!(choice.order.kind, ActionKind::Attack);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_chosen_order_is_always_accepted() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;

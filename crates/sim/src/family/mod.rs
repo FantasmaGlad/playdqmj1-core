@@ -118,6 +118,13 @@ impl Rule {
         }
     }
 
+    pub const fn hunted_family(self) -> Option<u8> {
+        match self {
+            Self::Physical(blow) => blow.hunted_family,
+            _ => None,
+        }
+    }
+
     pub const fn walks_side(self) -> bool {
         matches!(self, Self::Ailment(Ailment::Weakness(_)))
     }

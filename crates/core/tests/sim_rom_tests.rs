@@ -29,6 +29,7 @@ fn parse_rules<'a>(rom: &Rom<'a>) -> Result<BattleRules<'a>, Fault> {
     Ok(BattleRules::new(
         DamageTable::parse(table(rom, "DamageTbl.bin")?)?,
         TokugiTable::parse(table(rom, "TokugiDataTbl.bin")?)?,
+        &parse_minds(rom)?,
     )?
     .with_items(
         DamageItemTable::parse(table(rom, "DamageItemTbl.bin")?)?,
