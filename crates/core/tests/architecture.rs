@@ -19,13 +19,14 @@ impl Dependencies {
     }
 
     fn enter(&mut self, header: &str) -> String {
-        let mut parts = header.rsplit('.').map(str::trim);
+        let bare = |part: &str| part.trim().trim_matches(['"', '\'']).to_owned();
+        let mut parts = header.rsplit('.').map(bare);
         let last = parts.next().unwrap_or_default();
-        if let Some(set) = parts.next().and_then(|table| self.of_kind(table)) {
-            set.insert(last.trim_matches(['"', '\'']).to_owned());
+        if let Some(set) = parts.next().and_then(|table| self.of_kind(&table)) {
+            set.insert(last);
             return String::new();
         }
-        last.to_owned()
+        last
     }
 
     fn parse(manifest: &str) -> Result<Self, String> {
@@ -38,7 +39,8 @@ impl Dependencies {
             }
             let unreadable = || format!("unreadable line {line:?}");
             if let Some(header) = line.strip_prefix('[') {
-                let header = header.strip_suffix(']').ok_or_else(unreadable)?;
+                let header = header.strip_suffix(']').filter(|name| !name.contains('\\'));
+                let header = header.ok_or_else(unreadable)?;
                 section = deps.enter(header);
                 continue;
             }
@@ -80,6 +82,8 @@ fn a_dependency_is_seen_in_every_form() {
         "[dependencies]\na.workspace = true\n",
         "[dependencies.a]\nversion = \"1\"\npath = \"../a\"\n",
         "[ dependencies . \"a\" ]\nversion = \"1\"\n",
+        "[\"dependencies\".a]\nversion = \"1\"\n",
+        "['dependencies']\na = \"1\"\n",
         "[target.'cfg(unix)'.dependencies]\na = \"1\"\n",
         "[target.'cfg(unix)'.dependencies.a]\nversion = \"1\"\n",
     ] {
@@ -95,6 +99,7 @@ fn a_dependency_is_seen_in_every_form() {
         "[target]\n'cfg(target_os = \"linux\")'.dependencies.a = { path = \"../a\" }\n",
         "[target]\n'cfg(unix)' = { dependencies = { a = \"1\" } }\n",
         "\"depend\\u0065ncies\".a = \"1\"\n",
+        "[\"depend\\u0065ncies\".a]\nversion = \"1\"\n",
     ] {
         assert!(read(manifest).is_err(), "{manifest}");
     }
