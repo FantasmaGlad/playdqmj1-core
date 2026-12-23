@@ -15,6 +15,7 @@ pub fn all() -> Vec<Scene> {
         victory_stops_the_turn(),
         zero_health_after_a_swept_riposte(),
         mutual_fall(),
+        mutual_fall_in_solo(),
     ]
 }
 
@@ -172,6 +173,12 @@ pub fn zero_health_after_a_swept_riposte() -> Scene {
     )
     .turn(&[attack(0, 4)])
     .turn(&[attack(1, 4)])
+}
+
+pub fn mutual_fall_in_solo() -> Scene {
+    let mut scene = mutual_fall().in_solo();
+    scene.name = "mutual_fall_in_solo";
+    scene
 }
 
 pub fn mutual_fall() -> Scene {

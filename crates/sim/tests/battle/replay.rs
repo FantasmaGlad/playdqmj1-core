@@ -2,9 +2,10 @@ use std::fmt::Write as _;
 
 use playdqmj1_sim::{
     BattleLog, BattleState, Effect, FighterSpec, LogEvent, MAX_VITALITY, MonsterView, SideView,
-    StatKind, Traits, resolve_turn,
+    StatKind, Traits, resolve_turn, score_skill,
 };
 
+use crate::fixture::minds::judgement;
 use crate::fixture::tables::Tables;
 use crate::fixture::{Fault, Scene, attack, cast, defend, fighter};
 use crate::scenes;
@@ -63,6 +64,24 @@ fn snapshot(state: &BattleState, draws: u32) -> Result<String, Fault> {
         .to_owned())
 }
 
+fn judged(scene: &Scene, turn: usize, state: &BattleState) -> Result<String, Fault> {
+    let tables = Tables::synthetic();
+    let (rules, minds) = (tables.rules()?, tables.minds()?);
+    let mut text = String::new();
+    if let Some(asked) = judgement(scene, turn, state) {
+        write!(text, " | {} thinks", asked.slot)?;
+        for skill in asked.skills {
+            let mut state = *state;
+            let before = state.generator().counter;
+            let seen = score_skill(&mut state, asked.slot, asked.mind, skill, &minds, &rules)?;
+            let score = seen.score.unwrap_or(i16::MIN);
+            let draws = state.generator().counter.wrapping_sub(before);
+            write!(text, " {score}:{draws}")?;
+        }
+    }
+    Ok(text)
+}
+
 #[test]
 fn every_scene_reproduces_the_observed_battle() -> Result<(), Fault> {
     let scenes = scenes::all();
@@ -79,6 +98,7 @@ fn every_scene_reproduces_the_observed_battle() -> Result<(), Fault> {
             assert_eq!(summary.turn, turn, "{name}");
             assert_eq!(summary.digest, report.state.state_digest(), "{name}");
             let seen = snapshot(&report.state, summary.draws)?;
+            let seen = format!("{seen}{}", judged(scene, index, &report.state)?);
             assert_eq!(seen, expected, "{name}, turn {turn}");
         }
     }
@@ -233,10 +253,10 @@ fn two_identical_battles_share_their_log_and_digest() -> Result<(), Fault> {
 }
 
 const GOLDEN_DIGESTS: [u64; 4] = [
-    7_510_801_074_237_004_612,
-    345_685_339_038_561_220,
-    10_179_479_793_818_074_261,
-    424_812_696_986_326_856,
+    15_681_277_981_465_293_612,
+    14_506_109_966_503_284_964,
+    13_725_927_929_557_432_481,
+    6_427_072_207_516_958_162,
 ];
 
 fn digest_after(scene: &Scene, tables: &Tables) -> Result<(BattleState, u64), Fault> {

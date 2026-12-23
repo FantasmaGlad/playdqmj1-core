@@ -72,7 +72,7 @@ fn first_or(slots: Slots, fallback: u8) -> u8 {
 impl Engine<'_, '_> {
     pub fn pick_target(&mut self, slot: u8, skill: &Skill) -> Result<u8, SimError> {
         let (columns, column) = if self.uses_enemy_column(slot) {
-            (INSTINCTS, self.fighter(slot).instinct)
+            (INSTINCTS, self.fighter(slot).scripted.instinct())
         } else {
             (WITS, wit(self.fighter(slot).base.wisdom))
         };

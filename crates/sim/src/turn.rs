@@ -1,3 +1,4 @@
+use crate::ai::TurnMinds;
 use crate::effects::Effect;
 use crate::engine::{Engine, Step};
 use crate::error::SimError;
@@ -5,7 +6,7 @@ use crate::events::ActionKind;
 use crate::fighter::Marks;
 use crate::initiative::{Entry, Lineup, item_score};
 use crate::report::{BattleLog, BattleOrder, LogEvent};
-use crate::rules::{BattleRules, SKILL_ATTACK, SKILL_RELEASED_HEALING, SKILL_RELEASED_REVIVAL};
+use crate::rules::{BattleRules, SKILL_ATTACK};
 use crate::skill::Scope;
 use crate::state::{BattleState, MAX_SLOTS, item_slot, side_of};
 use crate::validate::validate_plan;
@@ -25,17 +26,37 @@ pub fn resolve_turn(
     rules: &BattleRules<'_>,
     log: &mut BattleLog,
 ) -> Result<TurnSummary, SimError> {
-    validate_plan(state, orders, rules)?;
-    let mut next = *state;
+    resolve(state, orders, None, rules, log)
+}
+
+pub fn resolve_turn_with_minds(
+    state: &mut BattleState,
+    orders: &[BattleOrder],
+    minds: &TurnMinds<'_>,
+    rules: &BattleRules<'_>,
+    log: &mut BattleLog,
+) -> Result<TurnSummary, SimError> {
+    resolve(state, orders, Some(minds), rules, log)
+}
+
+fn resolve(
+    state: &mut BattleState,
+    orders: &[BattleOrder],
+    minds: Option<&TurnMinds<'_>>,
+    rules: &BattleRules<'_>,
+    log: &mut BattleLog,
+) -> Result<TurnSummary, SimError> {
     log.clear();
-    let (turn, before) = (next.turn, next.generator().counter);
-    let mut engine = Engine {
-        state: &mut next,
-        rules,
-        log,
-        chosen: [SKILL_ATTACK; MAX_SLOTS],
-    };
-    engine.run_turn(orders)?;
+    let decided = minds.map_or([None; MAX_SLOTS], |minds| minds.minds);
+    validate_plan(state, orders, rules, &decided)?;
+    let mut next = *state;
+    let mut engine = Engine::new(&mut next, rules, log);
+    engine.minds = minds;
+    if let Err(error) = engine.run_turn(orders) {
+        log.clear();
+        return Err(error);
+    }
+    let (turn, before) = (state.turn, state.generator().counter);
     *state = next;
     Ok(TurnSummary {
         turn,
@@ -74,7 +95,14 @@ impl Engine<'_, '_> {
     }
 
     fn aim_plan(&mut self, plan: &mut Plan) -> Step {
-        for order in plan.iter_mut().flatten() {
+        for slot in (0u8..).take(MAX_SLOTS) {
+            let own = self.plan_for(slot)?;
+            let decided = own.is_some();
+            let entry = &mut plan[usize::from(slot)];
+            *entry = own.or(*entry);
+            let Some(order) = entry.as_mut() else {
+                continue;
+            };
             if let ActionKind::Item(item_id) = order.kind {
                 if self.rules.item(item_id)?.scope != Scope::Single {
                     let side = self.standing_members(side_of(order.target));
@@ -83,19 +111,15 @@ impl Engine<'_, '_> {
                 self.chosen[usize::from(order.actor)] = item_id;
                 continue;
             }
-            let slot = order.actor;
-            let released = if self.has(slot, Effect::PreparedRevival) {
-                Some(SKILL_RELEASED_REVIVAL)
-            } else if self.has(slot, Effect::PreparedHealing) {
-                Some(SKILL_RELEASED_HEALING)
-            } else {
-                None
-            };
+            let released = self.released_skill(slot);
             let skill_id = released.or(order.kind.skill_id()).unwrap_or(SKILL_ATTACK);
             self.chosen[usize::from(slot)] = skill_id;
             let skill = self.skill_of(slot, skill_id)?;
             if released.is_some() {
                 self.release(slot);
+            }
+            if decided && released.is_none() {
+                continue;
             }
             if skill.swings_weapon() && skill.spread {
                 let foes = self.standing_members(1 - side_of(slot));

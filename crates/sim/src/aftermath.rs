@@ -50,6 +50,7 @@ impl Engine<'_, '_> {
                 Ok(())
             }
             Some(Rule::Death(Doom::Sacrifice) | Rule::Revival(Revival::WholeSide)) => {
+                self.fighter_mut(deed.target).marks.set(Marks::HURT);
                 self.fighter_mut(actor).hp = 0;
                 self.drop_if_spent(actor)
             }

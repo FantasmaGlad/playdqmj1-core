@@ -1,11 +1,13 @@
 pub mod aims;
 pub mod catalog;
 pub mod events;
+pub mod minds;
 pub mod tables;
 
 use playdqmj1_sim::{
-    ActionKind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleState, FighterSpec,
-    Inventory, ItemStack, PrngState, SimError, SkillList, TeamSpec, TurnSummary, resolve_turn,
+    ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleState, FighterSpec,
+    FoeScript, Inventory, ItemStack, PrngState, SimError, SkillList, TeamSpec, TurnMinds,
+    TurnSummary, resolve_turn_with_minds,
 };
 use tables::Tables;
 
@@ -21,7 +23,9 @@ pub struct Scene {
     pub teams: [Vec<FighterSpec>; 2],
     pub items: [Vec<ItemStack>; 2],
     pub turns: Vec<Vec<BattleOrder>>,
-    pub instinct: u8,
+    pub scripts: Vec<FoeScript>,
+    pub minds: [Option<AiMind>; 8],
+    pub judged: bool,
 }
 
 pub struct Report {
@@ -88,7 +92,9 @@ impl Scene {
             teams,
             items: [Vec::new(), Vec::new()],
             turns: Vec::new(),
-            instinct: 0,
+            scripts: Vec::new(),
+            minds: [None; 8],
+            judged: false,
         }
     }
 
@@ -110,10 +116,46 @@ impl Scene {
     pub fn turn(mut self, orders: &[BattleOrder]) -> Self {
         let mut orders = orders.to_vec();
         if let Ok(Report { state, .. }) = self.play() {
-            orders.extend(idlers(&state, &orders));
+            let idle = idlers(&state, &orders).into_iter();
+            orders.extend(idle.filter(|order| self.minds[usize::from(order.actor)].is_none()));
         }
         self.turns.push(orders);
         self
+    }
+
+    pub fn think(mut self, slot: u8, tactic: u8) -> Self {
+        self.minds[usize::from(slot)] = Some(AiMind { tactic });
+        self
+    }
+
+    pub fn minds_of(&self, state: &BattleState) -> [Option<AiMind>; 8] {
+        let mut minds = self.minds;
+        for (slot, mind) in (0..).zip(&mut minds) {
+            if state.foe_view(slot).is_none_or(|view| !view.alive) {
+                *mind = None;
+            }
+        }
+        minds
+    }
+
+    pub fn resolve(
+        &self,
+        state: &mut BattleState,
+        orders: &[BattleOrder],
+        tables: &Tables,
+        log: &mut BattleLog,
+    ) -> Result<TurnSummary, Fault> {
+        let minds = TurnMinds {
+            tables: tables.minds()?,
+            minds: self.minds_of(state),
+        };
+        let resolved = resolve_turn_with_minds(state, orders, &minds, &tables.rules()?, log);
+        Ok(resolved.map_err(|error| format!("{}: {error}", self.name))?)
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.play()
+            .is_ok_and(|report| report.state.winner().is_some())
     }
 
     pub fn up_to(&self, count: usize) -> Self {
@@ -132,21 +174,21 @@ impl Scene {
         };
         let prng = BattlePrng::new(seed, seed);
         let mut state = BattleState::start(self.mode, prng, [team(0)?, team(1)?])?;
-        for (slot, _) in (4..).zip(&self.teams[1]) {
-            state.set_instinct(slot, self.instinct)?;
+        let scripts = self.scripts.iter().copied();
+        let scripts = scripts.chain(std::iter::repeat(FoeScript::default()));
+        for ((slot, _), script) in (4..).zip(&self.teams[1]).zip(scripts) {
+            state.set_script(slot, script)?;
         }
         Ok(state)
     }
 
     pub fn play(&self) -> Result<Report, Fault> {
         let tables = Tables::synthetic();
-        let rules = tables.rules()?;
         let mut state = self.start()?;
         let mut turns = Vec::new();
         for orders in &self.turns {
             let mut log = BattleLog::new();
-            let summary = resolve_turn(&mut state, orders, &rules, &mut log)
-                .map_err(|error| format!("{}: {error}", self.name))?;
+            let summary = self.resolve(&mut state, orders, &tables, &mut log)?;
             turns.push((summary, log));
         }
         Ok(Report { state, turns })

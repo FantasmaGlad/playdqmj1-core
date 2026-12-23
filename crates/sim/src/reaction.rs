@@ -57,7 +57,7 @@ impl Engine<'_, '_> {
             || (deed.skill.has(Flags::SHROUDED) && self.has(slot, Effect::Shroud))
     }
 
-    fn is_thrown_back(&self, deed: &Deed, slot: u8) -> bool {
+    pub fn is_thrown_back(&self, deed: &Deed, slot: u8) -> bool {
         let hit = deed.seen(slot);
         !self.stops(deed, slot) && hit.kind != HitKind::Absorb && hit.turned
     }

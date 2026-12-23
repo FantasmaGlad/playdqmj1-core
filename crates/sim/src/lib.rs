@@ -38,7 +38,8 @@ pub mod view;
 mod vitality;
 
 pub use ai::{
-    AiChoice, AiMind, AiScore, choose_skill, choose_target, score_skill, supports_ai_condition,
+    AiChoice, AiMind, AiScore, FoeScript, SCRIPT_ACTIONS, SCRIPT_PATTERNS, TurnMinds, choose_skill,
+    choose_target, score_skill, supports_ai_condition,
 };
 pub use effects::{
     ActiveEffect, EFFECT_COUNT, Effect, EffectSet, MAX_EFFECT_TURNS, STAGE_LIMIT, STAT_COUNT,
@@ -70,6 +71,6 @@ pub use state::{
     item_slot,
 };
 pub use teams::{BattleWinner, MAX_LEVEL, MAX_VITALITY};
-pub use turn::{TurnSummary, resolve_turn};
+pub use turn::{TurnSummary, resolve_turn, resolve_turn_with_minds};
 pub use validate::{validate_order, validate_orders};
 pub use view::{FoeView, MonsterView, SideView};

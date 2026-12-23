@@ -118,15 +118,10 @@ pub fn resolve_scout_attempt(
     rules: &BattleRules<'_>,
     log: &mut BattleLog,
 ) -> Result<ScoutResult, SimError> {
+    log.clear();
     validate_party(state, party, target.slot)?;
     let mut next = *state;
-    log.clear();
-    let mut engine = Engine {
-        state: &mut next,
-        rules,
-        log,
-        chosen: [SKILL_ATTACK; MAX_SLOTS],
-    };
+    let mut engine = Engine::new(&mut next, rules, log);
     let mut total_bp = 0u16;
     for &slot in party {
         total_bp = total_bp

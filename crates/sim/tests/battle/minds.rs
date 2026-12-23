@@ -1,6 +1,7 @@
 use playdqmj1_sim::{
-    ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, FighterSpec, PrngState,
-    SimError, choose_skill, resolve_turn, score_skill, validate_order,
+    ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleState, FighterSpec,
+    Inventory, PrngState, SimError, TeamSpec, choose_skill, resolve_turn, score_skill,
+    validate_order,
 };
 
 use crate::fixture::catalog;
@@ -21,10 +22,7 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
     let script = Script::new(&[(0, 40, 0)]).correct(66, 2, 25);
-    let mind = AiMind {
-        tactic: 2,
-        instinct: 0,
-    };
+    let mind = AiMind { tactic: 2 };
     let mut state = duel().start()?;
     let choice = choose_skill(&mut state, 0, mind, &script.tables()?, &rules)?;
     assert_eq!(
@@ -36,17 +34,18 @@ fn a_choice_keeps_the_best_score_and_draws_for_each_tie() -> Result<(), Fault> {
         .correct(32, 2, -1)
         .correct(61, 2, -1)
         .correct(66, 2, -1)
-        .correct(IDLE, 2, -1);
+        .correct(IDLE, 2, -1)
+        .correct(218, 2, -1);
     let mut state = duel().start()?;
     let before = state.generator().counter;
     let choice = choose_skill(&mut state, 0, mind, &refused.tables()?, &rules)?;
     assert_eq!((choice.order, choice.score), (attack(0, 4), None));
     assert_eq!(
         state.generator().counter - before,
-        pairs(5) + pairs(28) + TARGET_DRAW
+        pairs(6) + pairs(27) + TARGET_DRAW
     );
     let mut state = duel().start()?;
-    let plain = AiMind { tactic: 3, ..mind };
+    let plain = AiMind { tactic: 3 };
     let choice = choose_skill(&mut state, 0, plain, &script.tables()?, &rules)?;
     assert_eq!((choice.order, choice.score), (attack(0, 4), None));
     assert_eq!(state.generator().counter - before, TARGET_DRAW);
@@ -59,10 +58,7 @@ fn a_mind_that_any_foe_would_fell_defends_three_times_out_of_four() -> Result<()
     let rules = tables.rules()?;
     let script = Script::new(&[]);
     let ai = script.tables()?;
-    let plain = AiMind {
-        tactic: 3,
-        instinct: 0,
-    };
+    let plain = AiMind { tactic: 3 };
     let start = |wisdom, value: u32| {
         let doomed = FighterSpec {
             wisdom,
@@ -97,10 +93,7 @@ fn a_mind_that_fells_two_foes_never_defends() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let rules = tables.rules()?;
     let script = Script::new(&[]);
-    let mind = AiMind {
-        tactic: 3,
-        instinct: 0,
-    };
+    let mind = AiMind { tactic: 3 };
     let frail = FighterSpec {
         max_hp: 5,
         ..fighter(&[])
@@ -150,7 +143,6 @@ fn a_chosen_order_is_always_accepted() -> Result<(), Fault> {
                 if state.foe_view(slot).is_some_and(|view| view.alive) {
                     let mind = AiMind {
                         tactic: seed.to_le_bytes()[0] % 4,
-                        instinct: 0,
                     };
                     let choice = choose_skill(&mut state, slot, mind, &ai, &rules)?;
                     assert_eq!(choice.order.actor, slot);
@@ -201,10 +193,7 @@ fn a_mind_without_a_playable_action_changes_nothing() -> Result<(), Fault> {
     let ai = script.tables()?;
     let mut state = duel().in_solo().start()?;
     let before = state;
-    let plain = AiMind {
-        tactic: 3,
-        instinct: 0,
-    };
+    let plain = AiMind { tactic: 3 };
     let choice = choose_skill(&mut state, 0, plain, &ai, &rules);
     assert_eq!(choice, Err(SimError::UnsupportedInSolo { tokugi_id: 0 }));
     assert_eq!(state, before);
@@ -237,26 +226,20 @@ fn a_mind_outside_the_tables_is_refused() -> Result<(), Fault> {
     let ai = script.tables()?;
     let mut state = duel().start()?;
     let before = state;
-    for mind in [
-        AiMind {
-            tactic: 4,
-            instinct: 0,
-        },
-        AiMind {
-            tactic: 0,
-            instinct: 3,
-        },
-    ] {
-        assert_eq!(
-            choose_skill(&mut state, 0, mind, &ai, &rules),
-            Err(SimError::InvalidMind { slot: 0 })
-        );
-    }
+    assert_eq!(
+        choose_skill(&mut state, 0, AiMind { tactic: 4 }, &ai, &rules),
+        Err(SimError::InvalidMind { slot: 0 })
+    );
     assert_eq!(
         choose_skill(&mut state, 3, AiMind::default(), &ai, &rules),
         Err(SimError::InactiveSlot { slot: 3 })
     );
-    let mut wild = duel().in_solo().start()?;
+    let foes = [fighter(&[])];
+    let team = TeamSpec {
+        fighters: &foes,
+        items: Inventory::default(),
+    };
+    let mut wild = BattleState::start(BattleMode::Solo, *state.prng(), [team, team])?;
     assert_eq!(
         choose_skill(&mut wild, 4, AiMind::default(), &ai, &rules),
         Err(SimError::ScriptedFighter { slot: 4 })

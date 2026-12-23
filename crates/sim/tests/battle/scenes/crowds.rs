@@ -1,4 +1,4 @@
-use playdqmj1_sim::{BattleOrder, FighterSpec, Traits};
+use playdqmj1_sim::{BattleOrder, FighterSpec, FoeScript, Traits};
 
 use crate::fixture::aims::AIMS;
 use crate::fixture::catalog::SKILLS;
@@ -7,7 +7,7 @@ use crate::fixture::{Scene, attack, cast, defend, fighter};
 const WISDOMS: [u16; 4] = [10, 200, 500, 800];
 const INSTINCTS: [u8; 2] = [1, 2];
 const LESSON: usize = 6;
-const SET_ASIDE: [u8; 6] = [31, 38, 41, 81, 244, 245];
+const SET_ASIDE: [u8; 7] = [30, 31, 38, 41, 81, 244, 245];
 const STEALING_SKILLS: [u8; 2] = [110, 111];
 const STANCES: [u8; 9] = [69, 147, 148, 149, 179, 66, 220, 173, 180];
 const ALLY: u8 = 1;
@@ -104,6 +104,9 @@ fn play(scene: Scene, lesson: &[u8], own: u8, side: u8) -> Scene {
     let killer = if side == FOE { own + 1 } else { other + 1 };
     let mut scene = scene.turn(&[attack(killer, fallen)]);
     for (turn, &skill) in lesson.iter().enumerate() {
+        if scene.is_over() {
+            break;
+        }
         let mut orders = vec![cast(own + 2, skill, fallen)];
         for slot in [own, own + 1, other, other + 1, other + 2] {
             orders.push(stance(slot, turn));
@@ -133,7 +136,9 @@ fn crowd(name: &'static str, lesson: &[u8], side: u8, wisdom: u16) -> Scene {
         witness(6),
     ];
     let seed = (u32::from(wisdom), 0x6C07_8965 ^ u32::from(lesson[0]) << 16);
-    play(Scene::new(name, seed, [own, foes]), lesson, 0, side)
+    let mut scene = Scene::new(name, seed, [own, foes]);
+    scene.judged = true;
+    play(scene, lesson, 0, side)
 }
 
 fn mirrored(name: &'static str, lesson: &[u8], side: u8, instinct: u8) -> Scene {
@@ -145,6 +150,10 @@ fn mirrored(name: &'static str, lesson: &[u8], side: u8, instinct: u8) -> Scene 
     let mut scene = crowd(name, &lesson, side, 200).in_solo();
     scene.teams.reverse();
     scene.turns.clear();
-    scene.instinct = instinct;
+    let script = FoeScript {
+        instinct,
+        ..FoeScript::default()
+    };
+    scene.scripts = vec![script; 3];
     play(scene, &lesson, 4, side)
 }

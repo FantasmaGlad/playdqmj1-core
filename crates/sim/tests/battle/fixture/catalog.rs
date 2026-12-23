@@ -61,6 +61,7 @@ const STANCE: u32 = Flag::PRIORITY | Flag::SHROUDED;
 
 const FIRE: u8 = 1;
 const ICE: u8 = 2;
+const DEATH: u8 = 13;
 const AILMENT: u8 = 14;
 const RESISTIBLE: [u8; 2] = [5, 5];
 const CERTAIN: [u8; 2] = [1, 1];
@@ -194,6 +195,11 @@ pub const SKILLS: &[SkillRow] = &[
     spell(1, 2),
     grouped(spell(9, 10)),
     ailment(29, 26, CHARM),
+    walking(SkillRow {
+        element: DEATH,
+        categories: [10, 9],
+        ..ailment(30, 27, CHARM)
+    }),
     walking(ailment(31, 28, CHARM)),
     healing(32, 29),
     healing(34, 31),

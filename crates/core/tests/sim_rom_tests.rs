@@ -186,10 +186,9 @@ fn a_fighter_chooses_a_skill_from_the_rom_tables() -> Result<(), Fault> {
     let choice = choose_skill(&mut state, 0, AiMind::default(), &minds, &rules)?;
     let expected = order(0, 4, ActionKind::Skill(1));
     assert_eq!((choice.order, choice.score), (expected, Some(226)));
-    let mut chosen = PrngState::new(0x4294, 0xB3E5_8EE0);
-    chosen.next_u32();
+    let chosen = PrngState::new(0x4277, 0xDD6A_059F);
     assert_eq!(state.prng().solo, chosen);
     let known = (0..320).filter(|&id| supports_ai_condition(id)).count();
-    assert_eq!(known, 58);
+    assert_eq!(known, 235);
     Ok(())
 }

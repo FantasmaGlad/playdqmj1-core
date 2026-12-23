@@ -29,6 +29,11 @@ impl Hit {
         }
     }
 
+    pub const fn doom(&mut self) {
+        self.kind = HitKind::Death;
+        self.landed = true;
+    }
+
     pub fn cancel(&mut self) {
         self.amount = 0;
         self.landed = false;

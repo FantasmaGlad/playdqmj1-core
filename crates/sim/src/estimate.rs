@@ -64,6 +64,7 @@ impl Engine<'_, '_> {
         let sighted = self.state.trail.target;
         let mut scratch = Deed::new(actor, sighted, *skill);
         let armed = self.weapon_bonus(&mut scratch, actor, target, target, raised)?;
+        self.doomed[usize::from(target)] |= scratch.seen(target).landed;
         let amount = match skill.rule {
             Some(Rule::Physical(blow)) => blow.estimated(armed, self.fighter(target).family),
             Some(Rule::Level(LevelForce::Flat)) => {

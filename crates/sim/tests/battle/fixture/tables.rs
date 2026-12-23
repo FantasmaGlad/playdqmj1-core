@@ -7,9 +7,10 @@ use playdqmj1_sim::BattleRules;
 use super::Fault;
 use super::aims::AIMS;
 use super::catalog::{ITEMS, SKILLS};
+use super::minds::{action_classes, corrections, patterns};
 
 pub const UNSUPPORTED_FORMULA: u8 = 250;
-const IDLE_MIND: [u8; 2_560] = [0; 2_560];
+const INTEL_SIZE: usize = 2_560;
 
 #[derive(Clone, Copy)]
 pub struct SkillRow {
@@ -47,6 +48,10 @@ pub struct Tables {
     pub items: Vec<u8>,
     pub aims_by_wit: Vec<u8>,
     pub aims_by_instinct: Vec<u8>,
+    pub action: Vec<u8>,
+    pub correct: Vec<u8>,
+    pub intel: Vec<u8>,
+    pub pattern: Vec<u8>,
 }
 
 fn write_halves(record: &mut [u8], offset: usize, values: &[i16]) {
@@ -120,18 +125,22 @@ impl Tables {
             items,
             aims_by_wit,
             aims_by_instinct,
+            action: action_classes(),
+            correct: corrections(),
+            intel: vec![1; INTEL_SIZE],
+            pattern: patterns(),
         }
     }
 
     pub fn minds(&self) -> Result<AiTables<'_>, Fault> {
         Ok(AiTables::parse(
-            &IDLE_MIND[..256],
-            &IDLE_MIND[..2_048],
-            &IDLE_MIND,
-            &IDLE_MIND[..240],
+            &self.action,
+            &self.correct,
+            &self.intel,
+            &self.pattern,
             &self.aims_by_wit,
             &self.aims_by_instinct,
-            &IDLE_MIND[..32],
+            &[0; 32],
         )?)
     }
 

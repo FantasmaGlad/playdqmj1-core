@@ -37,10 +37,7 @@ fn a_rule_beyond_the_fighters_wit_is_skipped() -> Result<(), Fault> {
 #[test]
 fn a_varied_tactic_never_repeats_the_last_skill() -> Result<(), Fault> {
     let script = Script::new(&[(0, 5, 0)]);
-    let mind = |tactic| AiMind {
-        tactic,
-        instinct: 0,
-    };
+    let mind = |tactic| AiMind { tactic };
     let mut state = duel().turn(&[cast(0, WATCHED_SKILL, 4)]).play()?.state;
     assert_eq!(score(&mut state, &script, mind(1))?, Ok(rated(None, 0)));
     assert_eq!(score(&mut state, &script, mind(0))?, Ok(rated(Some(5), 0)));
@@ -89,10 +86,26 @@ fn conditions_follow_the_battlefield() -> Result<(), Fault> {
 }
 
 #[test]
+fn an_ally_short_of_mana_for_its_heavy_spells_is_watched() -> Result<(), Fault> {
+    for (skill, expected) in [(81, true), (82, false)] {
+        let short = FighterSpec {
+            max_mp: 20,
+            ..fighter(&[skill])
+        };
+        let teams = [vec![fighter(&[WATCHED_SKILL]), short], vec![fighter(&[])]];
+        let state = Scene::new("short", (1, 2), teams).start()?;
+        assert_eq!(holds(&state, 66)?, expected, "skill {skill}");
+    }
+    Ok(())
+}
+
+#[test]
 fn unsupported_conditions_stay_reported() {
     let supported = (0..320).filter(|&id| supports_ai_condition(id)).count();
-    assert_eq!(supported, 58);
-    assert!(!supports_ai_condition(276));
+    assert_eq!(supported, 235);
+    for id in [252, 253, 267] {
+        assert!(!supports_ai_condition(id), "condition {id}");
+    }
 }
 
 #[test]

@@ -1,3 +1,4 @@
+use crate::ai::Scripted;
 use crate::digest::Fnv1a64;
 use crate::effects::{Effect, EffectSet, StageSet};
 use crate::spec::{FighterSpec, MAX_KNOWN_SKILLS, SkillList, Traits};
@@ -27,6 +28,7 @@ impl Marks {
     pub const MEMORIZED: u8 = 1 << 4;
     pub const REVIVAL_GRANTED: u8 = 1 << 5;
     pub const TURN_DONE: u8 = 1 << 6;
+    pub const HURT: u8 = 1 << 7;
 
     pub const fn has(self, mark: u8) -> bool {
         self.0 & mark != 0
@@ -67,7 +69,7 @@ pub(crate) struct Fighter {
     pub skills: SkillList,
     pub learned: Option<u8>,
     pub last_skill: Option<u8>,
-    pub instinct: u8,
+    pub scripted: Scripted,
     pub effects: EffectSet,
     pub stages: StageSet,
     pub tension: u8,
@@ -108,7 +110,7 @@ impl Fighter {
             skills: spec.skills,
             learned: None,
             last_skill: None,
-            instinct: 0,
+            scripted: Scripted::default(),
             effects: EffectSet::EMPTY,
             stages: StageSet::default(),
             tension: 0,
@@ -214,7 +216,6 @@ impl Fighter {
             self.learned.unwrap_or(0),
             u8::from(self.last_skill.is_some()),
             self.last_skill.unwrap_or(0),
-            self.instinct,
         ]);
         hasher.write_halves(&[
             self.species_id,
@@ -230,6 +231,7 @@ impl Fighter {
             self.current.agility,
             self.current.wisdom,
         ]);
+        self.scripted.hash_into(hasher);
         hasher.write(&self.resistances);
         hasher.write(&self.traits.bits().to_le_bytes());
         hasher.write(&self.skills.as_slice().len().to_le_bytes()[..1]);

@@ -10,6 +10,7 @@ use crate::family::item::ItemRule;
 use crate::skill::{Scope, Skill};
 
 pub(crate) const SKILL_ATTACK: u8 = 0;
+pub(crate) const SKILL_MEMORIZE: u8 = 197;
 pub(crate) const SKILL_DEFEND: u8 = 218;
 pub(crate) const SKILL_PSYCHE_UP: u8 = 220;
 pub(crate) const SKILL_STRIKE_FRIEND: u8 = 233;

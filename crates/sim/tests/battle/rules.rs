@@ -396,6 +396,13 @@ fn the_turn_counter_wraps() -> Result<(), Fault> {
 }
 
 #[test]
+fn a_player_who_falls_with_a_solo_foe_is_beaten() -> Result<(), Fault> {
+    let state = turns::mutual_fall_in_solo().play()?.state;
+    assert_eq!(state.winner(), Some(BattleWinner::Side(1)));
+    Ok(())
+}
+
+#[test]
 fn two_sides_that_fall_together_draw() -> Result<(), Fault> {
     let report = turns::mutual_fall().play()?;
     assert_eq!(report.state.winner(), Some(BattleWinner::Draw));

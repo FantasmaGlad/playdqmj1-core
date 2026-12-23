@@ -73,6 +73,7 @@ impl BattleState {
             (true, true) => None,
             (true, false) => Some(BattleWinner::Side(0)),
             (false, true) => Some(BattleWinner::Side(1)),
+            (false, false) if self.mode.is_solo() => Some(BattleWinner::Side(1)),
             (false, false) => Some(BattleWinner::Draw),
         }
     }
