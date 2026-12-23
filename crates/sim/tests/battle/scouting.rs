@@ -149,6 +149,7 @@ fn a_faulty_party_is_refused_without_a_draw() -> Result<(), Fault> {
     ] {
         let mut after = state;
         let mut log = BattleLog::new();
+        log.push(LogEvent::Left { target: 6 })?;
         assert_eq!(
             resolve_scout_attempt(&mut after, party, target, &rules, &mut log),
             Err(fault)

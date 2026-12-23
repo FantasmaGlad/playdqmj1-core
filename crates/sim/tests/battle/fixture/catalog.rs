@@ -59,6 +59,9 @@ const BREATH: u32 = Flag::BREATH
     | Flag::MEMORABLE;
 const STANCE: u32 = Flag::PRIORITY | Flag::SHROUDED;
 
+pub const RELUCTANT: u8 = 62;
+pub const TARDY: u8 = 36;
+pub const SET_APART: [u8; 2] = [RELUCTANT, TARDY];
 const FIRE: u8 = 1;
 const ICE: u8 = 2;
 const DEATH: u8 = 13;
@@ -74,6 +77,7 @@ const fn skill(id: u8, formula: u8) -> SkillRow {
         side: 2,
         spread: false,
         cost: 3,
+        kind: 0,
         enemy: [0, 0],
         player: [0, 0],
         wisdom: [0, 0],
@@ -222,6 +226,11 @@ pub const SKILLS: &[SkillRow] = &[
     ailment(58, 55, CHARM),
     walking(ailment(60, 57, CHARM)),
     ailment(61, 58, CHARM),
+    walking(ailment(RELUCTANT, 59, CHARM)),
+    SkillRow {
+        kind: 3,
+        ..grouped(healing(TARDY, 33))
+    },
     ailment(63, 60, CHARM),
     ailment(64, 61, CHARM),
     stance(66, 63, CHARM & !Flag::MIRRORED),

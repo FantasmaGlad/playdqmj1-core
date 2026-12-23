@@ -2,11 +2,12 @@ use playdqmj1_formats::tables::ai::{AI_PATTERN_RULES, AI_RULE_TERMINATOR};
 use playdqmj1_sim::{AiMind, BattleState, supports_ai_condition};
 
 use super::Scene;
-use super::catalog::SKILLS;
+use super::catalog::{RELUCTANT, SET_APART, SKILLS};
 
 pub const CLASSES: u8 = 7;
 const CONDITIONS: u16 = 320;
 const RULE_SIZE: usize = 6;
+const NEVER_ENOUGH: i16 = -30_000;
 const MEMBERS: [u8; 6] = [0, 1, 2, 4, 5, 6];
 
 pub struct Judgement {
@@ -20,7 +21,13 @@ pub fn action_classes() -> Vec<u8> {
 }
 
 pub fn corrections() -> Vec<u8> {
-    let value = |id: i16, tactic: i16| (id * 37 + tactic * 11) % 60;
+    let value = |id: i16, tactic: i16| {
+        if id == i16::from(RELUCTANT) {
+            NEVER_ENOUGH
+        } else {
+            (id * 37 + tactic * 11) % 60
+        }
+    };
     (0..256)
         .flat_map(|id| (0..4).flat_map(move |tactic| value(id, tactic).to_le_bytes()))
         .collect()
@@ -58,7 +65,7 @@ pub fn judgement(scene: &Scene, turn: usize, state: &BattleState) -> Option<Judg
         let row: Vec<u8> = SKILLS
             .iter()
             .map(|row| row.id)
-            .filter(|id| id % CLASSES == class)
+            .filter(|id| id % CLASSES == class && !SET_APART.contains(id))
             .collect();
         row.get((turn * 3 + usize::from(slot) + scene.name.len()) % row.len().max(1))
             .copied()

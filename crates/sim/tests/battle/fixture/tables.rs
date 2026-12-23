@@ -20,6 +20,7 @@ pub struct SkillRow {
     pub side: u8,
     pub spread: bool,
     pub cost: i16,
+    pub kind: u8,
     pub enemy: [i16; 2],
     pub player: [i16; 2],
     pub wisdom: [i16; 2],
@@ -70,6 +71,7 @@ fn write_skill(damage: &mut [u8], tokugi: &mut [u8], row: &SkillRow) {
     damage[id * 8] = row.formula;
     damage[id * 8 + 4] = row.reach;
     let record = &mut tokugi[id * 40..id * 40 + 40];
+    record[4] = row.kind;
     record[5] = row.side;
     record[6] = u8::from(row.spread);
     write_halves(record, 2, &[row.cost]);

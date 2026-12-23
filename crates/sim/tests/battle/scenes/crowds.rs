@@ -1,7 +1,7 @@
 use playdqmj1_sim::{BattleOrder, FighterSpec, FoeScript, Traits};
 
 use crate::fixture::aims::AIMS;
-use crate::fixture::catalog::SKILLS;
+use crate::fixture::catalog::{SET_APART, SKILLS};
 use crate::fixture::{Scene, attack, cast, defend, fighter};
 
 const WISDOMS: [u16; 4] = [10, 200, 500, 800];
@@ -38,7 +38,7 @@ fn aimed_at(side: u8) -> Vec<u8> {
         .filter(|row| row.side == side && row.id != 0 && known(row.id))
         .map(|row| row.id)
         .collect();
-    skills.retain(|id| !SET_ASIDE.contains(id));
+    skills.retain(|id| !SET_ASIDE.contains(id) && !SET_APART.contains(id));
     skills
 }
 

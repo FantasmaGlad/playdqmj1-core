@@ -4,6 +4,7 @@ pub mod blows;
 pub mod crowds;
 pub mod doubts;
 pub mod edges;
+pub mod encores;
 pub mod golden;
 pub mod items;
 pub mod minded;
@@ -12,6 +13,7 @@ pub mod recovery;
 pub mod relays;
 pub mod stances;
 pub mod turns;
+pub mod watches;
 
 use crate::fixture::Scene;
 
@@ -30,6 +32,8 @@ pub fn all() -> Vec<Scene> {
     scenes.extend(minded::all());
     scenes.extend(doubts::all());
     scenes.extend(relays::all());
+    scenes.extend(encores::all());
+    scenes.extend(watches::all());
     scenes.push(golden::battle());
     scenes
 }
