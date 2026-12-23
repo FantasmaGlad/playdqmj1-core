@@ -8,7 +8,7 @@ use crate::coded::coded_enum;
 use crate::error::ProtoError;
 use crate::events::{Events, read_events, write_events};
 use crate::identity::{KeyId, Nickname, read_nickname, write_nickname};
-use crate::seed::{COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN};
+use crate::seed::{COMMITMENT_LEN, TURN_DIGEST_LEN};
 use crate::sides::{winner_code, winner_from_code};
 
 const NO_WINNER: u8 = 3;
@@ -78,7 +78,6 @@ pub struct MatchEnded {
     pub winner: Option<BattleWinner>,
     pub reason: MatchEndReason,
     pub turns: u16,
-    pub seed: [u8; SEED_LEN],
     pub ratings: Option<[RatingChange; 2]>,
 }
 
@@ -206,7 +205,6 @@ pub(crate) fn write_match_ended(w: &mut Writer<'_>, ended: &MatchEnded) -> Resul
     w.write_u8(ended.winner.map_or(Ok(NO_WINNER), winner_code)?)?;
     w.write_u8(ended.reason.as_u8())?;
     w.write_u16(ended.turns)?;
-    w.write_slice(&ended.seed)?;
     w.write_bool(ended.ratings.is_some())?;
     for change in ended.ratings.iter().flatten() {
         w.write_i16(change.before)?;
@@ -224,7 +222,6 @@ pub(crate) fn read_match_ended(r: &mut Reader<'_>) -> Result<MatchEnded, ProtoEr
         },
         reason: MatchEndReason::from_raw(r.read_u8()?)?,
         turns: r.read_u16()?,
-        seed: r.read_array()?,
         ratings: if r.read_bool()? {
             Some([read_rating(r)?, read_rating(r)?])
         } else {

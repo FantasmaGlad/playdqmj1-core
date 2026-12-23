@@ -278,7 +278,7 @@ fn match_frames_out_of_range_are_refused() -> TestResult {
             (9, 0, ProtoError::InvalidMatchEndReason(0)),
             (9, 6, ProtoError::InvalidOutcome),
             (9, 7, ProtoError::InvalidMatchEndReason(7)),
-            (44, 2, ProtoError::InvalidBool(2)),
+            (12, 2, ProtoError::InvalidBool(2)),
         ],
     );
     assert_server_refusals(

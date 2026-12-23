@@ -1,8 +1,9 @@
 use playdqmj1_formats::tables::growth::DamageTable;
 use playdqmj1_formats::tables::skill::TokugiTable;
 use playdqmj1_sim::{
-    ActionKind, BattleLog, BattleOrder, BattleRules, BattleState, LogEvent, LostCause, SimError,
-    resolve_turn, validate_order, validate_orders,
+    ActionKind, AiMind, BattleLog, BattleOrder, BattleRules, BattleState, FoeScript, LogEvent,
+    LostCause, SimError, TurnMinds, resolve_turn, resolve_turn_with_minds, validate_order,
+    validate_orders,
 };
 
 use crate::fixture::tables::Tables;
@@ -132,11 +133,10 @@ fn refuse(state: &BattleState, orders: &[BattleOrder], fault: SimError) -> Resul
     let mut after = *state;
     let mut log = BattleLog::new();
     log.push(LogEvent::Left { target: 6 })?;
-    let before = log.clone();
     let outcome = resolve_turn(&mut after, orders, &tables.rules()?, &mut log);
     assert_eq!(outcome, Err(fault));
     assert_eq!(after, *state);
-    assert_eq!(log, before);
+    assert_eq!(log, BattleLog::new());
     Ok(())
 }
 
@@ -173,6 +173,52 @@ fn a_refused_plan_draws_nothing_and_changes_nothing() -> Result<(), Fault> {
         &[attack(0, 4), attack(1, 4)],
         SimError::FallenActor { slot: 1 },
     )
+}
+
+fn think_in(state: &mut BattleState, tables: &Tables, slots: &[u8]) -> Result<BattleLog, Fault> {
+    let mut minds = [None; 8];
+    for &slot in slots {
+        minds[usize::from(slot)] = Some(AiMind::default());
+    }
+    let mut log = BattleLog::new();
+    log.push(LogEvent::Left { target: 6 })?;
+    let minds = TurnMinds {
+        tables: tables.minds()?,
+        minds,
+    };
+    let orders = [attack(4, 0), attack(5, 0)];
+    let outcome = resolve_turn_with_minds(state, &orders, &minds, &tables.rules()?, &mut log);
+    outcome.map(|_| ()).or_else(|error| match error {
+        SimError::MissingCatalog { name: "AiTables" } | SimError::DuplicateActor { slot: 4 } => {
+            Ok(())
+        }
+        error => Err(error),
+    })?;
+    Ok(log)
+}
+
+#[test]
+fn an_error_during_a_turn_leaves_the_state_and_an_empty_log() -> Result<(), Fault> {
+    let teams = [vec![fighter(&[1]), fighter(&[9])], vec![fighter(&[]); 2]];
+    let start = Scene::new("foreign", (5, 0x5A5A_5A5A), teams).start()?;
+    let mut tables = Tables::synthetic();
+    let mut played = start;
+    assert_ne!(think_in(&mut played, &tables, &[0, 1])?, BattleLog::new());
+    assert_eq!(played.turn(), 1);
+    tables.action[9] = 200;
+    let mut state = start;
+    assert_eq!(think_in(&mut state, &tables, &[0, 1])?, BattleLog::new());
+    assert_eq!(state, start);
+    Ok(())
+}
+
+#[test]
+fn a_fighter_that_thinks_takes_no_order() -> Result<(), Fault> {
+    let start = started()?;
+    let mut state = start;
+    let log = think_in(&mut state, &Tables::synthetic(), &[0, 4])?;
+    assert_eq!((state, log), (start, BattleLog::new()));
+    Ok(())
 }
 
 #[test]
@@ -318,13 +364,61 @@ fn an_incomplete_catalog_makes_no_rules() -> Result<(), Fault> {
     let tables = Tables::synthetic();
     let build = |damage, tokugi| -> Result<_, Fault> {
         let (damage, tokugi) = (DamageTable::parse(damage)?, TokugiTable::parse(tokugi)?);
-        Ok(BattleRules::new(damage, tokugi).map(|_| ()))
+        Ok(BattleRules::new(damage, tokugi, &tables.minds()?).map(|_| ()))
     };
     let short = |name| Err(SimError::IncompleteCatalog { name, rows: 255 });
     let (damage, tokugi) = (&tables.damage[..], &tables.tokugi[..]);
     assert_eq!(build(damage, tokugi)?, Ok(()));
     assert_eq!(build(&damage[..255 * 8], tokugi)?, short("DamageTbl"));
     assert_eq!(build(damage, &tokugi[..255 * 40])?, short("TokugiDataTbl"));
+    Ok(())
+}
+
+#[test]
+fn an_unknown_aiming_routine_makes_no_rules() -> Result<(), Fault> {
+    let refusal = |name, rows| Err(SimError::IncompleteCatalog { name, rows });
+    let build = |tables: &Tables| -> Result<_, Fault> {
+        let damage = DamageTable::parse(&tables.damage)?;
+        let tokugi = TokugiTable::parse(&tables.tokugi)?;
+        Ok(BattleRules::new(damage, tokugi, &tables.minds()?).map(|_| ()))
+    };
+    let mut tables = Tables::synthetic();
+    tables.aims_by_wit[7 * 5 + 4] = 148;
+    assert_eq!(build(&tables)?, Ok(()));
+    tables.aims_by_wit[7 * 5 + 4] = 149;
+    assert_eq!(build(&tables)?, refusal("AI_TargetSelectAllyTbl", 7));
+    let mut tables = Tables::synthetic();
+    tables.aims_by_instinct[255 * 3 + 2] = u8::MAX;
+    assert_eq!(build(&tables)?, refusal("AI_TargetSelectEnemyTbl", 255));
+    Ok(())
+}
+
+#[test]
+fn a_foe_script_holds_known_skills_a_pattern_and_an_instinct() -> Result<(), Fault> {
+    let mut state = started()?;
+    let before = state;
+    let mind = |pattern, instinct| FoeScript {
+        pattern,
+        instinct,
+        ..FoeScript::default()
+    };
+    let refused = Err(SimError::InvalidMind { slot: 4 });
+    assert_eq!(state.set_script(4, mind(7, 0)), refused);
+    assert_eq!(state.set_script(4, mind(0, 3)), refused);
+    let nobody = Err(SimError::InactiveSlot { slot: 3 });
+    assert_eq!(state.set_script(3, mind(0, 0)), nobody);
+    let stranger = FoeScript {
+        actions: [0, 0, 0, 0, 0, 199],
+        ..FoeScript::default()
+    };
+    let unknown = Err(SimError::UnknownSkill {
+        slot: 4,
+        tokugi_id: 199,
+    });
+    assert_eq!(state.set_script(4, stranger), unknown);
+    assert_eq!(state, before);
+    assert_eq!(state.set_script(4, mind(6, 2)), Ok(()));
+    assert_ne!(state.state_digest(), before.state_digest());
     Ok(())
 }
 
@@ -337,6 +431,7 @@ fn a_catalog_supports_every_skill_the_engine_imposes() -> Result<(), Fault> {
         let made = BattleRules::new(
             DamageTable::parse(&tables.damage)?,
             TokugiTable::parse(&tables.tokugi)?,
+            &tables.minds()?,
         );
         let expected = if imposed.contains(&tokugi_id) {
             Err(SimError::UnsupportedFormula {
@@ -357,6 +452,7 @@ fn an_item_needs_the_item_catalog() -> Result<(), Fault> {
     let bare = BattleRules::new(
         DamageTable::parse(&tables.damage)?,
         TokugiTable::parse(&tables.tokugi)?,
+        &tables.minds()?,
     )?;
     assert_eq!(
         validate_order(&started()?, &give(3, 1, 0), &bare),
@@ -380,7 +476,7 @@ fn every_validated_plan_of_the_scenes_resolves() -> Result<(), Fault> {
                     scene.name
                 );
             }
-            resolve_turn(&mut state, orders, &rules, &mut BattleLog::new())?;
+            scene.resolve(&mut state, orders, &tables, &mut BattleLog::new())?;
         }
     }
     Ok(())

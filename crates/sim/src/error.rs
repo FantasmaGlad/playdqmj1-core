@@ -117,7 +117,10 @@ impl fmt::Display for SimError {
                 "slot {slot} lacks mp: required {required}, available {available}"
             ),
             Self::IncompleteCatalog { name, rows } => {
-                write!(f, "battle catalog {name} holds only {rows} rows")
+                write!(
+                    f,
+                    "row {rows} of battle catalog {name} is missing or unknown"
+                )
             }
             Self::BattleOver => f.write_str("the battle is already over"),
             Self::InvalidSide { side } => write!(f, "no such side {side}"),

@@ -81,6 +81,7 @@ pub(crate) struct Skill {
     pub id: u8,
     pub rule: Option<Rule>,
     pub formula: u8,
+    pub kind: u8,
     pub scope: Scope,
     pub spread: bool,
     pub restrictions: u8,
@@ -98,6 +99,7 @@ pub(crate) struct Skill {
     pub uses_tension: bool,
     pub level_bonus: bool,
     pub weapon_flags: u16,
+    pub pace: u8,
 }
 
 impl Skill {
@@ -107,6 +109,7 @@ impl Skill {
             id,
             rule: Rule::from_formula(formula),
             formula,
+            kind: entry.raw().get(4).copied().unwrap_or(0),
             scope: Scope::from_raw(reach),
             spread: entry.target_spread() == 1,
             restrictions: entry.ai_restrictions(),
@@ -124,6 +127,7 @@ impl Skill {
             uses_tension: tension & 1 != 0,
             level_bonus: tension & 2 != 0,
             weapon_flags: entry.weapon_flags(),
+            pace: entry.raw().get(0x24).copied().unwrap_or(0),
         }
     }
 
@@ -133,6 +137,18 @@ impl Skill {
 
     pub const fn weapon_has(&self, flag: u16) -> bool {
         self.weapon_flags & flag != 0
+    }
+
+    pub const fn fits_two_actions(&self) -> bool {
+        self.pace & 1 != 0
+    }
+
+    pub const fn is_wise(&self) -> bool {
+        self.wisdom.0 != 0 || self.wisdom.1 != 0
+    }
+
+    pub fn hunted_family(&self) -> Option<u8> {
+        self.rule.and_then(Rule::hunted_family)
     }
 
     pub const fn is_reserved(&self) -> bool {

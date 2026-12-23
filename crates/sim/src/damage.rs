@@ -166,9 +166,7 @@ impl Engine<'_, '_> {
         if !self.succeeds_aimed(&lethal, target, deed.target) {
             return Ok(amount);
         }
-        let hit = deed.hit(slot);
-        hit.kind = HitKind::Death;
-        hit.landed = true;
+        deed.hit(slot).doom();
         Ok(0)
     }
 

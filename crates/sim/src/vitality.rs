@@ -52,7 +52,9 @@ impl Engine<'_, '_> {
             HitKind::Absorb => self.restore(victim, hit.amount, ChangeSource::Absorption),
             HitKind::Death => {
                 if hit.landed {
-                    self.fighter_mut(victim).hp = 0;
+                    let fallen = self.fighter_mut(victim);
+                    fallen.hp = 0;
+                    fallen.marks.set(Marks::HURT);
                 }
                 Ok(())
             }

@@ -14,9 +14,8 @@ use playdqmj1_core::formats::tables::growth::{
 };
 use playdqmj1_core::formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_core::formats::tables::monster::{
-    BTL_ENMY_MAGIC, BTL_MSTR_MAGIC, BattleEnemyTable, BattleMasterTable, ELEMENT_COUNT,
-    ENMY_KIND_MAGIC, FLD_ENMY_MAGIC, FLD_MSTR_MAGIC, FieldEnemyTable, FieldMasterTable, MaxStats,
-    MonsterSpeciesTable,
+    BTL_ENMY_MAGIC, BattleEnemyTable, ELEMENT_COUNT, ENMY_KIND_MAGIC, FLD_ENMY_MAGIC,
+    FieldEnemyTable, MaxStats, MonsterSpeciesTable,
 };
 use playdqmj1_core::formats::tables::skill::{
     SKILL_BONUS_LEN, SKILL_MAGIC, SKILL_POINT_LEVELS, SkillBonusTable, SkillPointTable,
@@ -24,9 +23,6 @@ use playdqmj1_core::formats::tables::skill::{
 };
 use playdqmj1_core::formats::tables::synthesis::{
     CHG_CONTENT_MAGIC, CHG_MNSTR_MAGIC, ChgContentTable, ChgMnstrTable, OMIAI_MAGIC, OmiaiTable,
-};
-use playdqmj1_core::formats::{
-    MessageTable, decode_char, decode_string, encode_char, encode_string,
 };
 
 fn repeated(data: &[u8], len: usize) -> Vec<u8> {
@@ -85,8 +81,6 @@ macro_rules! check_records {
 
 fn fuzz_record_tables(count: usize, data: &[u8]) {
     check_records!(FieldEnemyTable<'_>, FLD_ENMY_MAGIC, 32, count, data);
-    check_records!(BattleMasterTable<'_>, BTL_MSTR_MAGIC, 20, count, data);
-    check_records!(FieldMasterTable<'_>, FLD_MSTR_MAGIC, 4, count, data);
     check_records!(ChgMnstrTable<'_>, CHG_MNSTR_MAGIC, 68, count, data);
     check_records!(ChgContentTable<'_>, CHG_CONTENT_MAGIC, 36, count, data);
     check_records!(OmiaiTable<'_>, OMIAI_MAGIC, 32, count, data);
@@ -147,6 +141,20 @@ fn fuzz_enemies(count: usize, data: &[u8]) {
         assert_eq!(offsets, line(0x44));
         let groups = enemy.map(|e| e.skill_groups());
         assert_eq!(groups, record.map(|r| [r[0x54], r[0x55], r[0x56]]));
+        let habits = enemy.map(|e| [e.instinct(), e.action_pattern(), e.scout_rate()]);
+        assert_eq!(habits, record.map(|r| [r[4] & 7, r[5], r[0x33]]));
+        let actions = enemy.map(|e| e.actions());
+        let written = record.map(|r| [10, 14, 18, 22, 26, 30].map(|at| r[at]));
+        assert_eq!(actions, written);
+        let drops = enemy.map(|e| e.drops().map(|drop| (drop.item, drop.rate)));
+        let written = record.map(|r| [(r[0x20], r[0x22]), (r[0x24], r[0x26])]);
+        assert_eq!(drops, written);
+        let gains = enemy.map(|e| (e.gold(), e.experience(), e.scout_hp()));
+        let written = record.map(|r| (word(r, 0x28), word(r, 0x2C), half(r, 0x40)));
+        assert_eq!(gains, written);
+        let marks = enemy.map(|e| (e.opening_ailment(), e.mark(), e.flags()));
+        let written = record.map(|r| ((r[0x31], r[0x32]), r[0x50], r[0x51] & 0x3F));
+        assert_eq!(marks, written);
     }
 }
 
@@ -175,9 +183,13 @@ fn fuzz_items_and_encounters(count: usize, data: &[u8]) {
             let entry = table.get(index);
             let record = record_bytes(&bytes[8..], 16, index);
             assert_eq!(entry.map(|e| e.raw()), record);
-            let fields = entry.map(|e| (e.group_id(), e.param()));
-            assert_eq!(fields, record.map(|r| (half(r, 8), half(r, 10))));
-            black_box(entry.map(|e| e.map_tag().len()));
+            let fields =
+                entry.map(|e| (e.terrain(), e.is_night(), e.zone(), e.scheme(), e.variant()));
+            assert_eq!(
+                fields,
+                record.map(|r| (r[8], r[9] != 0, half(r, 10), half(r, 12), r[14]))
+            );
+            black_box(entry.map(|e| e.scenery().len()));
         }
     }
 }
@@ -375,28 +387,6 @@ fn fuzz_ai_tables(count: usize, data: &[u8]) {
     }
 }
 
-fn fuzz_text(data: &[u8]) {
-    let decoded = decode_string(data);
-    black_box(encode_string(&decoded));
-    black_box(encode_string(&String::from_utf8_lossy(data)));
-    let glyphs: String = data.iter().filter_map(|&byte| decode_char(byte)).collect();
-    let encoded = encode_string(&glyphs);
-    assert_eq!(encoded.map(|bytes| decode_string(&bytes)), Some(glyphs));
-    for &byte in data {
-        assert!(decode_char(byte).is_none_or(|ch| encode_char(ch) == Some(byte)));
-    }
-    if let Ok(table) = MessageTable::parse(data) {
-        let mut messages: Vec<_> = data.split(|&byte| byte == 0xFF).collect();
-        messages.pop_if(|last| last.is_empty());
-        let parsed: Vec<_> = (0..table.len()).filter_map(|at| table.raw(at)).collect();
-        assert_eq!(parsed, messages);
-        for index in indices(data[0], table.len()) {
-            let written = messages.get(index).map(|raw| decode_string(raw));
-            assert_eq!(table.decode(index), written);
-        }
-    }
-}
-
 fuzz_target!(|data: &[u8]| {
     let [count, body @ ..] = data else {
         return;
@@ -405,7 +395,6 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let count = usize::from(count & 3);
-    fuzz_text(body);
     fuzz_record_tables(count, body);
     fuzz_species(count, body);
     fuzz_enemies(count, body);

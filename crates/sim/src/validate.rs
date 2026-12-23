@@ -1,3 +1,4 @@
+use crate::ai::AiMind;
 use crate::error::SimError;
 use crate::events::ActionKind;
 use crate::family::Rule;
@@ -42,6 +43,7 @@ pub(crate) fn validate_plan(
     state: &BattleState,
     orders: &[BattleOrder],
     rules: &BattleRules<'_>,
+    minds: &[Option<AiMind>; MAX_SLOTS],
 ) -> Result<(), SimError> {
     if orders.len() > MAX_SLOTS {
         return Err(SimError::TooManyActions {
@@ -50,7 +52,12 @@ pub(crate) fn validate_plan(
         });
     }
     check_running(state)?;
-    let ordered = check_distinct(orders, |order| check_order(state, order, rules))?;
+    let mut ordered = check_distinct(orders, |order| check_order(state, order, rules))?;
+    for ((slot, ordered), mind) in (0u8..).zip(&mut ordered).zip(minds) {
+        if mind.is_some() && core::mem::replace(ordered, true) {
+            return Err(SimError::DuplicateActor { slot });
+        }
+    }
     check_complete(state, ordered, |_| true)
 }
 

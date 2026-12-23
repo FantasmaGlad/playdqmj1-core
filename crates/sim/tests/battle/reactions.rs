@@ -1,5 +1,6 @@
 use playdqmj1_sim::{
-    ChangeSource, Effect, FighterSpec, LogEvent, LossCause, MissCause, SideEffect, Traits,
+    ChangeSource, Effect, FighterSpec, LogEvent, LossCause, MissCause, Outline, Secret, SideEffect,
+    Traits,
 };
 
 use crate::fixture::events::{actors, ended, events, hit, missed};
@@ -217,15 +218,28 @@ fn a_mana_change_names_its_cause() -> Result<(), Fault> {
         });
         Ok(changes.collect())
     };
+    let event = |owner| Some(Secret::Event { owner });
+    let restored = |target, source| {
+        let outline = Outline::MpRestored { target, source };
+        let owner = target;
+        Some(Secret::Detail { owner, outline })
+    };
     let expected = [
-        (0, ChangeSource::Cost, Some(0)),
+        (0, ChangeSource::Cost, event(0)),
         (4, ChangeSource::Action, None),
-        (0, ChangeSource::Absorption, None),
-        (0, ChangeSource::Trait, Some(0)),
-        (4, ChangeSource::Cost, Some(4)),
+        (
+            0,
+            ChangeSource::Absorption,
+            restored(0, ChangeSource::Absorption),
+        ),
+        (0, ChangeSource::Trait, event(0)),
+        (4, ChangeSource::Cost, event(4)),
     ];
     assert_eq!(causes(1)?, expected);
-    assert_eq!(causes(2)?[0], (4, ChangeSource::Action, None));
+    assert_eq!(
+        causes(2)?[0],
+        (4, ChangeSource::Action, restored(4, ChangeSource::Action))
+    );
     Ok(())
 }
 

@@ -3,7 +3,9 @@
 mod action;
 mod aftermath;
 pub mod ai;
+mod aim;
 mod amount;
+pub mod cast;
 mod chance;
 mod coded;
 mod damage;
@@ -17,11 +19,11 @@ pub mod events;
 mod family;
 mod fighter;
 mod gate;
+mod gauge;
 mod initiative;
 pub mod prng;
 mod reaction;
 pub mod report;
-mod retarget;
 pub mod roster;
 pub mod rules;
 pub mod scout;
@@ -36,7 +38,10 @@ pub mod validate;
 pub mod view;
 mod vitality;
 
-pub use ai::{AiChoice, AiMind, AiScore, choose_skill, score_skill, supports_ai_condition};
+pub use ai::{
+    AiChoice, AiMind, AiScore, FoeScript, SCRIPT_ACTIONS, SCRIPT_PATTERNS, TurnMinds, choose_skill,
+    choose_target, score_skill, supports_ai_condition,
+};
 pub use effects::{
     ActiveEffect, EFFECT_COUNT, Effect, EffectSet, MAX_EFFECT_TURNS, STAGE_LIMIT, STAT_COUNT,
     Stage, StageSet,
@@ -47,7 +52,7 @@ pub use fighter::MAX_TENSION;
 pub use prng::{AnsiLcg, BattlePrng, PrngState};
 pub use report::{
     BattleLog, BattleOrder, ChangeSource, LogEvent, LossCause, LostCause, MAX_LOG_EVENTS,
-    MissCause, SideEffect,
+    MissCause, Outline, Secret, SideEffect,
 };
 pub use roster::{
     FighterStats, MemberFault, MonsterOrigin, RosterError, RosterRules, RosterTables,
@@ -67,6 +72,6 @@ pub use state::{
     item_slot,
 };
 pub use teams::{BattleWinner, MAX_LEVEL, MAX_VITALITY};
-pub use turn::{TurnSummary, resolve_turn};
+pub use turn::{TurnSummary, resolve_turn, resolve_turn_with_minds};
 pub use validate::{validate_order, validate_orders};
 pub use view::{FoeView, MonsterView, SideView};

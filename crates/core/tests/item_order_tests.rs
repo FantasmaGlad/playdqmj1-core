@@ -1,10 +1,15 @@
+use playdqmj1_core::formats::tables::ai::{
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_BLOCK_BYTES, AI_TARGET_ALLY_LEN,
+    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+};
 use playdqmj1_core::formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
 use playdqmj1_core::proto::{
-    Board, ClientMessage, Events, Incoming, MAX_CLIENT_FRAME, MAX_SERVER_FRAME, OrderList,
-    SEED_LEN, ServerMessage, SubmitOrders, TurnResolved, decode_client_frame, decode_server_frame,
-    encode_client_frame, encode_server_frame, turn_digest,
+    Board, ClientMessage, DIGEST_KEY_LEN, DigestKey, Events, Incoming, MAX_CLIENT_FRAME,
+    MAX_SERVER_FRAME, OrderList, ServerMessage, ShownEvent, SubmitOrders, TurnResolved,
+    decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame,
+    turn_digest,
 };
 use playdqmj1_core::sim::{
     ActionKind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
@@ -33,14 +38,14 @@ fn sent_orders(orders: &[BattleOrder]) -> TestResult<Vec<BattleOrder>> {
     }
 }
 
-fn sent_events(state: &BattleState, log: &BattleLog) -> TestResult<Vec<LogEvent>> {
+fn sent_events(state: &BattleState, log: &BattleLog) -> TestResult<Vec<ShownEvent>> {
     let own = state.monster_view(4).ok_or("own view")?;
     let foe = state.foe_view(0).ok_or("foe view")?;
     let sides = [0, 1].map(|side| state.side_view(side).unwrap_or_default());
     let resolved = ServerMessage::TurnResolved(TurnResolved {
         match_id: 1,
         turn: 0,
-        turn_digest: turn_digest(&[0; SEED_LEN], 1, 0, state.state_digest()),
+        turn_digest: turn_digest(&DigestKey([0; DIGEST_KEY_LEN]), 1, 0, state.state_digest()),
         next_deadline_ms: None,
         board: Board::new(&[own], &[foe], sides)?,
         events: Events::new(log.as_slice(), 1)?,
@@ -61,11 +66,25 @@ fn an_item_order_and_its_event_cross_the_protocol() -> TestResult {
     let mut items = b"ITEM\x02\0\0\0".to_vec();
     items.extend([0; 2 * 92]);
     items[8 + 92 + 1] = 100;
-    let rules = BattleRules::new(DamageTable::parse(&damage)?, TokugiTable::parse(&tokugi)?)?
-        .with_items(
-            DamageItemTable::parse(&damage_items)?,
-            ItemTable::parse(&items)?,
-        );
+    let mind = [0; AI_INTEL_LEN];
+    let minds = AiTables::parse(
+        &mind[..AI_ACTION_LEN],
+        &mind[..AI_CORRECT_LEN],
+        &mind,
+        &mind[..AI_PATTERN_BLOCK_BYTES],
+        &mind[..AI_TARGET_ALLY_LEN],
+        &mind[..AI_TARGET_ENEMY_LEN],
+        &mind[..AI_TARGET_ITEM_LEN],
+    )?;
+    let rules = BattleRules::new(
+        DamageTable::parse(&damage)?,
+        TokugiTable::parse(&tokugi)?,
+        &minds,
+    )?
+    .with_items(
+        DamageItemTable::parse(&damage_items)?,
+        ItemTable::parse(&items)?,
+    );
     let fighters = [FighterSpec::default()];
     let side = |stock: &[ItemStack]| -> TestResult<TeamSpec<'_>> {
         Ok(TeamSpec {
@@ -101,6 +120,7 @@ fn an_item_order_and_its_event_cross_the_protocol() -> TestResult {
         consumed: true,
     };
     assert!(log.as_slice().contains(&used), "{:?}", log.as_slice());
-    assert_eq!(sent_events(&state, &log)?, log.as_slice());
+    let told = log.as_slice().iter().copied().map(ShownEvent::Told);
+    assert!(sent_events(&state, &log)?.into_iter().eq(told));
     Ok(())
 }

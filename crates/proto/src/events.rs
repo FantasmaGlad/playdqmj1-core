@@ -5,7 +5,8 @@ use playdqmj1_sim::{LogEvent, MAX_LOG_EVENTS};
 use crate::codec::{Reader, Writer};
 use crate::error::ProtoError;
 use crate::log_event::{MAX_EVENT_LEN, read_event, write_event};
-use crate::sides::{check_viewer, side_of};
+use crate::shown::ShownEvent;
+use crate::sides::check_viewer;
 
 pub(crate) const MAX_EVENTS_LEN: usize = 2 + MAX_LOG_EVENTS * MAX_EVENT_LEN;
 
@@ -25,11 +26,7 @@ impl<'a> Events<'a> {
     }
 
     pub(crate) fn check_viewer(&self, viewer: u8) -> Result<(), ProtoError> {
-        let mut owners = self.iter().filter_map(LogEvent::secret_of);
-        match owners.find(|&slot| side_of(slot) != viewer) {
-            Some(slot) => Err(ProtoError::HiddenEvent { slot }),
-            None => Ok(()),
-        }
+        self.iter().try_for_each(|event| event.check_viewer(viewer))
     }
 
     pub fn iter(&self) -> EventIter<'a> {
@@ -43,12 +40,8 @@ impl<'a> Events<'a> {
     }
 }
 
-fn is_shown(event: LogEvent, viewer: u8) -> bool {
-    event.secret_of().is_none_or(|slot| side_of(slot) == viewer)
-}
-
 impl<'a> IntoIterator for &Events<'a> {
-    type Item = LogEvent;
+    type Item = ShownEvent;
     type IntoIter = EventIter<'a>;
 
     fn into_iter(self) -> Self::IntoIter {
@@ -83,11 +76,11 @@ enum Cursor<'a> {
 }
 
 impl Iterator for EventIter<'_> {
-    type Item = LogEvent;
+    type Item = ShownEvent;
 
-    fn next(&mut self) -> Option<LogEvent> {
+    fn next(&mut self) -> Option<ShownEvent> {
         match &mut self.0 {
-            Cursor::Log { log, viewer } => log.copied().find(|&event| is_shown(event, *viewer)),
+            Cursor::Log { log, viewer } => log.find_map(|&event| ShownEvent::of(event, *viewer)),
             Cursor::Frame(reader) => read_event(reader).ok(),
         }
     }

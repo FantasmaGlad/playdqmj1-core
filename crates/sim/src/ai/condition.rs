@@ -1,280 +1,357 @@
+use super::fact::{Fact, Share};
 use crate::effects::Effect;
-use crate::engine::Engine;
+use crate::engine::{Engine, Slots};
 use crate::error::SimError;
 use crate::estimate::Edge;
-use crate::fighter::Fighter;
+use crate::family::Rule;
+use crate::family::revival::Revival;
+use crate::family::unique::Special;
 use crate::gate::{can_afford, mp_cost};
+use crate::gauge::Gauge;
 use crate::rules::SKILL_ATTACK;
 use crate::skill::Skill;
-use crate::spec::Traits;
+use crate::state::{BattleMode, side_of};
 
 const SLIP_CHANCE: u32 = 10;
-const HARDY_TIER: u8 = 5;
-const AGILITY_GAP: i32 = 50;
-const HEAVY_SKILLS: [u8; 15] = [3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 29, 30, 81];
+const BREATH_ELEMENTS: [u8; 2] = [11, 12];
+const RESISTED_ELEMENTS: core::ops::RangeInclusive<u8> = 1..=30;
+const BREATH_SKILLS: core::ops::RangeInclusive<u8> = 72..=79;
+const BREATHLESS_SKILLS: [u8; 12] = [75, 79, 102, 103, 125, 128, 131, 134, 137, 140, 143, 146];
+const SPENT_MANA: u16 = 20;
+const MARTYR_ELEMENT: u8 = 13;
+const STRONGEST_BLOW: i32 = 9_999;
 
 pub(super) struct Query {
     pub slot: u8,
     pub skill: Skill,
     pub tactic: u8,
     pub careless: bool,
+    pub acting: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Camp {
+    Allies,
+    Others,
+    Foes,
+    Members,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum SideShield {
+    Headwind,
+    Interceptor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Condition {
     Always,
     Never,
+    Slip(&'static Self),
+    Both(&'static Self, &'static Self),
+    Own(Fact),
+    Some(Camp, &'static [Fact]),
+    NoOne(Camp, &'static [Fact]),
+    All(Camp, &'static [Fact]),
+    Every(Camp, &'static [Fact]),
+    MoreThan(usize, Camp, &'static [Fact]),
+    Exactly(usize, Camp, &'static [Fact]),
+    MeanTier {
+        element: Option<u8>,
+        above: i32,
+        among: &'static [Fact],
+    },
+    MeanIsOne(Gauge),
+    AlliesResistBreaths,
+    FoesResistBreaths,
+    AlliesLackResistances,
+    FoesResist,
+    StagesOutOfReach,
     Allowed,
+    Acting,
+    TiresOfTwoActions,
     CannotPay,
-    Sealed(Effect),
-    Holds(Effect),
-    Tense,
-    Weakened,
-    OthersParalysed,
+    ModeIs(&'static [BattleMode]),
+    Scripted,
+    TacticIs(u8),
+    OwnHeadwind,
+    FoesOnly(SideShield),
     OutperformsAttack,
     EvenDefense,
-    Alone,
-    AloneAgainstMany,
-    FoeAnswers(Effect, u8),
-    AlliesAbove(u16, u16),
-    AllyBelow(u16),
-    AlliesUnhurt,
+    EvenDefenseOfAnAlly,
     Frail,
     Fragile,
-    FoesAll(Effect),
-    FoeHas(Effect),
-    FoesDazed,
-    LastFoeFalls,
-    ManyFoes,
+    Outpaced(i32),
     Sturdy,
     Slower,
-    MeanTierAbove(i32),
-    VulnerableFoe,
-    HardyFoe,
-    HeavyFoe,
-    FrugalTactic,
+    HitHard,
+    StrikeHard,
     Threatened(Edge),
-    ManyFoesFall,
-    FoeTension(u8, u8),
-    Outpaced,
-    PoisonLooms,
-    MetalFoes,
-    OnlyMetalFoes,
+    Doomed(Edge),
+    Fells(usize),
+    WithinBlows(i32),
+    SwiftKill,
+    MartyrAmongVulnerable,
+    BreathlessCaster,
+    HealsTooLittle,
+    KeepsManaForBreath,
     Bargain,
-}
-
-impl Condition {
-    pub const fn from_id(id: u16) -> Option<Self> {
-        Some(match id {
-            0 => Self::Always,
-            4..=6 | 277 | 279 => Self::Never,
-            8 => Self::Allowed,
-            9 => Self::CannotPay,
-            11 => Self::Sealed(Effect::SpellSeal),
-            12 => Self::Sealed(Effect::DanceSeal),
-            13 => Self::Sealed(Effect::BreathSeal),
-            14 => Self::Holds(Effect::Blindness),
-            21 => Self::Tense,
-            23 => Self::OthersParalysed,
-            28 => Self::OutperformsAttack,
-            29 => Self::EvenDefense,
-            39 => Self::Weakened,
-            56 => Self::Alone,
-            57 => Self::AloneAgainstMany,
-            61 => Self::FoeAnswers(Effect::SpellMirror, 2),
-            63 => Self::FoeAnswers(Effect::PhysicalCounter, 3),
-            101 => Self::AlliesAbove(3, 2),
-            103 => Self::AllyBelow(1),
-            104 => Self::AllyBelow(2),
-            106 => Self::Frail,
-            117 => Self::FoesAll(Effect::ActionWard),
-            118 => Self::FoesAll(Effect::Shroud),
-            119 => Self::FoesAll(Effect::SpellMirror),
-            120 => Self::FoeHas(Effect::SpellMirror),
-            121 => Self::FoesAll(Effect::PhysicalCounter),
-            122 => Self::FoeHas(Effect::PhysicalCounter),
-            131 => Self::FoesAll(Effect::Paralysis),
-            132 => Self::FoesAll(Effect::Sleep),
-            133 => Self::FoesDazed,
-            135 => Self::FoesAll(Effect::Stun),
-            136 => Self::FoesAll(Effect::Pinned),
-            _ => return Self::from_high_id(id),
-        })
-    }
-
-    const fn from_high_id(id: u16) -> Option<Self> {
-        Some(match id {
-            161 => Self::LastFoeFalls,
-            162 => Self::ManyFoes,
-            166 => Self::Fragile,
-            171 => Self::Sturdy,
-            172 => Self::Slower,
-            175 => Self::MeanTierAbove(2),
-            176 => Self::MeanTierAbove(4),
-            177 => Self::VulnerableFoe,
-            179 => Self::HardyFoe,
-            184 => Self::HeavyFoe,
-            226 => Self::FrugalTactic,
-            234 => Self::AlliesUnhurt,
-            239 => Self::Threatened(Edge::Low),
-            240 => Self::Threatened(Edge::High),
-            242 => Self::ManyFoesFall,
-            246 => Self::FoeTension(1, 1),
-            247 => Self::FoeTension(2, u8::MAX),
-            250 => Self::Outpaced,
-            278 => Self::PoisonLooms,
-            282 => Self::MetalFoes,
-            283 => Self::OnlyMetalFoes,
-            304 => Self::Bargain,
-            _ => return None,
-        })
-    }
-
-    const fn may_slip(self) -> bool {
-        matches!(
-            self,
-            Self::CannotPay | Self::Sealed(_) | Self::MetalFoes | Self::OnlyMetalFoes
-        )
-    }
-}
-
-fn is_plain_metal(fighter: &Fighter) -> bool {
-    fighter.traits.has(Traits::METAL_BODY) && !fighter.has(Effect::WeakenedResistance)
-}
-
-fn suffers_soon(fighter: &Fighter) -> bool {
-    let dose = match fighter.effects.level(Effect::Poison) {
-        0 => return false,
-        1 => fighter.max_hp >> 4,
-        _ => fighter.max_hp / 6,
-    };
-    fighter.hp <= dose.max(1) * 2
 }
 
 impl Engine<'_, '_> {
     pub(super) fn meets(&mut self, condition: Condition, query: &Query) -> Result<bool, SimError> {
-        let slot = query.slot;
-        let foes = self.foes_of(slot);
-        let holds = match condition {
-            Condition::OutperformsAttack => self.outperforms_attack(slot, &query.skill)?,
-            Condition::Threatened(edge) => self.threatens_side(slot, edge)?,
-            Condition::LastFoeFalls | Condition::ManyFoesFall => {
+        let foes = self.foes_of(query.slot);
+        Ok(match condition {
+            Condition::Slip(plain) => {
+                self.meets(*plain, query)? && !(query.careless && self.roll(100) < SLIP_CHANCE)
+            }
+            Condition::Both(first, second) => {
+                self.meets(*first, query)? && self.meets(*second, query)?
+            }
+            Condition::OutperformsAttack => self.outperforms_attack(query.slot, &query.skill)?,
+            Condition::Threatened(edge) => {
+                let start = if edge == Edge::Low { STRONGEST_BLOW } else { 0 };
+                self.worst_blow(query.slot, edge, start)?
+                    .is_some_and(|(ally, amount)| {
+                        let fighter = self.fighter(ally);
+                        let left = i32::from(fighter.hp) - amount;
+                        left <= Share::Quarter.of(fighter.max_hp) || left <= amount
+                    })
+            }
+            Condition::Doomed(edge) => {
+                let worst = self.worst_blow(query.slot, edge, STRONGEST_BLOW)?;
+                worst.is_some_and(|(ally, amount)| amount >= i32::from(self.fighter(ally).hp))
+            }
+            Condition::Fells(count) => {
                 let attack = self.rules.skill(SKILL_ATTACK)?;
-                let alone = foes.as_slice().len() == 1;
-                if condition == Condition::ManyFoesFall {
-                    self.felled_by(slot, &attack, foes)? > 1
-                } else {
-                    alone && self.felled_by(slot, &attack, foes)? == 1
-                }
+                self.felled_by(query.slot, &attack, foes)? > count
             }
-            Condition::Bargain => self.fells_any(slot, &query.skill, foes)?,
-            _ => {
-                self.is_so(condition, query)
-                    || self.concerns_allies(condition, slot)
-                    || self.concerns_foes(condition, query)
-            }
-        };
-        let slips = holds && condition.may_slip() && query.careless && self.roll(100) < SLIP_CHANCE;
-        Ok(holds && !slips)
+            Condition::Bargain => self.fells_any(query.slot, &query.skill, foes)?,
+            Condition::WithinBlows(percent) => self.is_within_blows(query.slot, foes, percent)?,
+            Condition::SwiftKill => self.kills_swiftly(query.slot, foes)?,
+            Condition::HealsTooLittle => self.heals_too_little(query)?,
+            Condition::BreathlessCaster => self.has_breathless_caster(query.slot),
+            Condition::KeepsManaForBreath => self.keeps_mana_for_breath(query)?,
+            _ => self.counts(condition, query) || self.compares(condition, query),
+        })
     }
 
-    fn is_so(&self, condition: Condition, query: &Query) -> bool {
-        let fighter = self.fighter(query.slot);
+    fn camp_of(&self, camp: Camp, slot: u8) -> Slots {
+        match camp {
+            Camp::Allies => self.allies_of(slot),
+            Camp::Others => self.others_of(slot),
+            Camp::Foes => self.foes_of(slot),
+            Camp::Members => self.side_members(side_of(slot)),
+        }
+    }
+
+    fn counts(&self, condition: Condition, query: &Query) -> bool {
+        let tally = |camp, facts: &[Fact]| {
+            let members = self.camp_of(camp, query.slot);
+            let fitting = members
+                .iter()
+                .filter(|&slot| self.satisfies(slot, facts, query))
+                .count();
+            (fitting, members.as_slice().len())
+        };
+        match condition {
+            Condition::Some(camp, facts) => tally(camp, facts).0 != 0,
+            Condition::NoOne(camp, facts) => tally(camp, facts).0 == 0,
+            Condition::All(camp, facts) => {
+                let (fitting, total) = tally(camp, facts);
+                fitting == total
+            }
+            Condition::Every(camp, facts) => {
+                let (fitting, total) = tally(camp, facts);
+                fitting == total && total != 0
+            }
+            Condition::MoreThan(count, camp, facts) => tally(camp, facts).0 > count,
+            Condition::Exactly(count, camp, facts) => tally(camp, facts).0 == count,
+            Condition::Own(fact) => self.is_true(fact, query.slot, query),
+            _ => false,
+        }
+    }
+
+    fn compares(&self, condition: Condition, query: &Query) -> bool {
+        let slot = query.slot;
+        let (allies, foes) = (self.allies_of(slot), self.foes_of(slot));
+        let mean = |slots, gauge: Gauge| self.mean_of(slots, |fighter| gauge.of(fighter));
         match condition {
             Condition::Always => true,
-            Condition::Allowed => !query.skill.is_reserved() && !self.uses_enemy_column(query.slot),
-            Condition::CannotPay => !can_afford(fighter, mp_cost(fighter, &query.skill)),
-            Condition::Sealed(effect) | Condition::Holds(effect) => fighter.has(effect),
-            Condition::Tense => fighter.tension != 0,
-            Condition::Weakened => fighter.hp <= fighter.max_hp >> 2,
-            Condition::FrugalTactic => query.tactic == 3,
-            _ => false,
+            Condition::Allowed => !query.skill.is_reserved() && !self.uses_enemy_column(slot),
+            Condition::CannotPay => {
+                let fighter = self.fighter(slot);
+                !can_afford(fighter, mp_cost(fighter, &query.skill))
+            }
+            Condition::Acting => query.acting,
+            Condition::TiresOfTwoActions => {
+                self.acted_twice[usize::from(slot)] && !query.skill.fits_two_actions()
+            }
+            Condition::Scripted => self.uses_enemy_column(slot),
+            Condition::ModeIs(modes) => modes.contains(&self.state.mode),
+            Condition::TacticIs(tactic) => query.tactic == tactic,
+            Condition::OwnHeadwind => self.state.sides[side_of(slot)].headwind,
+            Condition::FoesOnly(shield) => self.shields_only(1 - side_of(slot), shield),
+            Condition::EvenDefense => self.has_even_match(Slots::one(slot), foes),
+            Condition::EvenDefenseOfAnAlly => {
+                let mut everyone = foes;
+                allies.iter().for_each(|ally| everyone.push(ally));
+                side_of(slot) == 1 && self.has_even_match(allies, everyone)
+            }
+            Condition::Frail => self.overwhelms(foes, allies),
+            Condition::Fragile => self.overwhelms(allies, foes),
+            Condition::Sturdy => mean(allies, Gauge::Attack) * 2 <= mean(foes, Gauge::Defense),
+            Condition::Slower => mean(allies, Gauge::Agility) <= mean(foes, Gauge::Agility),
+            Condition::Outpaced(gap) => {
+                let pace =
+                    |slots: Slots| slots.iter().map(|id| Gauge::Agility.of(self.fighter(id)));
+                pace(foes).max().unwrap_or(0) - pace(allies).min().unwrap_or(0) >= gap
+            }
+            Condition::HitHard => {
+                let seeing = self.fitting(foes, &[Fact::Free(Effect::Blindness)], query);
+                mean(allies, Gauge::Defense) * 2 <= mean(seeing, Gauge::Attack)
+            }
+            Condition::StrikeHard => {
+                mean(foes, Gauge::Attack) * 3 > mean(allies, Gauge::Defense) * 2
+            }
+            Condition::MeanIsOne(gauge) => mean(foes, gauge) == 1,
+            _ => self.resists(condition, query),
         }
     }
 
-    fn concerns_allies(&self, condition: Condition, slot: u8) -> bool {
-        let (allies, others) = (self.allies_of(slot), self.others_of(slot));
-        match condition {
-            Condition::OthersParalysed => {
-                !others.as_slice().is_empty()
-                    && self.all(others, |ally| ally.has(Effect::Paralysis))
-            }
-            Condition::Alone => others.as_slice().is_empty(),
-            Condition::AloneAgainstMany => {
-                others.as_slice().is_empty() && self.foes_of(slot).as_slice().len() > 1
-            }
-            Condition::AlliesAbove(numerator, shift) => self.all(allies, |ally| {
-                u32::from(ally.hp) > (u32::from(ally.max_hp) * u32::from(numerator)) >> shift
-            }),
-            Condition::AllyBelow(shift) => self.any(allies, |ally| ally.hp <= ally.max_hp >> shift),
-            Condition::AlliesUnhurt => self.all(allies, |ally| ally.hp >= ally.max_hp),
-            Condition::PoisonLooms => self.any(allies, suffers_soon),
-            _ => false,
-        }
-    }
-
-    fn concerns_foes(&self, condition: Condition, query: &Query) -> bool {
-        let foes = self.foes_of(query.slot);
-        let element = query.skill.element;
-        match condition {
-            Condition::FoesAll(effect) => self.all(foes, |foe| foe.has(effect)),
-            Condition::FoeHas(effect) => self.any(foes, |foe| foe.has(effect)),
-            Condition::FoesDazed => self.all(foes, |foe| {
-                foe.has(Effect::Sleep) || foe.has(Effect::Paralysis)
-            }),
-            Condition::FoeAnswers(effect, tier) => {
-                self.any(foes, |foe| foe.has(effect))
-                    && self.fighter(query.slot).resistance(element) < tier
-            }
-            Condition::ManyFoes => foes.as_slice().len() > 1,
-            Condition::MeanTierAbove(tier) => {
-                self.mean_of(foes, |foe| i32::from(foe.resistance(element))) > tier
-            }
-            Condition::VulnerableFoe => self.any(foes, |foe| foe.resistance(element) == 0),
-            Condition::HardyFoe => self.any(foes, |foe| foe.resistance(element) >= HARDY_TIER),
-            Condition::HeavyFoe => self.any(foes, |foe| {
-                HEAVY_SKILLS.iter().any(|&skill_id| foe.knows(skill_id))
-            }),
-            Condition::FoeTension(least, most) => {
-                self.any(foes, |foe| (least..=most).contains(&foe.tension))
-            }
-            Condition::MetalFoes => self.tally(foes, is_plain_metal) > 1,
-            Condition::OnlyMetalFoes => self.all(foes, is_plain_metal),
-            _ => self.compares_sides(condition, query.slot),
-        }
-    }
-
-    fn compares_sides(&self, condition: Condition, slot: u8) -> bool {
-        let (allies, foes) = (self.allies_of(slot), self.foes_of(slot));
-        let attack = |fighter: &Fighter| i32::from(fighter.current.attack);
-        let defense = |fighter: &Fighter| i32::from(fighter.current.defense);
-        let agility = |fighter: &Fighter| i32::from(fighter.current.agility);
-        let health = |fighter: &Fighter| i32::from(fighter.hp);
-        let overwhelms = |strikers, victims| {
-            let blows = self.mean_of(strikers, attack) * 3 - self.mean_of(victims, defense) * 3 / 2;
-            self.mean_of(victims, health) <= blows
+    fn resists(&self, condition: Condition, query: &Query) -> bool {
+        let (allies, foes) = (self.allies_of(query.slot), self.foes_of(query.slot));
+        let tier = |slot: u8, element: u8| i32::from(self.fighter(slot).resistance(element));
+        let breaths = |slot| {
+            BREATH_ELEMENTS
+                .map(|element| tier(slot, element))
+                .iter()
+                .sum()
+        };
+        let total = |slots: Slots, value: &dyn Fn(u8) -> i32| slots.iter().map(value).sum::<i32>();
+        let mean = |slots: Slots, value: &dyn Fn(u8) -> i32| {
+            let count = i32::try_from(slots.as_slice().len()).unwrap_or(0);
+            total(slots, value).checked_div(count).unwrap_or(0)
+        };
+        let whole = |slot| {
+            let elements = RESISTED_ELEMENTS;
+            elements.map(|element| tier(slot, element)).sum::<i32>() / 30
         };
         match condition {
-            Condition::Frail => overwhelms(foes, allies),
-            Condition::Fragile => overwhelms(allies, foes),
-            Condition::Sturdy => self.mean_of(allies, attack) * 2 <= self.mean_of(foes, defense),
-            Condition::Slower => self.mean_of(allies, agility) <= self.mean_of(foes, agility),
-            Condition::EvenDefense => {
-                let strength = attack(self.fighter(slot));
-                let softest = foes
-                    .iter()
-                    .map(|foe| defense(self.fighter(foe)))
-                    .min()
-                    .unwrap_or(0);
-                (softest >> 1..=softest * 2).contains(&strength)
+            Condition::MeanTier {
+                element,
+                above,
+                among,
+            } => {
+                let element = element.unwrap_or(query.skill.element);
+                mean(self.fitting(foes, among, query), &|slot| {
+                    tier(slot, element)
+                }) > above
             }
-            Condition::Outpaced => {
-                let pace =
-                    |slots: crate::engine::Slots| slots.iter().map(|id| agility(self.fighter(id)));
-                let slowest = pace(allies).min().unwrap_or(0);
-                pace(foes).max().unwrap_or(0) - slowest >= AGILITY_GAP
+            Condition::AlliesResistBreaths => {
+                let count = i32::try_from(allies.as_slice().len() * 2).unwrap_or(0);
+                total(allies, &breaths).checked_div(count).unwrap_or(0) > 4
+            }
+            Condition::FoesResistBreaths => mean(foes, &|slot| breaths(slot) / 2) > 4,
+            Condition::AlliesLackResistances => mean(allies, &whole) < 5,
+            Condition::FoesResist => mean(foes, &whole) > 1,
+            Condition::StagesOutOfReach => {
+                mean(foes, &|slot| tier(slot, MARTYR_ELEMENT)) > 4
+                    || !foes.iter().any(|slot| self.may_still_weaken(slot))
+            }
+            Condition::MartyrAmongVulnerable => {
+                let own = self.fighter(query.slot);
+                !self.others_of(query.slot).as_slice().is_empty()
+                    && i32::from(own.hp) <= Share::Tenth.of(own.max_hp)
+                    && total(foes, &|slot| tier(slot, MARTYR_ELEMENT)) < 3
             }
             _ => false,
         }
+    }
+
+    fn fitting(&self, slots: Slots, facts: &[Fact], query: &Query) -> Slots {
+        let mut kept = Slots::default();
+        for slot in slots.iter() {
+            if self.satisfies(slot, facts, query) {
+                kept.push(slot);
+            }
+        }
+        kept
+    }
+
+    fn shields_only(&self, side: usize, shield: SideShield) -> bool {
+        let side = &self.state.sides[side];
+        let raised = (side.headwind, side.interceptor.is_some());
+        !side.sealed
+            && raised
+                == match shield {
+                    SideShield::Headwind => (true, false),
+                    SideShield::Interceptor => (false, true),
+                }
+    }
+
+    fn has_even_match(&self, strikers: Slots, foes: Slots) -> bool {
+        let defenses = foes.iter().map(|foe| Gauge::Defense.of(self.fighter(foe)));
+        let softest = defenses.min().unwrap_or(0);
+        strikers.iter().any(|slot| {
+            let strength = Gauge::Attack.of(self.fighter(slot));
+            (softest >> 1..=softest * 2).contains(&strength)
+        })
+    }
+
+    fn overwhelms(&self, strikers: Slots, victims: Slots) -> bool {
+        let mean = |slots, gauge: Gauge| self.mean_of(slots, |fighter| gauge.of(fighter));
+        let blows = mean(strikers, Gauge::Attack) * 3 - mean(victims, Gauge::Defense) * 3 / 2;
+        mean(victims, Gauge::Hp) <= blows
+    }
+
+    fn has_breathless_caster(&self, slot: u8) -> bool {
+        let mut found = true;
+        for ally in self.others_of(slot).iter() {
+            let fighter = self.fighter(ally);
+            if fighter.is_dazed() {
+                continue;
+            }
+            found = BREATHLESS_SKILLS.iter().any(|&id| fighter.knows(id));
+            if found && fighter.mp <= SPENT_MANA {
+                return true;
+            }
+        }
+        found
+    }
+
+    fn keeps_mana_for_breath(&self, query: &Query) -> Result<bool, SimError> {
+        let fighter = self.fighter(query.slot);
+        let mut dearest = 0;
+        for id in fighter
+            .known_skills()
+            .filter(|id| BREATH_SKILLS.contains(id))
+        {
+            dearest = dearest.max(mp_cost(fighter, &self.rules.skill(id)?));
+        }
+        let left = i32::from(fighter.mp) - mp_cost(fighter, &query.skill);
+        Ok(dearest > 0 && left >= dearest)
+    }
+
+    fn heals_too_little(&mut self, query: &Query) -> Result<bool, SimError> {
+        for ally in self.allies_of(query.slot).iter() {
+            let missing = self.fighter(ally).missing_hp();
+            let healed = match query.skill.rule {
+                Some(Rule::Healing(healing)) if self.heals_fully(&query.skill, healing, ally) => {
+                    missing
+                }
+                Some(Rule::Healing(_)) => {
+                    self.estimate(query.slot, ally, &query.skill, Edge::High)?
+                }
+                Some(
+                    Rule::Revival(Revival::WholeSide) | Rule::Special(Special::ReleaseHealing),
+                ) => missing,
+                _ => 0,
+            };
+            if healed < missing {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 }

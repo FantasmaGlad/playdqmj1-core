@@ -11,59 +11,16 @@ use playdqmj1_formats::tables::growth::{
 };
 use playdqmj1_formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_formats::tables::monster::{
-    BTL_ENMY_MAGIC, BattleEnemyTable, BattleMasterTable, ENMY_KIND_MAGIC, FieldEnemyTable,
-    FieldMasterTable, MonsterSpeciesTable,
+    BTL_ENMY_MAGIC, BattleEnemyTable, ENMY_KIND_MAGIC, FieldEnemyTable, ItemDrop,
+    MonsterSpeciesTable,
 };
 use playdqmj1_formats::tables::skill::{
     SKILL_BONUS_LEN, SKILL_MAGIC, SkillBonusTable, SkillPointTable, SkillSetTable, SkillTier,
     TOKUGI_RECORD_SIZE, TokugiTable,
 };
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
-use playdqmj1_formats::{
-    FormatError, MessageTable, decode_char, decode_string, encode_char, encode_string,
-};
+use playdqmj1_formats::{FormatError, MessageTable};
 use playdqmj1_nds::Rom;
-
-#[test]
-fn round_trips_multi5_dqmj1_text() {
-    let sample = "Banque Dépôt! 123-abc";
-    let encoded = encode_string(sample);
-    assert!(encoded.is_some());
-    if let Some(bytes) = encoded {
-        assert_eq!(decode_string(&bytes), sample);
-    }
-
-    let table_bytes = [
-        0x11, 0x33, 0x30, 0x28, 0xFF, 0x0C, 0x25, 0x32, 0x35, 0x39, 0x29, 0xFF,
-    ];
-    let parsed = MessageTable::parse(&table_bytes);
-    assert!(parsed.is_ok());
-    if let Ok(tbl) = parsed {
-        assert_eq!(tbl.len(), 2);
-        assert_eq!(tbl.decode(0).as_deref(), Some("Gold"));
-        assert_eq!(tbl.decode(1).as_deref(), Some("Banque"));
-    }
-}
-
-#[test]
-fn glyph_codes_map_both_ways_and_unmapped_codes_stay_visible() {
-    let mapped: Vec<u8> = (0..=u8::MAX)
-        .filter(|&byte| decode_char(byte).is_some())
-        .collect();
-    let expected: Vec<u8> = (0x00..=0x6B)
-        .chain([0x9B, 0xAC, 0xCC, 0xCD, 0xFE])
-        .collect();
-    assert_eq!(mapped, expected);
-    for byte in mapped {
-        assert_eq!(decode_char(byte).and_then(encode_char), Some(byte));
-    }
-    assert_eq!(
-        decode_string(&[0x0A, 0x3E, 0x3F, 0x55, 0x6B, 0x9B, 0xAC, 0xCC, 0xCD, 0xFE]),
-        " zÀßü'.-!\n"
-    );
-    assert_eq!(decode_string(&[0x6C, 0xC9, 0xF5, 0xFF]), "{6c}{c9}{f5}");
-    assert_eq!(encode_char('{'), None);
-}
 
 fn one_row_table(magic: [u8; 4], row: &[u8]) -> Vec<u8> {
     let mut bytes = magic.to_vec();
@@ -107,6 +64,7 @@ const fn half(offset: u8) -> u16 {
 fn species_fields_come_from_their_offsets() -> Result<(), FormatError> {
     let mut row = numbered_row::<136>();
     row[4] = 0x72;
+    row[5] = 0x94;
     row[0x0C] = 0xE7;
     row[0x0D..0x12].copy_from_slice(&[3, 22, 0, 9, 9]);
     let bytes = one_row_table(ENMY_KIND_MAGIC, &row);
@@ -115,6 +73,8 @@ fn species_fields_come_from_their_offsets() -> Result<(), FormatError> {
         assert_eq!(species.library_number(), 0);
         assert_eq!(species.family(), 7);
         assert_eq!(species.weapon_types(), 0x67);
+        assert_eq!((species.rank(), species.size()), (2, 4));
+        assert_eq!((species.approach_cameras(), species.footstep()), (84, 86));
         assert_eq!(species.innate_traits(), [3, 22]);
         assert_eq!(
             species.max_stats().to_array(),
@@ -146,6 +106,15 @@ fn enemy_fields_come_from_their_offsets() -> Result<(), FormatError> {
         assert_eq!(enemy.stat_offsets()[0], -6_773);
         assert_eq!(enemy.stat_offsets()[5], half(78).cast_signed());
         assert_eq!(enemy.skill_groups(), [84, 85, 86]);
+        assert_eq!((enemy.instinct(), enemy.action_pattern()), (4, 5));
+        assert_eq!(enemy.actions(), [10, 14, 18, 22, 26, 30]);
+        let drops = [(32, 34), (36, 38)].map(|(item, rate)| ItemDrop { item, rate });
+        assert_eq!(enemy.drops(), drops);
+        assert_eq!(enemy.gold(), 0x2B2A_2928);
+        assert_eq!(enemy.experience(), 0x2F2E_2D2C);
+        assert_eq!(enemy.opening_ailment(), (0x31, 0x32));
+        assert_eq!((enemy.scout_rate(), enemy.scout_hp()), (0x33, half(0x40)));
+        assert_eq!((enemy.mark(), enemy.flags()), (0x50, 0x11));
         assert_eq!(enemy.raw(), row);
     }
     assert_eq!(table.iter().count(), 1);
@@ -369,8 +338,6 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(BattleEnemyTable::parse(get("BtlEnmyPrm.bin")?)?.len(), 880);
     assert_eq!(FieldEnemyTable::parse(get("FldEnmyPrm.bin")?)?.len(), 880);
-    assert_eq!(BattleMasterTable::parse(get("BtlMstrPrm.bin")?)?.len(), 256);
-    assert_eq!(FieldMasterTable::parse(get("FldMstrPrm.bin")?)?.len(), 256);
 
     let skills = SkillSetTable::parse(get("SkillTbl.bin")?)?;
     assert_eq!(skills.len(), 194);
@@ -426,6 +393,17 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
         {
             let tbl = EncounterTable::parse(fs.file_by_id(usize::from(entry.file_id))?)?;
             assert!(!tbl.is_empty());
+            for encounter in (0..tbl.len()).filter_map(|index| tbl.get(index)) {
+                let scenery = encounter.scenery();
+                assert!(
+                    encounter.terrain() <= 5 && encounter.zone() <= 5,
+                    "{scenery}"
+                );
+                assert!((1..=9).contains(&encounter.variant()), "{scenery}");
+                assert_ne!(encounter.scheme(), 0, "{scenery}");
+                let by_night = scenery.starts_with("BF") && scenery.ends_with('B');
+                assert!(encounter.is_night() || !by_night, "{scenery}");
+            }
             enct_count += 1;
         }
     }

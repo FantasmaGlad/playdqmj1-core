@@ -421,7 +421,6 @@ impl Source<'_> {
             winner: finished.then(|| self.winner()),
             reason,
             turns: self.word(),
-            seed: self.array(),
             ratings: rated.then(|| {
                 core::array::from_fn(|_| RatingChange {
                     before: self.signed(),
@@ -468,7 +467,7 @@ impl Source<'_> {
         let league = self.pick(League::ALL);
         let match_id = self.wide();
         let time = self.wide();
-        match self.below(14) {
+        match self.below(15) {
             0 => ServerMessage::Hello(self.hello()),
             1 => ServerMessage::AuthAccepted(self.accepted()),
             2 => ServerMessage::Error(self.fault()),
@@ -517,7 +516,11 @@ impl Source<'_> {
                 kind: NoticeKind::ScheduledShutdown,
                 at_ms: time,
             }),
-            _ => ServerMessage::RematchOffered { match_id },
+            13 => ServerMessage::RematchOffered { match_id },
+            _ => ServerMessage::SeedPublished {
+                match_id,
+                seed: self.array(),
+            },
         }
     }
 }

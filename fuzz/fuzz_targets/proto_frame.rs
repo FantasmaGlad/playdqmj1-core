@@ -56,12 +56,9 @@ fn check_server(message: &ServerMessage<'_>) -> Vec<u8> {
         decode_server_frame(&out[..len]),
         Ok(Incoming::Message(*message))
     );
-    if let ServerMessage::MatchEnded(ended) = message {
-        let commitment = seed_commitment(ended.match_id, &ended.seed);
-        assert_eq!(
-            verify_seed(ended.match_id, &ended.seed, &commitment),
-            Ok(())
-        );
+    if let ServerMessage::SeedPublished { match_id, seed } = message {
+        let commitment = seed_commitment(*match_id, seed);
+        assert_eq!(verify_seed(*match_id, seed, &commitment), Ok(()));
     }
     out[..len].to_vec()
 }

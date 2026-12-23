@@ -39,9 +39,7 @@ impl Engine<'_, '_> {
             drained: deed.map_or(0, |deed| deed.seen(trail.target).amount),
             clock: 0,
         };
-        self.run_upkeep(&mut upkeep)?;
-        self.end_turn_of(slot);
-        Ok(())
+        self.run_upkeep(&mut upkeep)
     }
 
     fn run_upkeep(&mut self, upkeep: &mut Upkeep) -> Step {
@@ -61,7 +59,7 @@ impl Engine<'_, '_> {
         let slot = upkeep.slot;
         match stage {
             0 => {
-                if !self.is_up(slot) {
+                if !self.is_up(slot) || self.postpones_upkeep(slot, &upkeep.skill) {
                     upkeep.clock = AFTER_CONDITIONS;
                     return Ok(Tick::Restart);
                 }
@@ -69,7 +67,11 @@ impl Engine<'_, '_> {
                 Ok(Tick::Next)
             }
             1 => {
+                let expects_more = self.expects_more(slot, &upkeep.skill);
                 self.pass(upkeep, Effect::PreparedRevival)?;
+                if expects_more {
+                    upkeep.clock = AFTER_CONDITIONS;
+                }
                 Ok(Tick::Restart)
             }
             2 => {
@@ -181,7 +183,7 @@ impl Engine<'_, '_> {
                 self.lose(slot, Effect::ActionWard, LossCause::Consumed)?;
             }
         }
-        if !self.is_up(upkeep.slot) {
+        if !self.is_up(upkeep.slot) || self.postpones_upkeep(upkeep.slot, &upkeep.skill) {
             return Ok(Tick::Stop);
         }
         upkeep.clock += 1;

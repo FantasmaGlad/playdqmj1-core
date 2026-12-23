@@ -4,7 +4,7 @@ use crate::error::{NdsError, slice_range};
 use crate::header::{BinarySection, Header, MIN_HEADER_LEN, TableRange};
 use crate::nitrofs::{FatEntry, NitroEntry, NitroIndex};
 use crate::overlay::{OverlayEntry, parse_overlay_entries};
-use crate::region::RegionProfile;
+use crate::region::{OverlayTable, RegionProfile};
 
 pub const HEADER_READ_LEN: usize = MIN_HEADER_LEN;
 
@@ -118,6 +118,10 @@ impl RomIndex {
 
     pub fn file_range(&self, file_id: usize) -> Result<FatEntry, NdsError> {
         self.nitro.file_range(file_id)
+    }
+
+    pub fn overlay_table(&self, table: OverlayTable) -> Result<TableRange, NdsError> {
+        table.locate(&self.arm9_overlays, &self.nitro)
     }
 
     pub fn arm9_overlays(&self) -> &[OverlayEntry] {

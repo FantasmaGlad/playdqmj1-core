@@ -32,6 +32,51 @@ fn round_trips_save_slot_and_flash_image() -> Result<(), SaveError> {
     Ok(())
 }
 
+#[test]
+fn every_header_field_survives_a_rewrite() -> Result<(), SaveError> {
+    let mut slot = SaveSlot::empty();
+    let mut next = 0u8;
+    let mut fill = |bytes: &mut [u8]| {
+        for byte in bytes {
+            next += 1;
+            *byte = next;
+        }
+    };
+    let mut play_time = [0; 4];
+    fill(&mut slot.header.rtc_date_raw);
+    fill(&mut slot.header.rtc_time_raw);
+    fill(&mut play_time);
+    fill(&mut slot.header.summary_tail);
+    slot.header.play_time_bits = u32::from_le_bytes(play_time);
+    for (value, byte) in (0..=250u8).cycle().zip(&mut slot.payload) {
+        *byte = value;
+    }
+    slot.refresh_checksum();
+
+    let encoded = slot.to_bytes()?;
+    assert!(encoded[0x10..0x70].iter().copied().eq(1..=0x60));
+    assert_eq!(encoded[0x70..], slot.payload);
+    assert_eq!(SaveSlot::parse(&encoded)?, slot);
+    Ok(())
+}
+
+#[test]
+fn a_slot_declares_its_own_size() -> Result<(), SaveError> {
+    let encoded = SaveSlot::empty().to_bytes()?;
+    for actual in [0, 1, 0xA643, 0xA645, u32::MAX] {
+        let mut resized = encoded.clone();
+        resized[8..12].copy_from_slice(&actual.to_le_bytes());
+        assert_eq!(
+            SaveSlot::parse(&resized),
+            Err(SaveError::InvalidDeclaredSize {
+                expected: 0xA644,
+                actual,
+            })
+        );
+    }
+    Ok(())
+}
+
 fn stamp_slot(image: &mut [u8], offset: usize) -> Result<(), SaveError> {
     let empty = SaveSlot::empty().to_bytes()?;
     image[offset..offset + 12].copy_from_slice(&empty[..12]);

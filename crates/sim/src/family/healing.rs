@@ -21,7 +21,7 @@ impl Healing {
 }
 
 impl Engine<'_, '_> {
-    fn heals_fully(&self, skill: &Skill, healing: Healing, target: u8) -> bool {
+    pub fn heals_fully(&self, skill: &Skill, healing: Healing, target: u8) -> bool {
         let limited =
             self.uses_enemy_column(target) && skill.enemy_power.0 >= 1 && skill.enemy_power.1 >= 1;
         healing == Healing::Full && !limited

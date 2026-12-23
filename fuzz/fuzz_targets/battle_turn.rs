@@ -8,9 +8,10 @@ use playdqmj1_core::formats::tables::skill::TokugiTable;
 use playdqmj1_core::proto::MAX_STAT_VALUE;
 use playdqmj1_core::sim::{
     ActionKind, AiMind, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
-    FighterSpec, Inventory, ItemStack, LogEvent, MAX_LOG_EVENTS, MAX_SLOTS, PrngState, ScoutTarget,
-    SimError, SkillList, TeamSpec, Traits, choose_skill, resolve_scout_attempt, resolve_turn,
-    score_skill, validate_order, validate_orders,
+    FighterSpec, FoeScript, Inventory, ItemStack, LogEvent, MAX_LOG_EVENTS, MAX_SLOTS, PrngState,
+    ScoutTarget, SimError, SkillList, TeamSpec, Traits, TurnMinds, choose_skill,
+    resolve_scout_attempt, resolve_turn, resolve_turn_with_minds, score_skill, validate_order,
+    validate_orders,
 };
 
 const MODES: [BattleMode; 5] = [
@@ -28,6 +29,8 @@ const ITEM_FORMULAS: [u8; 20] = [
 ];
 const ITEM_ROWS: usize = 32;
 const AI_CLASSES: u8 = 2;
+const IDLE_MIND: [u8; 2_560] = [0; 2_560];
+const AIM_ROUTINES: u32 = 149;
 const LOG_CEILING: usize = MAX_LOG_EVENTS / 2;
 
 struct Cursor<'a> {
@@ -76,6 +79,7 @@ struct Catalog {
     tokugi: Vec<u8>,
     damage_items: Vec<u8>,
     items: Vec<u8>,
+    aims: Vec<u8>,
 }
 
 impl Catalog {
@@ -120,14 +124,25 @@ impl Catalog {
             tokugi,
             damage_items,
             items,
+            aims: (0..1_280).map(|_| cur.below(AIM_ROUTINES)).collect(),
         }
     }
 
     fn rules(&self) -> Option<BattleRules<'_>> {
+        let minds = AiTables::parse(
+            &IDLE_MIND[..256],
+            &IDLE_MIND[..2_048],
+            &IDLE_MIND,
+            &IDLE_MIND[..240],
+            &self.aims,
+            &self.aims[..768],
+            &IDLE_MIND[..32],
+        );
         Some(
             BattleRules::new(
                 DamageTable::parse(&self.damage).ok()?,
                 TokugiTable::parse(&self.tokugi).ok()?,
+                &minds.ok()?,
             )
             .ok()?
             .with_items(
@@ -211,7 +226,16 @@ fn build_battle(cur: &mut Cursor<'_>) -> Result<BattleState, SimError> {
         fighters: &teams[index],
         items: stocks[index],
     };
-    BattleState::start(mode, prng, [side(0), side(1)])
+    let mut state = BattleState::start(mode, prng, [side(0), side(1)])?;
+    for slot in 0..8 {
+        let script = FoeScript {
+            actions: core::array::from_fn(|_| cur.below(8) * 7),
+            pattern: cur.below(8),
+            instinct: cur.below(4),
+        };
+        let _ = state.set_script(slot, script);
+    }
+    Ok(state)
 }
 
 fn build_order(cur: &mut Cursor<'_>, state: &BattleState, actor: u8) -> BattleOrder {
@@ -290,7 +314,7 @@ fn check_plan(base: &BattleState, plan: &[BattleOrder], rules: &BattleRules<'_>)
         }
         Err(_) => {
             assert_eq!(first, *base);
-            assert_eq!(told, before);
+            assert_eq!(told, BattleLog::new());
         }
     }
 }
@@ -373,6 +397,32 @@ fn check_scouting(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<
     }
 }
 
+fn check_thinkers(
+    cur: &mut Cursor<'_>,
+    base: &BattleState,
+    tables: &AiTables<'_>,
+    rules: &BattleRules<'_>,
+) {
+    let thinkers = TurnMinds {
+        tables: *tables,
+        minds: core::array::from_fn(|slot| {
+            let tactic = cur.byte() % 5;
+            let slot = u8::try_from(slot).unwrap_or(u8::MAX);
+            let alive = base.foe_view(slot).is_some_and(|view| view.alive);
+            alive.then_some(AiMind { tactic })
+        }),
+    };
+    let (mut first, mut second) = (*base, *base);
+    let (mut told, mut retold) = (BattleLog::new(), BattleLog::new());
+    let outcome = resolve_turn_with_minds(&mut first, &[], &thinkers, rules, &mut told);
+    let again = resolve_turn_with_minds(&mut second, &[], &thinkers, rules, &mut retold);
+    assert_eq!((&outcome, first, &told), (&again, second, &retold));
+    if outcome.is_err() {
+        assert_eq!(first, *base);
+        assert_eq!(told, BattleLog::new());
+    }
+}
+
 fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>) {
     let action = [0u8; 256].map(|_| cur.below(u32::from(AI_CLASSES)));
     let correct = [0u8; 2_048].map(|_| cur.below(3));
@@ -397,10 +447,10 @@ fn check_minds(cur: &mut Cursor<'_>, base: &BattleState, rules: &BattleRules<'_>
     let Ok(tables) = tables else {
         return;
     };
+    check_thinkers(cur, base, &tables, rules);
     for slot in 0..=8 {
         let mind = AiMind {
             tactic: cur.byte() % 5,
-            instinct: cur.byte() % 4,
         };
         let mut state = *base;
         if score_skill(&mut state, slot, mind, cur.byte(), &tables, rules).is_err() {

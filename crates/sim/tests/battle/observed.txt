@@ -18,7 +18,7 @@
 326 400 400 400 400 400 | 197 200 200 200 200 200 | 16 | 5 Paralysis 1:0
 173 400 400 400 400 400 | 197 200 200 200 200 200 | 20 |
 0 400 400 400 400 400 | 197 200 200 200 200 200 | 24 |
-0 173 400 400 400 400 | 197 200 200 200 200 200 | 25 |
+0 182 400 400 400 400 | 197 200 200 200 200 200 | 29 |
 [confusion]
 400 400 400 400 400 400 | 197 197 200 200 200 200 | 16 | 4 Confusion 1:3, 5 Confusion 1:4
 330 400 400 327 400 400 | 197 197 200 200 200 200 | 24 | 4 Confusion 1:2, 5 Confusion 1:3
@@ -230,9 +230,9 @@
 400 - - 0 8928 8929 | 200 - - 200 200 200 | 14 |
 400 - - 0 8857 8929 | 200 - - 200 200 200 | 11 |
 400 - - 0 8857 8855 | 200 - - 200 200 200 | 11 |
-400 - - 0 8785 8855 | 200 - - 200 200 200 | 15 |
-400 - - 0 8712 8855 | 200 - - 200 200 200 | 11 |
-400 - - 0 8712 8781 | 200 - - 200 200 200 | 11 |
+400 - - 0 8857 8776 | 200 - - 200 200 200 | 18 |
+400 - - 0 8778 8776 | 200 - - 200 200 200 | 11 |
+400 - - 0 8778 8705 | 200 - - 200 200 200 | 11 |
 [keen_arm]
 400 - - 8928 9000 9000 | 200 - - 200 200 200 | 13 |
 400 - - 8928 8927 9000 | 200 - - 200 200 200 | 12 |
@@ -290,9 +290,9 @@
 400 - - 0 900 900 | 197 - - 200 200 200 | 13 |
 400 - - 0 822 900 | 194 - - 200 200 200 | 10 |
 400 - - 0 822 827 | 191 - - 200 200 200 | 10 |
-400 - - 0 822 750 | 188 - - 200 200 200 | 11 |
-400 - - 0 750 750 | 185 - - 200 200 200 | 12 |
-400 - - 0 750 674 | 182 - - 200 200 200 | 10 |
+400 - - 0 822 753 | 188 - - 200 200 200 | 10 |
+400 - - 0 750 753 | 185 - - 200 200 200 | 11 |
+400 - - 0 750 676 | 182 - - 200 200 200 | 10 |
 [shared_wounds]
 79 400 - 179 900 - | 197 200 - 200 200 - | 9 |
 79 1 - 179 1 - | 197 197 - 200 200 - | 10 |
@@ -357,7 +357,7 @@
 400 - - 900 - - | 197 - - 200 - - | 4 | 0 tension 4
 400 - - 600 - - | 194 - - 200 - - | 5 |
 [fallen_target]
-400 400 400 0 755 900 | 200 200 200 200 200 200 | 26 |
+400 400 400 0 749 900 | 200 200 200 200 200 200 | 29 |
 [deaths]
 400 - - 400 0 400 | 197 - - 200 200 200 | 9 |
 400 - - 400 0 400 | 194 - - 200 200 200 | 7 |
@@ -620,7 +620,7 @@
 400 400 - 0 400 400 | 200 197 - 200 197 197 | 18 |
 [gift_to_a_fallen_ally]
 400 20 400 400 - - | 200 200 179 197 - - | 10 |
-400 0 400 400 - - | 100 200 200 197 - - | 13 |
+400 0 400 400 - - | 200 200 179 197 - - | 13 |
 [last_stand_at_a_quarter]
 350 - - 400 - - | 200 - - 197 - - | 5 | 0 Poison 2:0
 300 - - 400 - - | 200 - - 197 - - | 4 | 0 Poison 2:0
@@ -653,8 +653,1407 @@
 243 0 - 248 - - | 200 200 - 200 - - | 14 |
 [mutual_fall]
 0 - - 0 - - | 197 - - 200 - - | 5 |
+[mutual_fall_in_solo]
+0 - - 0 - - | 197 - - 200 - - | 5 |
+[weakened_to_death_0]
+999 999 - 999 999 999 | 397 397 - 400 400 400 | 19 | 4 WeakenedResistance 1:3, 5 WeakenedResistance 1:2, 6 WeakenedResistance 1:2
+999 999 - 999 999 999 | 394 394 - 400 400 400 | 19 | 4 WeakenedResistance 1:5, 5 WeakenedResistance 1:2, 6 WeakenedResistance 1:2
+999 999 - 999 999 999 | 391 391 - 400 400 400 | 19 | 4 WeakenedResistance 1:4, 5 WeakenedResistance 1:2, 6 WeakenedResistance 1:2
+999 999 - 999 999 0 | 388 388 - 400 400 400 | 19 | 4 WeakenedResistance 1:2, 5 WeakenedResistance 1:4
+999 999 - 999 999 0 | 385 385 - 400 400 400 | 14 | 4 WeakenedResistance 1:2, 5 WeakenedResistance 1:4
+999 999 - 999 0 0 | 382 382 - 400 400 400 | 14 | 4 WeakenedResistance 1:2
+[weakened_to_death_1]
+999 999 - 999 999 999 | 397 397 - 400 400 400 | 21 | 4 WeakenedResistance 1:2, 5 WeakenedResistance 1:4, 6 WeakenedResistance 1:2
+999 999 - 999 0 0 | 394 394 - 400 400 400 | 19 | 4 WeakenedResistance 1:3
+999 999 - 0 0 0 | 391 391 - 400 400 400 | 9 |
+[weakened_to_death_2]
+999 999 - 999 999 999 | 397 397 - 400 400 400 | 19 | 4 WeakenedResistance 1:2, 5 WeakenedResistance 1:2, 6 WeakenedResistance 1:3
+999 999 - 0 999 999 | 394 394 - 400 400 400 | 19 | 5 WeakenedResistance 1:2, 6 WeakenedResistance 1:5
+999 999 - 0 999 0 | 391 391 - 400 400 400 | 14 | 5 WeakenedResistance 1:2
+999 999 - 0 999 0 | 388 388 - 400 400 400 | 9 | 5 WeakenedResistance 1:2
+999 999 - 0 999 0 | 385 385 - 400 400 400 | 9 | 5 WeakenedResistance 1:3
+999 999 - 0 999 0 | 382 382 - 400 400 400 | 9 | 5 WeakenedResistance 1:3
+[weakened_to_death_3]
+999 999 - 999 0 0 | 397 397 - 400 400 400 | 19 | 4 WeakenedResistance 1:5
+999 999 - 999 0 0 | 394 394 - 400 400 400 | 9 | 4 WeakenedResistance 1:2
+999 999 - 999 0 0 | 391 391 - 400 400 400 | 9 | 4 WeakenedResistance 1:4
+999 999 - 0 0 0 | 388 388 - 400 400 400 | 9 |
+[weakened_to_death_4]
+999 999 - 999 0 999 | 397 397 - 400 400 400 | 19 | 4 WeakenedResistance 1:2, 6 WeakenedResistance 1:2
+999 999 - 999 0 0 | 394 394 - 400 400 400 | 14 | 4 WeakenedResistance 1:2
+999 999 - 0 0 0 | 391 391 - 400 400 400 | 10 |
+[weakened_to_death_5]
+999 999 - 999 0 999 | 397 397 - 400 400 400 | 19 | 4 WeakenedResistance 1:2, 6 WeakenedResistance 1:2
+999 999 - 999 0 999 | 394 394 - 400 400 400 | 14 | 4 WeakenedResistance 1:2, 6 WeakenedResistance 1:3
+999 999 - 0 0 0 | 391 391 - 400 400 400 | 14 |
+[prepared_healing_0]
+24 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 1:0
+324 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_1]
+41 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 1:0
+341 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_2]
+66 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 3:0
+262 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_3]
+34 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 3:0
+230 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_4]
+59 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 3:0
+255 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_5]
+20 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 2:0
+314 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_6]
+50 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 1:0
+350 - - 999 - - | 397 - - 400 - - | 4 |
+[prepared_healing_7]
+19 - - 999 - - | 397 - - 400 - - | 9 | 0 PreparedHealing 2:0
+313 - - 999 - - | 397 - - 400 - - | 4 |
+[raised_foe]
+999 - - 999 - - | 400 - - 400 - - | 4 | 0 tension 1, 4 tension 1
+877 - - 869 - - | 400 - - 400 - - | 12 |
+877 - - 869 - - | 400 - - 400 - - | 4 | 0 tension 1, 4 tension 1
+877 - - 869 - - | 400 - - 400 - - | 4 | 0 tension 2, 4 tension 2
+685 - - 646 - - | 400 - - 400 - - | 12 |
+685 - - 646 - - | 400 - - 400 - - | 4 | 0 tension 1, 4 tension 1
+685 - - 646 - - | 400 - - 400 - - | 4 | 0 tension 2, 4 tension 2
+685 - - 646 - - | 400 - - 400 - - | 4 | 0 tension 3, 4 tension 3
+411 - - 281 - - | 400 - - 400 - - | 12 |
+411 - - 281 - - | 400 - - 400 - - | 4 | 0 tension 1, 4 tension 1
+411 - - 281 - - | 400 - - 400 - - | 4 | 0 tension 2, 4 tension 2
+411 - - 281 - - | 400 - - 400 - - | 4 | 0 tension 3, 4 tension 3
+411 - - 281 - - | 400 - - 400 - - | 4 | 0 tension 4, 4 tension 4
+411 - - 0 - - | 400 - - 400 - - | 8 |
+[restless_foe]
+999 999 999 987 999 - | 397 400 400 400 400 - | 20 | 4 Sleep 1:1
+999 999 999 971 999 - | 397 400 400 400 400 - | 22 | 4 Sleep 1:0
+999 999 999 962 999 - | 394 400 400 400 400 - | 20 | 4 Sleep 1:2
+999 999 999 948 999 - | 394 400 400 400 400 - | 22 |
+999 999 999 939 999 - | 391 400 400 400 400 - | 20 |
+999 999 999 924 999 - | 391 400 400 400 400 - | 22 |
+999 999 999 916 999 - | 388 400 400 400 400 - | 20 |
+999 999 999 901 999 - | 388 400 400 400 400 - | 22 |
+[highest_attributes]
+999 999 999 999 999 999 | 397 397 397 400 400 400 | 15 | 0 Attack 2:3, 0 Defense 2:3, 0 Agility 2:3
+999 999 999 999 999 999 | 394 394 394 400 400 400 | 15 | 0 Attack 2:3, 0 Defense 2:6, 0 Agility 2:4
+999 999 999 999 999 999 | 391 391 391 400 400 400 | 15 | 0 Attack 2:2, 0 Defense 2:3, 0 Agility 2:3, 0 Wisdom 2:3
+999 999 999 341 999 999 | 391 391 391 400 400 400 | 17 | 0 Attack 2:1, 0 Defense 2:2, 0 Agility 2:2, 0 Wisdom 2:2
+812 999 999 341 918 999 | 388 391 391 400 400 400 | 17 | 0 Attack 2:0, 0 Defense 2:1, 0 Agility 2:1, 0 Wisdom 2:1
+812 999 999 341 918 323 | 388 391 391 400 400 400 | 17 | 0 Defense 2:0, 0 Agility 2:0, 0 Wisdom 2:0
+[faint_drain]
+927 - - 965 - - | 400 - - 400 - - | 14 |
+853 - - 961 - - | 400 - - 400 - - | 12 |
+775 - - 957 - - | 400 - - 400 - - | 12 |
+[hunter_of_soft_prey]
+999 - - 923 - - | 400 - - 400 - - | 8 |
+999 - - 846 - - | 400 - - 400 - - | 8 |
+[deep_breath_sent_back]
+877 - - 999 999 - | 397 - - 400 397 - | 14 | 4 DeepBreath 1:0
+877 - - 999 999 - | 397 - - 400 394 - | 6 | 0 DeepBreath 1:0, side 1 headwind
+561 - - 999 999 - | 394 - - 400 391 - | 18 |
+[weakened_fortress]
+999 999 - 993 - - | 397 397 - 400 - - | 11 | 4 WeakenedResistance 1:3
+999 999 - 986 - - | 394 394 - 400 - - | 11 | 4 WeakenedResistance 1:4
+999 999 - 980 - - | 391 391 - 400 - - | 9 | 4 WeakenedResistance 1:3
+999 999 - 973 - - | 388 388 - 400 - - | 11 | 4 WeakenedResistance 1:6
+999 999 - 967 - - | 385 385 - 400 - - | 9 | 4 WeakenedResistance 1:2
+999 999 - 960 - - | 382 382 - 400 - - | 11 | 4 WeakenedResistance 1:3
+999 999 - 954 - - | 379 379 - 400 - - | 10 | 4 WeakenedResistance 1:2
+999 999 - 947 - - | 376 376 - 400 - - | 12 | 4 WeakenedResistance 1:3
+[crowd_2_0_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 618 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 860 0 910 599 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 860 0 910 0 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0 | 5 thinks 923:0 903:0 654:0 778:0 302:0 628:0 6:0
+640 910 860 0 910 0 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Attack -2:2 | 0 thinks 878:0 588:0 209:0 592:0 602:0 1038:0 17:0
+640 910 860 0 910 0 | 411 468 984 200 591 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 5 Attack -2:1, 5 Defense -2:3 | 1 thinks 416:0 612:0 392:0 589:0 607:0 1106:0 22:0
+640 910 860 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Attack -2:0, 5 Defense -2:2 | 2 thinks 337:0 603:0 424:0 610:0 883:0 1081:1 43:0
+[crowd_2_0_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 610 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 853 0 910 578 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 853 0 910 0 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1 | 5 thinks 923:0 903:0 654:0 778:0 302:0 628:0 6:0
+640 910 853 0 910 0 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack -2:0, 5 SpellMirror 1:0 | 0 thinks 878:0 567:0 492:0 592:0 543:0 1001:0 17:0
+640 910 853 0 910 0 | 411 468 984 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0 | 1 thinks 625:0 612:0 334:0 589:0 548:0 1003:0 22:0
+640 910 853 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 546:0 603:0 366:0 610:0 824:0 978:0 43:0
+[crowd_2_0_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 601 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 860 0 910 560 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 860 0 910 0 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0 | 5 thinks 923:0 903:0 654:0 778:0 302:0 628:0 6:0
+640 910 860 0 910 0 | 414 471 987 200 594 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0 | 0 thinks 878:0 588:0 311:0 799:0 543:0 1001:0 17:0
+640 910 860 0 910 0 | 411 468 984 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 ActionWard 1:0, 5 Defense -2:3 | 1 thinks 416:0 612:0 494:0 589:0 607:0 1069:0 22:0
+640 910 860 0 910 0 | 408 468 981 200 591 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Defense -2:2, 5 Agility -2:3 | 2 thinks 337:0 603:0 533:0 474:0 777:0 1139:0 43:0
+[crowd_2_0_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 599 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 853 0 910 559 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 853 0 910 0 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0 | 5 thinks 923:0 903:0 654:0 778:0 302:0 628:0 6:0
+640 910 853 0 910 0 | 414 471 987 200 594 654 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Attack -2:4 | 0 thinks 878:0 588:0 209:0 592:0 602:0 1038:0 17:0
+640 910 853 0 910 0 | 411 468 984 200 591 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 5 Attack -2:3 | 1 thinks 625:0 612:0 232:0 589:0 607:0 1040:0 22:0
+640 910 853 0 910 0 | 408 468 981 200 591 654 | 9 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 5 Attack -2:2 | 2 thinks 546:0 603:0 264:0 610:0 883:0 1015:0 43:0
+[crowd_2_0_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 742:0 168:0 714:0 46:0
+0 910 626 640 910 900 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:3 | 2 thinks 295:0 708:0 430:0 776:0 157:0 774:0 39:0
+0 908 626 640 910 900 | 200 594 657 417 477 993 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 924:0 399:0 945:0 14:0
+0 908 626 640 910 0 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 5 thinks 686:0 677:0 615:0 693:0 388:0 969:0 19:0
+0 908 626 640 910 0 | 200 591 654 411 474 990 | 8 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 1 thinks 760:0 685:0 442:0 810:0 328:0 837:0 27:0
+0 908 626 640 910 0 | 200 588 651 408 471 990 | 8 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 2 thinks 511:0 709:0 333:0 834:0 319:0 823:0 7:0
+0 908 626 640 910 0 | 200 588 648 405 471 990 | 9 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 4 thinks 759:0 722:0 544:0 694:0 356:0 989:0 55:0
+[crowd_2_0_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 742:0 168:0 714:0 46:0
+0 910 626 640 910 900 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:3 | 2 thinks 295:0 708:0 430:0 776:0 157:0 774:0 39:0
+0 908 626 640 910 900 | 200 594 657 417 477 993 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 924:0 399:0 945:0 14:0
+0 908 0 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 6 thinks 589:0 696:0 688:0 621:0 489:0 1129:0 54:0
+0 908 0 640 910 900 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack -2:3 | 1 thinks 977:0 883:0 340:0 736:0 328:0 723:0 27:0
+0 908 0 640 910 900 | 200 588 657 408 471 984 | 12 | 1 SpellMirror 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Attack -2:2, 6 Defense -2:2 | 4 thinks 1053:0 549:0 512:0 631:0 458:0 1174:0 9:0
+0 908 0 640 910 900 | 200 588 657 405 471 981 | 12 | 1 Agility -2:3, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack -2:1, 6 Defense -2:1 | 5 thinks 944:0 554:0 362:0 486:0 435:0 1230:0 14:0
+[crowd_2_1_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1, 6 Wisdom -2:5 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:4 | 2 thinks 638:0 651:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1, 6 Sleep 1:2, 6 Blindness 1:2, 6 Wisdom -2:3 | 5 thinks 706:0 679:0 654:0 716:0 188:0 718:0 6:0
+640 910 900 0 910 640 | 414 471 999 200 594 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 Sleep 1:1, 6 Blindness 1:1, 6 Wisdom -2:2 | 6 thinks 595:0 696:0 650:0 797:0 329:0 755:0 27:0
+640 910 900 0 910 640 | 411 468 996 200 591 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:0, 6 Blindness 1:0, 6 SpellSeal 1:3, 6 Wisdom -2:1 | 0 thinks 674:0 593:0 362:0 651:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 993 200 591 625 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:4, 6 SpellSeal 1:2, 6 Wisdom -2:0 | 1 thinks 569:0 620:0 416:0 682:0 626:0 760:0 8:0
+[crowd_2_1_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:3 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:2, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:2 | 2 thinks 638:0 651:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 Blindness 1:1, 5 SpellMirror 1:0, 6 Sleep 1:3, 6 Blindness 1:2, 6 Wisdom -2:1 | 5 thinks 706:0 679:0 654:0 716:0 188:0 718:0 6:0
+640 910 900 0 910 640 | 414 471 999 200 594 628 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Blindness 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:0 | 6 thinks 595:0 696:0 650:0 797:0 329:0 755:0 27:0
+640 910 900 0 910 640 | 411 468 996 200 591 628 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:1, 6 Blindness 1:0, 6 SpellSeal 1:3 | 0 thinks 674:0 593:0 297:0 651:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 993 200 591 628 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Sleep 1:0, 6 SpellSeal 1:2 | 1 thinks 569:0 620:0 351:0 682:0 626:0 760:0 8:0
+[crowd_2_1_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:4 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:2, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:2, 6 Wisdom -2:3 | 2 thinks 638:0 651:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 Blindness 1:1, 5 SpellMirror 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:2 | 5 thinks 706:0 679:0 654:0 716:0 188:0 718:0 6:0
+640 910 900 0 910 640 | 414 471 999 200 594 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Blindness 1:0, 6 Sleep 1:1, 6 Blindness 1:0, 6 Wisdom -2:1 | 6 thinks 595:0 696:0 650:0 797:0 329:0 755:0 27:0
+640 910 900 0 910 640 | 411 468 996 200 591 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 Sleep 1:0, 6 SpellSeal 1:3, 6 Wisdom -2:0 | 0 thinks 674:0 593:0 362:0 651:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 993 200 591 627 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:4, 6 SpellSeal 1:2 | 1 thinks 569:0 620:0 351:0 682:0 626:0 760:0 8:0
+[crowd_2_1_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:3 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 993 200 597 657 | 15 | 2 Blindness 1:3, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:2, 6 Wisdom -2:2 | 2 thinks 638:0 651:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 990 200 594 654 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 Blindness 1:2, 5 SpellMirror 1:0, 6 Sleep 1:2, 6 Blindness 1:1, 6 Wisdom -2:1 | 5 thinks 706:0 679:0 654:0 716:0 188:0 718:0 6:0
+640 910 900 0 910 640 | 414 471 999 200 594 625 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Blindness 1:1, 6 Sleep 1:1, 6 Blindness 1:0, 6 Wisdom -2:0 | 6 thinks 595:0 696:0 650:0 797:0 329:0 755:0 27:0
+640 910 900 0 910 640 | 411 468 996 200 591 625 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 Blindness 1:0, 5 ActionWard 1:0, 6 Sleep 1:0 | 0 thinks 674:0 522:0 297:0 651:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 993 200 591 625 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Confusion 1:3 | 1 thinks 641:0 620:0 351:0 682:0 626:0 760:0 8:0
+[crowd_2_1_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 14 | 2 Wisdom -2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 409:0 637:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 900 | 200 594 657 417 477 993 | 13 | 2 Blindness 1:4, 2 ActionWard 1:0, 2 Wisdom -2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 581:0 602:0 399:0 945:0 14:0
+0 910 640 640 910 900 | 200 591 657 414 474 990 | 14 | 1 SpellMirror 1:3, 2 Sleep 1:3, 2 Blindness 1:3, 2 ActionWard 1:0, 2 Wisdom -2:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 571:0 680:0 693:0 399:0 969:0 19:0
+0 910 640 640 910 900 | 200 591 631 411 474 999 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Sleep 1:2, 2 Blindness 1:2, 2 ActionWard 1:0, 2 Wisdom -2:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 720:0 815:0 373:0 979:0 28:0
+0 910 640 640 910 900 | 200 588 631 408 471 996 | 12 | 1 SpellMirror 1:1, 2 Sleep 1:1, 2 Blindness 1:1, 2 SpellSeal 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 680:0 686:0 296:0 590:0 281:0 722:0 29:0
+0 910 640 640 910 900 | 200 588 631 405 471 993 | 12 | 1 SpellMirror 1:0, 2 Sleep 1:0, 2 Blindness 1:0, 2 SpellSeal 1:2, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 848:0 736:0 403:0 659:0 267:0 751:0 39:0
+[crowd_2_1_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 14 | 2 Wisdom -2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 409:0 637:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 900 | 200 594 657 417 477 993 | 13 | 2 Blindness 1:4, 2 ActionWard 1:0, 2 Wisdom -2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 581:0 602:0 399:0 945:0 14:0
+0 910 640 640 910 900 | 200 591 657 414 474 990 | 14 | 1 SpellMirror 1:3, 2 Sleep 1:3, 2 Blindness 1:3, 2 ActionWard 1:0, 2 Wisdom -2:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 571:0 680:0 693:0 399:0 969:0 19:0
+0 910 640 640 910 900 | 200 591 631 411 474 999 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Sleep 1:2, 2 Blindness 1:2, 2 ActionWard 1:0, 2 Wisdom -2:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 720:0 815:0 373:0 979:0 28:0
+0 910 640 640 910 900 | 200 588 631 408 471 996 | 12 | 1 SpellMirror 1:1, 2 Sleep 1:1, 2 Blindness 1:1, 2 SpellSeal 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 680:0 686:0 296:0 590:0 281:0 722:0 29:0
+0 910 640 640 910 900 | 200 588 631 405 471 993 | 12 | 1 SpellMirror 1:0, 2 Sleep 1:0, 2 Blindness 1:0, 2 SpellSeal 1:2, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 848:0 736:0 403:0 659:0 267:0 751:0 39:0
+[crowd_2_2_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 855 611 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 758 0 855 448 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 698:0 403:0 770:0 587:0 815:0 40:0
+640 910 758 0 855 448 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:3 | 5 thinks 592:0 447:0 654:0 716:0 267:0 829:0 6:0
+640 910 758 0 855 440 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:2 | 6 thinks 291:0 509:0 650:0 912:0 617:0 866:0 27:0
+640 910 758 0 855 343 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:2 | 0 thinks 674:0 604:0 402:0 766:0 605:0 847:0 3:0
+640 910 758 0 855 343 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_2_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 18 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 868 619 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 733 0 868 437 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 698:0 403:0 770:0 587:0 815:0 40:0
+640 910 733 0 868 437 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:6 | 5 thinks 592:0 447:0 654:0 716:0 267:0 829:0 6:0
+640 910 733 0 868 429 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:5 | 6 thinks 291:0 509:0 650:0 912:0 617:0 866:0 27:0
+640 910 733 0 868 328 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:4, 6 SpellMirror 1:2 | 0 thinks 674:0 604:0 402:0 766:0 605:0 847:0 3:0
+640 910 733 0 868 328 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:3, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_2_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 835 614 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 699 0 835 403 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 698:0 403:0 770:0 587:0 815:0 40:0
+640 910 699 0 835 403 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 WeakenedResistance 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 WeakenedResistance 1:3 | 5 thinks 592:0 447:0 654:0 716:0 267:0 829:0 6:0
+640 910 699 0 835 395 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 6 tension 1, 6 WeakenedResistance 1:2 | 6 thinks 291:0 509:0 650:0 912:0 617:0 866:0 27:0
+640 910 699 0 835 290 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 WeakenedResistance 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:2 | 0 thinks 674:0 604:0 402:0 766:0 605:0 847:0 3:0
+640 910 699 0 835 290 | 408 468 981 200 591 648 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 641:0 620:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_2_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 857 611 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:5, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 757 0 857 381 | 417 474 993 200 597 657 | 18 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 698:0 403:0 885:0 587:0 815:0 40:0
+640 910 757 0 857 381 | 414 471 990 200 594 654 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 WeakenedResistance 1:2, 5 SpellMirror 1:3, 6 tension 1, 6 WeakenedResistance 1:3 | 5 thinks 592:0 447:0 654:0 716:0 267:0 829:0 6:0
+640 910 757 0 857 372 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 1:1, 5 SpellMirror 1:2, 6 tension 1, 6 WeakenedResistance 1:2 | 6 thinks 291:0 509:0 650:0 912:0 617:0 866:0 27:0
+640 910 757 0 857 274 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 WeakenedResistance 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:1, 6 SpellMirror 1:4 | 0 thinks 674:0 604:0 478:0 766:0 605:0 847:0 3:0
+640 910 757 0 857 167 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 WeakenedResistance 1:0, 6 SpellMirror 1:3, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 532:0 920:0 734:0 818:0 8:0
+[crowd_2_2_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 17 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 889 628 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 889 589 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 717:0 399:0 945:0 14:0
+0 889 589 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 WeakenedResistance 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 1:2 | 5 thinks 630:0 500:0 615:0 693:0 571:0 1022:0 19:0
+0 865 589 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 WeakenedResistance 1:2, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 6 WeakenedResistance 1:1 | 6 thinks 423:0 614:0 655:0 815:0 545:0 1040:0 28:0
+0 865 589 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 WeakenedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 WeakenedResistance 1:0 | 1 thinks 566:0 641:0 296:0 590:0 360:0 833:0 29:0
+0 865 579 640 910 900 | 200 588 648 405 471 981 | 15 | 2 tension 1, 2 WeakenedResistance 1:0, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 516:0 736:0 403:0 774:0 346:0 862:0 39:0
+[crowd_2_2_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 17 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 889 628 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 889 589 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 717:0 399:0 945:0 14:0
+0 889 589 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 WeakenedResistance 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 1:2 | 5 thinks 630:0 500:0 615:0 693:0 571:0 1022:0 19:0
+0 865 589 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 WeakenedResistance 1:2, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 6 WeakenedResistance 1:1 | 6 thinks 423:0 614:0 655:0 815:0 545:0 1040:0 28:0
+0 865 589 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 WeakenedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 WeakenedResistance 1:0 | 1 thinks 566:0 641:0 296:0 590:0 360:0 833:0 29:0
+0 865 579 640 910 900 | 200 588 648 405 471 981 | 15 | 2 tension 1, 2 WeakenedResistance 1:0, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 516:0 736:0 403:0 774:0 346:0 862:0 39:0
+[crowd_2_3_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 490 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 865 490 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 732 0 865 490 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 732 0 833 490 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 473:0 767:0 650:0 912:0 408:0 813:0 27:0
+640 910 732 0 833 490 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 720:0 402:0 766:0 605:0 794:0 3:0
+640 910 732 0 811 490 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 641:0 665:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_3_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 481 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:4, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 864 481 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 744 0 864 481 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:2, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 744 0 864 462 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 744 0 864 354 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 Defense -2:3 | 0 thinks 674:0 720:0 638:0 766:0 605:0 794:0 3:0
+640 910 744 0 864 354 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Defense -2:2 | 1 thinks 432:0 665:0 616:0 805:0 734:0 818:0 8:0
+[crowd_2_3_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 478 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 478 | 417 474 993 200 597 657 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 739 0 910 478 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 518:0 654:0 716:0 267:0 776:0 6:0
+640 910 739 0 910 460 | 414 471 987 200 594 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 739 0 910 351 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 Defense -2:3 | 0 thinks 674:0 720:0 562:0 766:0 605:0 794:0 3:0
+640 910 739 0 910 351 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Defense -2:2 | 1 thinks 360:0 665:0 616:0 805:0 734:0 818:0 8:0
+[crowd_2_3_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 484 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:3, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 864 484 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 737 0 864 484 | 414 471 990 200 594 654 | 20 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:1, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 737 0 864 463 | 414 471 987 200 594 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 737 0 864 353 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:5, 6 Defense -2:3 | 0 thinks 674:0 720:0 562:0 766:0 605:0 794:0 3:0
+640 910 737 0 864 224 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:4, 6 DeepBreath 1:0, 6 Defense -2:2 | 1 thinks 360:0 665:0 616:0 920:0 734:0 818:0 8:0
+[crowd_2_3_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 558 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:4 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 906 558 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0 | 4 thinks 663:0 649:0 516:0 717:0 399:0 945:0 14:0
+0 885 558 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 5 thinks 630:0 616:0 615:0 693:0 571:0 969:0 19:0
+0 814 558 640 910 900 | 200 591 654 411 474 987 | 13 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 6 thinks 423:0 709:0 655:0 815:0 545:0 979:0 28:0
+0 814 558 640 910 900 | 200 588 651 408 471 984 | 12 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 401:0 590:0 360:0 780:0 29:0
+0 814 532 640 910 900 | 200 588 648 405 471 981 | 19 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 516:0 807:0 403:0 774:0 346:0 809:0 39:0
+[crowd_2_3_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 558 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:4 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 906 558 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0 | 4 thinks 663:0 649:0 516:0 717:0 399:0 945:0 14:0
+0 885 558 640 910 900 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 5 thinks 630:0 616:0 615:0 693:0 571:0 969:0 19:0
+0 814 558 640 910 900 | 200 591 654 411 474 987 | 13 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 6 thinks 423:0 709:0 655:0 815:0 545:0 979:0 28:0
+0 814 558 640 910 900 | 200 588 651 408 471 984 | 12 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 401:0 590:0 360:0 780:0 29:0
+0 814 532 640 910 900 | 200 588 648 405 471 981 | 19 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 516:0 807:0 403:0 774:0 346:0 809:0 39:0
+[crowd_2_4_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 788 0 910 416 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 788 0 910 416 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 518:0 654:0 716:0 267:0 776:0 6:0
+640 910 788 0 900 416 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 788 0 900 416 | 411 468 984 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:3 | 0 thinks 674:0 675:0 402:0 766:0 605:0 794:0 3:0
+640 910 788 0 900 313 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:2, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_4_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 540 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:5, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 794 0 910 328 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 885:0 587:0 807:0 40:0
+640 910 794 0 910 328 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:3, 6 tension 1 | 5 thinks 706:0 518:0 654:0 716:0 267:0 776:0 6:0
+640 910 794 0 899 328 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:2, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 794 0 899 328 | 411 468 984 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:1, 6 tension 1, 6 SpellMirror 1:3 | 0 thinks 674:0 675:0 478:0 766:0 605:0 794:0 3:0
+640 910 794 0 899 224 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:2, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 532:0 920:0 734:0 818:0 8:0
+[crowd_2_4_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 790 0 910 420 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 770:0 587:0 807:0 40:0
+640 910 790 0 910 420 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 518:0 654:0 716:0 267:0 776:0 6:0
+640 910 790 0 899 420 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 790 0 899 410 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 675:0 402:0 766:0 605:0 794:0 3:0
+640 910 790 0 899 302 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 805:0 734:0 818:0 8:0
+[crowd_2_4_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 540 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:4, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 796 0 910 332 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 328:0 722:0 403:0 885:0 587:0 807:0 40:0
+640 910 796 0 910 332 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:2, 6 tension 1 | 5 thinks 706:0 518:0 654:0 716:0 267:0 776:0 6:0
+640 910 796 0 899 332 | 414 471 987 200 594 651 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 tension 1 | 6 thinks 291:0 580:0 650:0 912:0 617:0 813:0 27:0
+640 910 796 0 899 321 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 675:0 478:0 766:0 605:0 794:0 3:0
+640 910 796 0 899 220 | 408 468 981 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 Poison 1:0, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 920:0 734:0 818:0 8:0
+[crowd_2_4_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 835 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5 | 2 thinks 409:0 708:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 835 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 924:0 364:0 805:0 14:0
+0 910 536 640 910 835 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 Stun 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3 | 5 thinks 630:0 571:0 615:0 693:0 364:0 829:0 19:0
+0 910 536 640 910 835 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 6 thinks 309:0 709:0 655:0 815:0 338:0 839:0 28:0
+[crowd_2_4_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 835 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5 | 2 thinks 409:0 708:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 835 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 924:0 364:0 805:0 14:0
+0 910 536 640 910 835 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 Stun 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3 | 5 thinks 630:0 571:0 615:0 693:0 364:0 829:0 19:0
+0 910 536 640 910 835 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2 | 6 thinks 309:0 709:0 655:0 815:0 338:0 839:0 28:0
+[crowd_2_5_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 538 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:3, 6 tension 1, 6 Poison 2:0 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 888 458 | 417 474 993 200 597 657 | 16 | 5 Paralysis 1:2, 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0 | 2 thinks 442:0 722:0 403:0 647:0 622:0 749:0 40:0
+640 910 900 0 865 378 | 414 471 990 200 597 654 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 Paralysis 1:1, 5 SpellMirror 1:1, 6 tension 1, 6 Poison 2:0 | 5 thinks 592:0 239:0 654:0 716:0 246:0 776:0 6:0
+640 910 900 0 865 287 | 414 471 987 200 597 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 Paralysis 1:0, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Confusion 1:1 | 6 thinks 374:0 380:0 650:0 912:0 596:0 813:0 27:0
+640 910 900 0 865 100 | 411 468 984 200 597 651 | 19 | 0 tension 1, 1 SpellMirror 1:3, 6 Poison 2:0, 6 Attack -2:3 | 0 thinks 573:0 593:0 195:0 910:0 495:0 736:0 3:0
+640 910 900 0 865 0 | 408 468 981 200 597 651 | 14 | 0 tension 1, 1 SpellMirror 1:2, 5 tension 1 | 2 thinks 660:0 603:0 348:0 610:0 859:0 920:1 43:0
+[crowd_2_5_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 527 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 335 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:1 | 2 thinks 442:0 722:0 403:0 885:0 622:0 749:0 40:0
+640 910 900 0 910 150 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:0 | 5 thinks 934:0 381:0 654:0 716:0 455:0 821:0 6:0
+640 910 900 0 910 0 | 414 471 987 200 594 657 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0 | 0 thinks 878:0 588:0 311:0 799:0 578:0 943:0 17:0
+640 910 900 0 910 0 | 411 468 984 200 591 657 | 8 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0 | 1 thinks 625:0 612:0 316:0 796:0 583:0 945:0 22:0
+640 910 900 0 889 0 | 408 468 981 200 591 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1 | 2 thinks 660:0 603:0 348:0 610:0 859:0 920:0 43:0
+[crowd_2_5_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 539 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 353 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:2 | 2 thinks 442:0 722:0 403:0 885:0 622:0 749:0 40:0
+640 910 900 0 910 165 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:1 | 5 thinks 741:0 318:0 654:0 716:0 455:0 821:0 6:0
+640 910 900 0 910 0 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0 | 0 thinks 878:0 588:0 311:0 799:0 578:0 943:0 17:0
+640 910 900 0 910 0 | 411 468 984 200 591 657 | 8 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2 | 1 thinks 625:0 612:0 316:0 796:0 583:0 945:0 22:0
+640 910 900 0 887 0 | 408 468 981 200 591 657 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 Agility -2:4 | 2 thinks 660:0 603:0 355:0 474:0 812:0 1015:0 43:0
+[crowd_2_5_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 537 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1, 6 Poison 2:0 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 355 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:3 | 2 thinks 442:0 722:0 403:0 885:0 622:0 749:0 40:0
+640 910 900 0 910 171 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 tension 1, 6 Poison 2:0, 6 Paralysis 1:2 | 5 thinks 741:0 318:0 654:0 716:0 455:0 821:0 6:0
+640 910 900 0 899 91 | 414 471 987 200 594 657 | 18 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 Confusion 1:4, 6 Poison 2:0, 6 Paralysis 1:1 | 6 thinks 228:0 443:0 650:0 797:0 596:0 858:0 27:0
+640 910 900 0 870 11 | 411 468 984 200 594 657 | 20 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 6 Poison 2:0, 6 Paralysis 1:0 | 0 thinks 674:0 593:0 297:0 1290:0 495:0 736:0 63:0
+640 910 900 0 850 0 | 408 468 981 200 594 657 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 Agility -2:5 | 2 thinks 660:0 603:0 355:0 474:0 812:0 1015:0 43:0
+[crowd_2_5_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 719 | 200 597 660 417 477 996 | 18 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Poison 2:0 | 2 thinks 409:0 708:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 607 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Poison 2:0 | 4 thinks 663:0 151:0 516:0 924:0 457:0 805:0 14:0
+0 910 538 640 910 495 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:5, 2 tension 1, 2 Sleep 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Poison 2:0 | 5 thinks 630:0 118:0 615:0 693:0 629:0 829:0 19:0
+0 888 538 640 910 383 | 200 591 657 411 474 987 | 16 | 1 Confusion 1:3, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 Sleep 1:2, 4 tension 1, 4 ActionWard 1:0, 6 Poison 2:0 | 6 thinks 175:0 290:0 860:0 815:0 603:0 839:0 28:0
+0 888 370 640 910 271 | 200 591 657 408 471 984 | 22 | 1 Confusion 1:2, 1 SpellMirror 1:3, 2 tension 1, 2 Attack -2:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Poison 2:0 | 1 thinks 566:0 504:0 296:0 590:0 569:0 780:0 29:0
+0 867 303 640 910 159 | 200 591 654 405 471 981 | 23 | 1 SpellMirror 1:2, 1 Agility -2:6, 2 tension 1, 2 Attack -2:4, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Poison 2:0 | 2 thinks 326:0 633:0 403:0 910:0 911:0 809:0 39:0
+[crowd_2_5_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 719 | 200 597 660 417 477 996 | 18 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Poison 2:0 | 2 thinks 409:0 708:0 430:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 607 | 200 594 657 417 477 993 | 11 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Poison 2:0 | 4 thinks 663:0 151:0 516:0 924:0 457:0 805:0 14:0
+0 910 538 640 910 495 | 200 591 657 414 474 990 | 17 | 1 SpellMirror 1:5, 2 tension 1, 2 Sleep 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 Poison 2:0 | 5 thinks 630:0 118:0 615:0 693:0 629:0 829:0 19:0
+0 888 538 640 910 383 | 200 591 657 411 474 987 | 16 | 1 Confusion 1:3, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 Sleep 1:2, 4 tension 1, 4 ActionWard 1:0, 6 Poison 2:0 | 6 thinks 175:0 290:0 860:0 815:0 603:0 839:0 28:0
+0 888 370 640 910 271 | 200 591 657 408 471 984 | 22 | 1 Confusion 1:2, 1 SpellMirror 1:3, 2 tension 1, 2 Attack -2:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 Poison 2:0 | 1 thinks 566:0 504:0 296:0 590:0 569:0 780:0 29:0
+0 867 303 640 910 159 | 200 591 654 405 471 981 | 23 | 1 SpellMirror 1:2, 1 Agility -2:6, 2 tension 1, 2 Attack -2:4, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Poison 2:0 | 2 thinks 326:0 633:0 403:0 910:0 911:0 809:0 39:0
+[crowd_2_6_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 532 | 417 477 996 200 597 660 | 17 | 5 SpellMirror 1:3, 6 tension 1, 6 Wisdom -2:7 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 889 532 | 417 474 993 200 597 657 | 16 | 5 BreathSeal 1:5, 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:6 | 2 thinks 442:0 722:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 889 532 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 BreathSeal 1:4, 5 SpellMirror 1:1, 6 tension 1, 6 Wisdom -2:5 | 5 thinks 759:0 634:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 889 522 | 414 471 987 200 594 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 BreathSeal 1:3, 5 SpellMirror 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:4 | 6 thinks 669:0 696:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 889 493 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 BreathSeal 1:2, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:2, 6 Wisdom -2:3 | 0 thinks 674:0 675:0 467:0 766:0 640:0 736:0 3:0
+640 910 900 0 889 471 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 5 BreathSeal 1:1, 6 tension 1, 6 Blindness 1:1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Wisdom -2:2 | 1 thinks 641:0 620:0 521:0 805:0 769:0 760:0 8:0
+[crowd_2_6_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:5, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 532 | 417 474 993 200 597 657 | 15 | 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1, 6 BreathSeal 1:3 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 900 0 910 532 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:3, 6 tension 1, 6 BreathSeal 1:2 | 5 thinks 706:0 634:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 910 532 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:2, 6 tension 1, 6 BreathSeal 1:1 | 6 thinks 640:0 696:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 910 506 | 411 468 984 200 591 648 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 BreathSeal 1:0, 6 SpellMirror 1:3 | 0 thinks 674:0 675:0 478:0 766:0 640:0 736:0 3:0
+640 910 900 0 910 476 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 569:0 620:0 532:0 682:0 769:0 760:0 8:0
+[crowd_2_6_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 533 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:5 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 889 533 | 417 474 993 200 597 657 | 15 | 5 BreathSeal 1:3, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:4 | 2 thinks 442:0 722:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 889 533 | 414 471 990 200 594 654 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 BreathSeal 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Wisdom -2:3 | 5 thinks 759:0 634:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 889 523 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 BreathSeal 1:1, 6 tension 1, 6 Blindness 1:4, 6 Wisdom -2:2 | 6 thinks 669:0 696:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 889 490 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 BreathSeal 1:0, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:3, 6 SpellMirror 1:2, 6 Wisdom -2:1 | 0 thinks 674:0 675:0 467:0 766:0 640:0 736:0 3:0
+640 910 900 0 889 453 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:1, 6 DeepBreath 1:0, 6 Wisdom -2:0 | 1 thinks 569:0 620:0 521:0 805:0 769:0 760:0 8:0
+[crowd_2_6_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 528 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1, 6 Wisdom -2:4 | 1 thinks 552:0 614:0 466:0 623:0 617:0 774:0 19:0
+640 910 900 0 888 528 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1, 6 Wisdom -2:3 | 2 thinks 442:0 722:0 468:0 770:0 622:0 749:0 40:0
+640 910 900 0 888 528 | 414 471 990 200 594 654 | 11 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1, 6 Wisdom -2:2 | 5 thinks 592:0 634:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 888 518 | 414 471 987 200 594 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1, 6 Blindness 1:3, 6 Wisdom -2:1 | 6 thinks 669:0 696:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 888 518 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 Blindness 1:2, 6 SpellMirror 1:2, 6 Wisdom -2:0 | 0 thinks 674:0 675:0 467:0 766:0 640:0 736:0 3:0
+640 910 900 0 888 477 | 408 468 981 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 Blindness 1:1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 569:0 620:0 456:0 805:0 769:0 760:0 8:0
+[crowd_2_6_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 839 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 Wisdom -2:3 | 2 thinks 409:0 708:0 495:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 839 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 Wisdom -2:2 | 4 thinks 663:0 533:0 516:0 717:0 364:0 805:0 14:0
+0 890 640 640 910 839 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 Wisdom -2:1 | 5 thinks 630:0 500:0 615:0 693:0 536:0 829:0 19:0
+0 869 640 640 910 839 | 200 591 654 411 474 987 | 15 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Wisdom -2:0 | 6 thinks 309:0 638:0 655:0 815:0 510:0 839:0 28:0
+0 869 640 640 910 839 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 401:0 590:0 360:0 780:0 29:0
+0 869 640 640 910 839 | 200 588 648 405 471 981 | 12 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0 | 2 thinks 630:0 807:0 403:0 774:0 346:0 809:0 39:0
+[crowd_2_6_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 640 640 910 839 | 200 597 660 417 477 996 | 19 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 Wisdom -2:3 | 2 thinks 409:0 708:0 495:0 714:0 192:0 716:0 39:0
+0 910 640 640 910 839 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 Wisdom -2:2 | 4 thinks 663:0 533:0 516:0 717:0 364:0 805:0 14:0
+0 890 640 640 910 839 | 200 591 657 414 474 990 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 Wisdom -2:1 | 5 thinks 630:0 500:0 615:0 693:0 536:0 829:0 19:0
+0 869 640 640 910 839 | 200 591 654 411 474 987 | 15 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 Wisdom -2:0 | 6 thinks 309:0 638:0 655:0 815:0 510:0 839:0 28:0
+0 869 640 640 910 839 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 401:0 590:0 360:0 780:0 29:0
+0 869 640 640 910 839 | 200 588 648 405 471 981 | 12 | 2 tension 1, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0 | 2 thinks 630:0 807:0 403:0 774:0 346:0 809:0 39:0
+[crowd_2_7_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 603 | 417 477 996 200 597 660 | 15 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 850 603 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 900 0 798 571 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 647 564 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 473:0 580:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 647 564 | 411 468 984 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 720:0 402:0 766:0 640:0 736:0 3:0
+640 910 1 0 647 1 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 762:0 667:0 456:0 1237:0 761:0 818:0 68:0
+[crowd_2_7_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 613 | 417 477 996 200 597 660 | 16 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 582 | 417 474 993 200 597 657 | 14 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 900 0 860 555 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 684 548 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 473:0 767:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 684 548 | 411 468 984 200 591 648 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 720:0 402:0 766:0 640:0 736:0 3:0
+640 910 1 0 684 1 | 408 468 981 200 591 648 | 13 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 762:0 667:0 456:0 1237:0 761:0 818:0 68:0
+[crowd_2_7_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 606 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 571 | 417 474 993 200 597 657 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 900 0 854 546 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 705 539 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 473:0 767:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 705 323 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 0 thinks 674:0 720:0 402:0 766:0 640:0 736:0 3:0
+640 910 1 0 705 1 | 408 468 981 200 591 648 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 1 thinks 762:0 667:0 456:0 1237:0 761:0 818:0 68:0
+[crowd_2_7_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 643:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 617 | 417 477 996 200 597 660 | 14 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 659:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 583 | 417 474 993 200 597 657 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 2 thinks 442:0 722:0 403:0 770:0 622:0 749:0 40:0
+640 910 900 0 844 556 | 414 471 990 200 594 654 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 592:0 705:0 654:0 716:0 267:0 776:0 6:0
+640 910 900 0 698 549 | 414 471 987 200 594 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 6 tension 1 | 6 thinks 473:0 767:0 650:0 912:0 408:0 813:0 27:0
+640 910 900 0 698 343 | 411 468 984 200 591 648 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:3 | 0 thinks 674:0 720:0 402:0 766:0 640:0 736:0 3:0
+640 910 900 0 698 343 | 408 468 981 200 591 648 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, 6 DeepBreath 1:0 | 1 thinks 641:0 665:0 456:0 805:0 769:0 760:0 8:0
+[crowd_2_7_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 633 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 910 604 640 910 900 | 200 594 657 417 477 993 | 14 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 649:0 516:0 717:0 399:0 945:0 14:0
+0 859 577 640 910 900 | 200 591 657 414 474 990 | 15 | 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 616:0 615:0 693:0 571:0 969:0 19:0
+0 713 498 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 655:0 815:0 545:0 979:0 28:0
+0 713 498 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:1, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 296:0 590:0 360:0 780:0 29:0
+0 594 498 640 910 1 | 200 588 648 405 471 981 | 14 | 1 SpellMirror 1:0, 2 tension 1, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 516:0 620:0 403:0 918:0 519:0 809:0 41:0
+[crowd_2_7_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 680:0 168:0 714:0 46:0
+0 910 633 640 910 900 | 200 597 660 417 477 996 | 15 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 295:0 708:0 430:0 714:0 157:0 774:0 39:0
+0 910 599 640 910 900 | 200 594 657 417 477 993 | 12 | 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 649:0 516:0 717:0 399:0 945:0 14:0
+0 862 574 640 910 900 | 200 591 657 414 474 990 | 15 | 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 616:0 615:0 693:0 571:0 969:0 19:0
+0 693 501 640 910 900 | 200 591 654 411 474 987 | 14 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 655:0 815:0 545:0 979:0 28:0
+0 693 501 640 910 900 | 200 588 651 408 471 984 | 11 | 1 SpellMirror 1:2, 2 tension 1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 712:0 296:0 590:0 360:0 780:0 29:0
+0 693 451 640 910 1 | 200 588 648 405 471 981 | 14 | 1 SpellMirror 1:1, 2 tension 1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 334:0 620:0 403:0 918:0 519:0 809:0 41:0
+[crowd_2_8_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 179 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 745:0 524:0 401:0 623:0 582:0 832:0 19:0
+640 910 179 0 910 640 | 417 474 993 200 597 657 | 14 | 5 Sleep 1:1, 5 SpellMirror 1:1, 6 Sleep 1:4 | 2 thinks 271:0 632:0 699:0 647:0 415:0 807:0 40:0
+640 910 179 0 910 640 | 414 471 990 200 597 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 Sleep 1:0, 5 SpellMirror 1:0, 6 Paralysis 1:1 | 5 thinks 741:0 666:0 654:0 652:0 188:0 718:0 6:0
+640 910 179 0 910 640 | 414 471 987 200 597 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 5 Poison 1:0, 6 Poison 1:0, 6 Paralysis 1:0 | 6 thinks 399:0 488:0 650:0 733:0 568:0 755:0 27:0
+640 910 179 0 854 600 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0 | 0 thinks 867:0 503:0 488:0 651:0 433:0 794:0 3:0
+640 910 179 0 741 520 | 408 468 981 200 594 636 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 DeepBreath 1:0 | 1 thinks 834:0 530:0 542:0 805:0 591:0 818:0 8:0
+[crowd_2_8_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 745:0 524:0 401:0 738:0 582:0 832:0 19:0
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Sleep 1:3 | 2 thinks 271:0 632:0 403:0 885:0 415:0 807:0 40:0
+640 910 179 0 910 127 | 414 471 990 200 594 657 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 Paralysis 1:1, 5 SpellMirror 1:0, 6 Paralysis 1:1 | 5 thinks 934:0 576:0 654:0 652:0 362:0 776:0 6:0
+640 910 179 0 910 127 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 Poison 1:0, 5 Paralysis 1:0, 6 Poison 1:0, 6 Paralysis 1:0 | 6 thinks 263:0 443:0 650:0 733:0 742:0 813:0 27:0
+640 910 179 0 854 87 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 Poison 2:0, 6 Poison 2:0 | 0 thinks 867:0 503:0 488:0 1290:0 460:0 794:0 3:0
+640 910 179 0 741 7 | 408 468 981 200 594 637 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 Poison 2:0, 6 Poison 2:0, 6 DeepBreath 1:0 | 1 thinks 834:0 530:0 542:0 1237:0 618:0 818:0 68:0
+[crowd_2_8_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:4, 6 tension 1 | 1 thinks 745:0 524:0 401:0 738:0 582:0 832:0 19:0
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 13 | 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 Sleep 1:2 | 2 thinks 271:0 632:0 403:0 885:0 415:0 807:0 40:0
+640 910 179 0 910 127 | 414 471 990 200 594 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:2, 6 Paralysis 1:2 | 5 thinks 934:0 576:0 654:0 652:0 362:0 776:0 6:0
+640 910 179 0 910 127 | 414 471 987 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 SpellMirror 1:1, 6 Poison 1:0, 6 Paralysis 1:1 | 6 thinks 228:0 398:0 650:0 733:0 742:0 813:0 27:0
+640 910 179 0 910 87 | 411 468 984 200 591 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 Poison 2:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:0 | 0 thinks 867:0 585:0 593:0 910:0 460:0 794:0 3:0
+640 910 179 0 797 7 | 408 468 981 200 591 637 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0 | 1 thinks 762:0 530:0 542:0 1114:0 618:0 818:0 68:0
+[crowd_2_8_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 179 0 910 127 | 417 477 996 200 597 660 | 12 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 745:0 524:0 401:0 738:0 582:0 832:0 19:0
+640 910 179 0 910 127 | 417 474 993 200 597 657 | 14 | 5 Sleep 1:1, 5 SpellMirror 1:1, 6 Sleep 1:3 | 2 thinks 271:0 632:0 699:0 762:0 415:0 807:0 40:0
+640 910 179 0 910 127 | 414 471 990 200 597 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 Sleep 1:0, 5 SpellMirror 1:0, 6 Paralysis 1:4 | 5 thinks 934:0 576:0 654:0 652:0 362:0 776:0 6:0
+640 910 179 0 910 127 | 414 471 987 200 597 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 Poison 1:0, 6 Poison 1:0, 6 Paralysis 1:3 | 6 thinks 228:0 398:0 650:0 733:0 742:0 813:0 27:0
+640 910 179 0 854 87 | 411 468 984 200 594 657 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:2 | 0 thinks 867:0 503:0 488:0 1083:0 460:0 794:0 3:0
+640 910 179 0 741 7 | 408 468 981 200 594 634 | 12 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 Poison 2:0, 5 ActionWard 1:0, 6 Poison 2:0, 6 Paralysis 1:1 | 1 thinks 762:0 530:0 542:0 1114:0 618:0 818:0 68:0
+[crowd_2_8_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 501:0 168:0 714:0 46:0
+0 910 384 640 910 179 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 113:0 521:0 430:0 650:0 303:0 774:0 39:0
+0 910 384 640 910 179 | 200 594 657 417 477 993 | 13 | 2 Sleep 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 856:0 514:0 516:0 717:0 364:0 805:0 14:0
+0 910 384 640 910 179 | 200 591 657 414 474 990 | 15 | 1 Paralysis 1:1, 1 SpellMirror 1:5, 2 Paralysis 1:1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 823:0 481:0 882:0 693:0 364:0 829:0 19:0
+0 910 384 640 910 179 | 200 591 657 411 474 987 | 12 | 1 Poison 1:0, 1 Paralysis 1:0, 1 SpellMirror 1:4, 2 Poison 1:0, 2 Paralysis 1:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 252:0 619:0 1032:0 807:0 338:0 839:0 28:0
+0 854 344 640 910 179 | 200 591 657 408 471 984 | 12 | 1 Poison 2:0, 1 SpellMirror 1:3, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 259:0 296:0 526:0 453:0 780:0 29:0
+0 741 264 640 910 179 | 200 591 634 405 471 981 | 13 | 1 Poison 2:0, 1 SpellMirror 1:2, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 295:0 388:0 403:0 595:0 794:0 809:0 39:0
+[crowd_2_8_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 501:0 168:0 714:0 46:0
+0 910 384 640 910 179 | 200 597 660 417 477 996 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 113:0 521:0 430:0 650:0 303:0 774:0 39:0
+0 910 384 640 910 179 | 200 594 657 417 477 993 | 13 | 2 Sleep 1:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 856:0 514:0 516:0 717:0 364:0 805:0 14:0
+0 910 384 640 910 179 | 200 591 657 414 474 990 | 15 | 1 Paralysis 1:1, 1 SpellMirror 1:5, 2 Paralysis 1:1, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 823:0 481:0 882:0 693:0 364:0 829:0 19:0
+0 910 384 640 910 179 | 200 591 657 411 474 987 | 12 | 1 Poison 1:0, 1 Paralysis 1:0, 1 SpellMirror 1:4, 2 Poison 1:0, 2 Paralysis 1:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 252:0 619:0 1032:0 807:0 338:0 839:0 28:0
+0 854 344 640 910 179 | 200 591 657 408 471 984 | 12 | 1 Poison 2:0, 1 SpellMirror 1:3, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 566:0 259:0 296:0 526:0 453:0 780:0 29:0
+0 741 264 640 910 179 | 200 591 634 405 471 981 | 13 | 1 Poison 2:0, 1 SpellMirror 1:2, 2 Poison 2:0, 2 ActionWard 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 295:0 388:0 403:0 595:0 794:0 809:0 39:0
+[crowd_2_9_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 999 200 597 633 | 14 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 996 200 597 630 | 12 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0 | 2 thinks 442:0 722:0 403:0 770:0 450:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 993 200 594 630 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 WeakenedResistance 2:3, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3 | 5 thinks 706:0 721:0 654:0 537:0 302:0 771:0 6:0
+640 910 900 0 910 640 | 414 471 990 200 594 627 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 5 WeakenedResistance 2:2, 6 WeakenedResistance 2:2, 6 Attack -2:4, 6 Defense -2:4, 6 Agility -2:3, 6 Wisdom -2:4 | 6 thinks 399:0 833:0 442:0 754:0 626:0 808:0 27:0
+640 910 900 0 910 640 | 411 468 987 200 591 624 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1 | 0 thinks 674:0 593:0 297:0 858:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 984 200 591 624 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 tension 1, 6 Pinned 1:0 | 1 thinks 432:0 620:0 511:0 682:0 626:0 760:0 8:0
+[crowd_2_9_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 999 200 597 632 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 996 200 597 629 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0 | 2 thinks 442:0 722:0 403:0 770:0 450:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 993 200 594 629 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3 | 5 thinks 706:0 634:0 654:0 537:0 302:0 771:0 6:0
+640 910 900 0 910 640 | 414 471 990 200 594 626 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 6 WeakenedResistance 2:2, 6 Attack -2:2, 6 Defense -2:5, 6 Agility -2:6, 6 Wisdom -2:4 | 6 thinks 399:0 746:0 442:0 754:0 626:0 808:0 27:0
+640 910 900 0 910 640 | 411 468 987 200 591 623 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2 | 0 thinks 674:0 593:0 297:0 858:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 984 200 591 623 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 Pinned 1:0 | 1 thinks 432:0 620:0 511:0 682:0 626:0 760:0 8:0
+[crowd_2_9_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 999 200 597 635 | 13 | 5 SpellMirror 1:2, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 996 200 597 632 | 11 | 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 Stun 2:0 | 2 thinks 442:0 722:0 403:0 770:0 450:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 993 200 594 632 | 15 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 WeakenedResistance 2:3, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3 | 5 thinks 706:0 721:0 654:0 537:0 302:0 771:0 6:0
+640 910 900 0 910 640 | 414 471 990 200 594 629 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 WeakenedResistance 2:2, 6 WeakenedResistance 2:2, 6 Attack -2:1, 6 Defense -2:5, 6 Agility -2:3, 6 Wisdom -2:3 | 6 thinks 399:0 833:0 442:0 754:0 626:0 808:0 27:0
+640 910 900 0 910 640 | 411 468 987 200 591 626 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0 | 0 thinks 674:0 593:0 297:0 858:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 984 200 591 626 | 11 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 6 Pinned 1:0 | 1 thinks 360:0 620:0 511:0 682:0 626:0 760:0 8:0
+[crowd_2_9_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 421:0 598:0 299:0 828:0 454:0 772:0 36:0
+640 910 900 0 910 640 | 417 477 999 200 597 631 | 13 | 5 SpellMirror 1:3, 6 tension 1 | 1 thinks 552:0 614:0 401:0 623:0 617:0 774:0 19:0
+640 910 900 0 910 640 | 417 474 996 200 597 628 | 11 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 Stun 2:0 | 2 thinks 442:0 722:0 403:0 770:0 450:0 749:0 40:0
+640 910 900 0 910 640 | 414 471 993 200 594 628 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:1, 6 WeakenedResistance 2:4 | 5 thinks 706:0 634:0 654:0 537:0 302:0 771:0 6:0
+640 910 900 0 910 640 | 414 471 990 200 594 625 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 WeakenedResistance 2:3, 6 Attack -2:1, 6 Defense -2:3, 6 Agility -2:6, 6 Wisdom -2:3 | 6 thinks 399:0 746:0 442:0 754:0 626:0 808:0 27:0
+640 910 900 0 910 640 | 411 468 987 200 591 622 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2 | 0 thinks 674:0 593:0 297:0 858:0 468:0 736:0 3:0
+640 910 900 0 910 640 | 408 468 984 200 591 622 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 Pinned 1:0 | 1 thinks 432:0 620:0 511:0 682:0 626:0 760:0 8:0
+[crowd_2_9_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 501:0 168:0 714:0 46:0
+0 910 640 640 910 900 | 200 597 632 417 477 999 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 409:0 708:0 430:0 535:0 192:0 716:0 39:0
+0 910 640 640 910 900 | 200 594 629 417 477 996 | 12 | 2 Stun 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 602:0 399:0 945:0 14:0
+0 910 640 640 910 900 | 200 591 629 414 474 993 | 14 | 1 SpellMirror 1:2, 2 WeakenedResistance 2:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 571:0 615:0 693:0 399:0 969:0 19:0
+0 910 640 640 910 900 | 200 591 626 411 474 990 | 16 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 2:2, 2 ActionWard 1:0, 2 Attack -2:4, 2 Defense -2:4, 2 Agility -2:3, 2 Wisdom -2:4, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 577:0 679:0 373:0 979:0 28:0
+0 910 640 640 910 900 | 200 588 623 408 471 987 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 608:0 712:0 296:0 411:0 395:0 722:0 29:0
+0 910 640 640 910 900 | 200 588 620 405 471 984 | 13 | 1 Pinned 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 442:0 736:0 403:0 645:0 381:0 751:0 39:0
+[crowd_2_9_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 723:0 703:0 342:0 501:0 168:0 714:0 46:0
+0 910 640 640 910 900 | 200 597 632 417 477 999 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2 | 2 thinks 409:0 708:0 430:0 535:0 192:0 716:0 39:0
+0 910 640 640 910 900 | 200 594 629 417 477 996 | 12 | 2 Stun 2:0, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 4 thinks 663:0 604:0 516:0 602:0 399:0 945:0 14:0
+0 910 640 640 910 900 | 200 591 629 414 474 993 | 14 | 1 SpellMirror 1:2, 2 WeakenedResistance 2:3, 2 ActionWard 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 571:0 615:0 693:0 399:0 969:0 19:0
+0 910 640 640 910 900 | 200 591 626 411 474 990 | 16 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 WeakenedResistance 2:2, 2 ActionWard 1:0, 2 Attack -2:4, 2 Defense -2:4, 2 Agility -2:3, 2 Wisdom -2:4, 4 tension 1, 4 ActionWard 1:0 | 6 thinks 423:0 709:0 577:0 679:0 373:0 979:0 28:0
+0 910 640 640 910 900 | 200 588 623 408 471 987 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 608:0 712:0 296:0 411:0 395:0 722:0 29:0
+0 910 640 640 910 900 | 200 588 620 405 471 984 | 13 | 2 Pinned 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 442:0 736:0 403:0 480:0 381:0 751:0 39:0
+[crowd_2_10_wit_0]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 412:0 617:0 337:0 847:0 432:0 769:0 33:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0 | 1 thinks 590:0 570:0 919:0 671:0 464:0 790:0 38:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:1, 6 DanceSeal 1:3 | 2 thinks 401:0 681:0 422:0 714:0 447:0 768:0 18:0
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 14 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 SpellMirror 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:3 | 5 thinks 684:0 650:0 632:0 675:0 321:0 734:0 25:0
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:2, 6 CriticalWard 1:3 | 6 thinks 699:0 715:0 642:0 637:0 421:0 714:0 46:0
+640 910 900 0 910 556 | 411 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 ActionWard 1:0, 6 DanceSeal 1:0, 6 BreathSeal 1:1, 6 SpellMirror 1:2, 6 CriticalWard 1:2 | 0 thinks 633:0 612:0 421:0 610:0 487:0 755:0 22:0
+640 910 900 0 910 453 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:1, 6 CriticalWard 1:1 | 1 thinks 784:0 579:0 453:0 701:0 620:0 738:0 43:0
+[crowd_2_10_wit_1]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 412:0 617:0 337:0 847:0 432:0 769:0 33:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 SpellMirror 1:3, 6 Stun 3:0 | 1 thinks 590:0 570:0 420:0 671:0 464:0 790:0 38:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:2, 5 DeepBreath 1:0, 6 DanceSeal 1:3 | 2 thinks 401:0 681:0 422:0 837:0 447:0 768:0 18:0
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 5 SpellMirror 1:1, 6 DanceSeal 1:2, 6 BreathSeal 1:3 | 5 thinks 684:0 650:0 632:0 675:0 321:0 734:0 25:0
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 5 SpellMirror 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:2, 6 CriticalWard 1:3 | 6 thinks 699:0 715:0 642:0 637:0 421:0 714:0 46:0
+640 910 900 0 910 551 | 411 468 984 200 591 651 | 16 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 5 ActionWard 1:0, 6 DanceSeal 1:0, 6 BreathSeal 1:1, 6 SpellMirror 1:5, 6 CriticalWard 1:2 | 0 thinks 633:0 612:0 421:0 610:0 487:0 755:0 22:0
+640 910 900 0 910 443 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 tension 1, 5 ActionWard 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:4, 6 CriticalWard 1:1 | 1 thinks 856:0 579:0 453:0 701:0 620:0 738:0 43:0
+[crowd_2_10_wit_2]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 412:0 617:0 337:0 847:0 432:0 769:0 33:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0 | 1 thinks 590:0 570:0 919:0 671:0 464:0 790:0 38:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 14 | 5 DanceSeal 1:6, 5 SpellMirror 1:1, 6 DanceSeal 1:5 | 2 thinks 401:0 681:0 577:0 714:0 447:0 768:0 18:0
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 DanceSeal 1:5, 5 SpellMirror 1:0, 6 DanceSeal 1:4, 6 BreathSeal 1:3 | 5 thinks 822:0 650:0 632:0 675:0 321:0 734:0 25:0
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 1 DeepBreath 1:0, 5 DanceSeal 1:4, 6 DanceSeal 1:3, 6 BreathSeal 1:2, 6 CriticalWard 1:3 | 6 thinks 699:0 715:0 642:0 637:0 421:0 714:0 46:0
+640 910 900 0 910 552 | 411 468 984 200 591 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 5 DanceSeal 1:3, 5 ActionWard 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:1, 6 SpellMirror 1:4, 6 CriticalWard 1:2 | 0 thinks 633:0 612:0 576:0 610:0 487:0 755:0 22:0
+640 910 900 0 910 440 | 408 468 984 200 591 651 | 15 | 0 tension 1, 0 ActionWard 1:0, 5 tension 1, 5 DanceSeal 1:2, 5 ActionWard 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:0, 6 SpellMirror 1:3, 6 CriticalWard 1:1 | 1 thinks 784:0 579:0 608:0 701:0 620:0 738:0 43:0
+[crowd_2_10_wit_3]
+640 910 900 0 910 640 | 420 480 999 200 600 660 | 16 | | 0 thinks 412:0 617:0 337:0 847:0 432:0 769:0 33:0
+640 910 900 0 910 640 | 417 477 996 200 597 660 | 13 | 5 Stun 3:0, 5 SpellMirror 1:2, 6 Stun 3:0 | 1 thinks 590:0 570:0 919:0 671:0 464:0 790:0 38:0
+640 910 900 0 910 640 | 417 474 993 200 597 660 | 13 | 5 SpellMirror 1:1, 6 DanceSeal 1:4 | 2 thinks 401:0 681:0 422:0 714:0 447:0 768:0 18:0
+640 910 900 0 910 640 | 414 471 990 200 594 657 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 5 SpellMirror 1:0, 6 DanceSeal 1:3, 6 BreathSeal 1:3 | 5 thinks 684:0 650:0 632:0 675:0 321:0 734:0 25:0
+640 910 900 0 910 640 | 414 471 987 200 594 654 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 6 DanceSeal 1:2, 6 BreathSeal 1:2, 6 CriticalWard 1:6 | 6 thinks 699:0 715:0 642:0 637:0 421:0 714:0 46:0
+640 910 900 0 910 558 | 411 468 984 200 591 651 | 14 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 5 ActionWard 1:0, 6 DanceSeal 1:1, 6 BreathSeal 1:1, 6 SpellMirror 1:2, 6 CriticalWard 1:5 | 0 thinks 633:0 612:0 421:0 610:0 487:0 755:0 22:0
+640 910 900 0 910 558 | 408 468 984 200 591 651 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 5 tension 1, 6 DanceSeal 1:0, 6 BreathSeal 1:0, 6 SpellMirror 1:1, 6 CriticalWard 1:4 | 1 thinks 856:0 579:0 453:0 701:0 620:0 738:0 43:0
+[crowd_2_10_instinct_1]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 720:0 722:0 320:0 846:0 187:0 752:0 21:0
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 13 | 2 Stun 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:3 | 2 thinks 428:0 768:0 449:0 708:0 211:0 762:0 9:0
+0 910 640 640 910 900 | 200 594 660 417 477 993 | 13 | 2 DanceSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0 | 4 thinks 622:0 623:0 535:0 621:0 358:0 964:0 33:0
+0 910 640 640 910 900 | 200 591 660 414 474 990 | 14 | 1 BreathSeal 1:3, 1 SpellMirror 1:5, 2 tension 1, 2 DanceSeal 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 5 thinks 605:0 590:0 612:0 712:0 565:0 947:0 54:0
+0 910 640 640 910 900 | 200 591 657 411 474 987 | 12 | 1 BreathSeal 1:2, 1 SpellMirror 1:4, 2 tension 1, 2 DanceSeal 1:1, 2 CriticalWard 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 6 thinks 420:0 725:0 633:0 641:0 523:0 965:0 58:0
+0 892 640 640 910 900 | 200 588 654 408 471 984 | 14 | 1 BreathSeal 1:1, 1 SpellMirror 1:3, 2 tension 1, 2 DanceSeal 1:0, 2 CriticalWard 1:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 771:0 638:0 315:0 698:0 319:0 799:0 7:0
+0 892 630 640 910 900 | 200 588 651 405 471 984 | 16 | 1 BreathSeal 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 CriticalWard 1:4, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 475:0 695:0 422:0 812:0 324:0 828:0 58:0
+[crowd_2_10_instinct_2]
+0 910 640 640 910 900 | 200 600 660 420 480 999 | 16 | | 1 thinks 720:0 722:0 320:0 846:0 187:0 752:0 21:0
+0 910 640 640 910 900 | 200 597 660 417 477 996 | 13 | 2 Stun 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:3 | 2 thinks 428:0 768:0 449:0 708:0 211:0 762:0 9:0
+0 910 640 640 910 900 | 200 594 660 417 477 993 | 13 | 2 DanceSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 5 DeepBreath 1:0 | 4 thinks 622:0 623:0 535:0 621:0 358:0 964:0 33:0
+0 910 640 640 910 900 | 200 591 660 414 474 990 | 14 | 1 SpellMirror 1:5, 2 tension 1, 2 DanceSeal 1:2, 2 BreathSeal 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1 | 5 thinks 605:0 590:0 612:0 712:0 565:0 947:0 54:0
+0 910 640 640 910 900 | 200 591 657 411 474 987 | 12 | 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 DanceSeal 1:1, 2 BreathSeal 1:2, 2 CriticalWard 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0 | 6 thinks 420:0 725:0 633:0 764:0 523:0 965:0 58:0
+0 892 640 640 910 900 | 200 588 654 408 471 984 | 14 | 1 SpellMirror 1:3, 2 tension 1, 2 DanceSeal 1:0, 2 BreathSeal 1:1, 2 CriticalWard 1:5, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0 | 1 thinks 604:0 638:0 315:0 698:0 319:0 799:0 7:0
+0 892 630 640 910 900 | 200 588 651 405 471 984 | 16 | 1 SpellMirror 1:2, 2 tension 1, 2 BreathSeal 1:0, 2 CriticalWard 1:4, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 2 thinks 642:0 695:0 422:0 812:0 324:0 828:0 58:0
+[crowd_1_0_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 658:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 671:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 480 495 531 594 651 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 650:0 553:0 271:0 755:0 27:0
+1 910 900 640 910 640 | 200 477 492 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 6 thinks 659:0 688:0 568:0 535:0 476:0 722:0 29:0
+1 910 900 640 910 640 | 200 477 489 525 591 648 | 14 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 0 thinks 805:0 707:0 254:0 922:0 1000:0 622:0 49:0
+[crowd_1_0_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 658:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 671:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 650:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 644:0 22:0
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 11 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:3, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 0 thinks 744:0 707:0 404:0 922:0 1000:0 622:0 49:0
+[crowd_1_0_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 658:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 671:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 650:0 553:0 271:0 755:0 27:0
+1 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:1, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:5 | 6 thinks 659:0 688:0 568:0 535:0 476:0 722:0 29:0
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 14 | 1 SpellMirror 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:4, 6 DeepBreath 1:0 | 0 thinks 744:0 707:0 404:0 922:0 1000:0 622:0 49:0
+[crowd_1_0_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 658:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 671:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 21 | 1 SpellMirror 1:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 990 531 594 651 | 11 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 6 tension 1 | 6 thinks 587:0 661:0 650:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 987 528 591 648 | 12 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 644:0 22:0
+1 910 900 640 910 640 | 200 468 984 525 591 648 | 11 | 1 SpellMirror 1:1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 0 thinks 744:0 707:0 404:0 922:0 1000:0 622:0 49:0
+[crowd_1_0_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 15 | 5 SpellMirror 1:2 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 15 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 21 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 677:0 615:0 693:0 571:0 858:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 480 495 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0 | 6 thinks 648:0 815:0 505:0 815:0 545:0 868:0 28:0
+640 910 640 1 910 900 | 531 588 651 200 477 492 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0 | 6 thinks 528:0 673:0 261:0 789:0 740:0 664:0 47:0
+640 910 640 1 910 900 | 528 588 648 200 477 489 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 0 thinks 696:0 625:0 471:0 581:0 557:0 727:0 50:0
+[crowd_1_0_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 15 | 5 SpellMirror 1:2 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 15 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 21 | 0 ActionWard 1:0, 1 SpellMirror 1:5, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0 | 5 thinks 630:0 677:0 615:0 693:0 571:0 858:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 474 990 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:4, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0 | 6 thinks 423:0 815:0 655:0 815:0 545:0 868:0 28:0
+640 910 640 1 910 900 | 531 588 651 200 471 987 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0 | 6 thinks 372:0 673:0 411:0 789:0 740:0 664:0 47:0
+640 910 640 1 910 900 | 528 588 648 200 471 984 | 13 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0 | 0 thinks 696:0 625:0 471:0 581:0 557:0 727:0 50:0
+[crowd_1_1_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 679:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 727:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 723:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 13 | 1 SpellMirror 1:0, 2 Attack 2:1, 2 Defense 2:6, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 665:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 13 | 1 Agility 2:3, 2 Attack 2:0, 2 Defense 2:5, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 2 thinks 610:0 791:0 453:0 803:0 763:0 730:0 43:0
+[crowd_1_1_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 18 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 679:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:4, 2 Attack 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 727:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 Attack 2:2, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 723:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:2, 2 Attack 2:1, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 665:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 12 | 1 SpellMirror 1:1, 2 Attack 2:0, 2 Defense 2:2, 2 Agility 2:3, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 2 thinks 610:0 791:0 453:0 939:0 763:0 730:0 43:0
+[crowd_1_1_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 679:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:2, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1 | 5 thinks 706:0 599:0 727:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 2 Attack 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 6 thinks 587:0 661:0 723:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:0, 2 Attack 2:3, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 665:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 13 | 2 Attack 2:2, 2 Defense 2:2, 2 Agility 2:6, 4 tension 1, 4 SpellMirror 1:5, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 2 thinks 610:0 791:0 529:0 939:0 763:0 730:0 43:0
+[crowd_1_1_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 17 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 679:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 12 | 1 SpellMirror 1:3, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 727:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 12 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 Attack 2:3, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 723:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 12 | 1 SpellMirror 1:1, 2 Attack 2:2, 2 Defense 2:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2 | 1 thinks 625:0 718:0 421:0 610:0 659:0 665:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 12 | 1 SpellMirror 1:0, 2 Attack 2:1, 2 Defense 2:2, 2 Agility 2:5, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0 | 2 thinks 610:0 791:0 453:0 939:0 763:0 730:0 43:0
+[crowd_1_1_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 17 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack 2:4 | 5 thinks 630:0 677:0 615:0 693:0 571:0 879:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 5 Attack 1:1, 6 Attack 2:2 | 6 thinks 582:0 960:0 655:0 930:0 545:0 979:0 28:0
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 5 Attack 1:0, 6 Attack 2:1, 6 Defense 2:3 | 0 thinks 938:0 568:0 541:0 298:0 174:0 763:0 32:0
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack 2:0, 6 Defense 2:2, 6 Agility 2:3 | 1 thinks 685:0 581:0 735:0 421:0 362:0 713:0 20:0
+[crowd_1_1_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 17 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 12 | 0 ActionWard 1:0, 1 SpellMirror 1:4, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 Attack 2:4 | 5 thinks 630:0 677:0 615:0 693:0 571:0 879:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 12 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:3, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 5 Attack 1:1, 6 Attack 2:2 | 6 thinks 582:0 960:0 655:0 930:0 545:0 979:0 28:0
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 5 Attack 1:0, 6 Attack 2:1, 6 Defense 2:3 | 0 thinks 938:0 568:0 541:0 298:0 174:0 763:0 32:0
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 11 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 Attack 2:0, 6 Defense 2:2, 6 Agility 2:3 | 1 thinks 685:0 581:0 735:0 421:0 362:0 713:0 20:0
+[crowd_1_2_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 14 | 2 Wisdom 2:6, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks -32768:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 12 | 1 BreathBarrier 2:3, 2 Wisdom 2:5, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 536:0 421:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 BreathBarrier 2:2, 2 FortifiedResistance 1:3, 2 Wisdom 2:4, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 646:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 BreathBarrier 2:1, 1 DeepBreath 1:0, 2 FortifiedResistance 1:2, 2 Wisdom 2:3, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 642:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 1 BreathBarrier 2:0, 2 FortifiedResistance 1:1, 2 Wisdom 2:2, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind | 1 thinks 668:0 718:0 421:0 610:0 659:0 755:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 FortifiedResistance 1:0, 2 PreparedRevival 1:0, 2 Wisdom 2:1, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind | 2 thinks 494:0 791:0 453:0 824:0 763:0 730:0 43:0
+[crowd_1_2_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks -32768:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 536:0 421:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:3, 1 Wisdom 2:1, 2 BreathBarrier 2:2, 2 FortifiedResistance 1:5, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 646:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:2, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:1, 2 FortifiedResistance 1:4, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 642:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:1, 2 BreathBarrier 2:0, 2 FortifiedResistance 1:3, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind | 1 thinks 668:0 718:0 421:0 610:0 659:0 755:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 1 SpellMirror 1:0, 2 FortifiedResistance 1:2, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:4, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind | 2 thinks 494:0 791:0 453:0 824:0 763:0 730:0 43:0
+[crowd_1_2_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks -32768:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 536:0 421:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 Wisdom 2:1, 2 BreathBarrier 2:2, 2 FortifiedResistance 1:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 646:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:1, 2 FortifiedResistance 1:5, 4 tension 1, 4 ActionWard 1:0, 6 tension 1 | 6 thinks 587:0 661:0 642:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 2 BreathBarrier 2:0, 2 FortifiedResistance 1:4, 4 tension 1, 4 ActionWard 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind | 1 thinks 668:0 718:0 421:0 610:0 659:0 755:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 FortifiedResistance 1:3, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind | 2 thinks 494:0 791:0 453:0 824:0 763:0 730:0 43:0
+[crowd_1_2_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 1 Wisdom 2:3, 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1 | 2 thinks -32768:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 993 537 597 657 | 11 | 1 Wisdom 2:2, 2 BreathBarrier 2:6, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 536:0 421:0 283:0 727:0 50:0
+0 910 900 640 910 640 | 200 471 990 534 594 654 | 13 | 1 SpellMirror 1:2, 1 Wisdom 2:1, 2 BreathBarrier 2:5, 2 FortifiedResistance 1:3, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1 | 5 thinks 706:0 599:0 646:0 472:0 302:0 718:0 6:0
+0 910 900 640 910 640 | 200 471 987 531 594 651 | 10 | 1 SpellMirror 1:1, 1 DeepBreath 1:0, 1 Wisdom 2:0, 2 BreathBarrier 2:4, 2 FortifiedResistance 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 6 thinks 587:0 661:0 642:0 553:0 271:0 755:0 27:0
+0 910 900 640 910 640 | 200 468 984 528 591 648 | 11 | 1 SpellMirror 1:0, 2 BreathBarrier 2:3, 2 FortifiedResistance 1:1, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:2, side 0 headwind | 1 thinks 668:0 718:0 421:0 610:0 659:0 755:0 22:0
+0 910 900 640 910 640 | 200 468 981 525 591 648 | 11 | 2 BreathBarrier 2:2, 2 FortifiedResistance 1:0, 2 PreparedRevival 1:0, 4 tension 1, 4 SpellMirror 1:2, 4 ActionWard 1:0, 5 tension 1, 5 SpellMirror 1:0, 5 ActionWard 1:0, 6 tension 1, 6 SpellMirror 1:1, 6 DeepBreath 1:0, side 0 headwind | 2 thinks 494:0 791:0 529:0 824:0 763:0 730:0 43:0
+[crowd_1_2_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2, 6 Wisdom 2:2 | 1 thinks 659:0 624:0 447:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 BreathBarrier 2:3, 6 Wisdom 2:1 | 2 thinks 496:0 651:0 408:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 BreathBarrier 2:2, 6 FortifiedResistance 1:5, 6 Wisdom 2:0 | 5 thinks 630:0 677:0 615:0 693:0 571:0 969:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 6 BreathBarrier 2:1, 6 FortifiedResistance 1:4 | 6 thinks 423:0 815:0 655:0 815:0 545:0 979:0 28:0
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 6 BreathBarrier 2:0, 6 FortifiedResistance 1:3, side 1 headwind | 0 thinks 729:0 679:0 493:0 298:0 174:0 763:0 32:0
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 FortifiedResistance 1:2, 6 PreparedRevival 1:0, side 1 headwind | 1 thinks 685:0 581:0 542:0 421:0 362:0 713:0 20:0
+[crowd_1_2_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:2, 6 Wisdom 2:3 | 1 thinks 659:0 624:0 447:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 993 | 11 | 2 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 BreathBarrier 2:3, 6 Wisdom 2:2 | 2 thinks 496:0 651:0 408:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 900 | 534 591 657 200 474 990 | 13 | 0 ActionWard 1:0, 1 SpellMirror 1:3, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:0, 6 BreathBarrier 2:2, 6 FortifiedResistance 1:5, 6 Wisdom 2:1 | 5 thinks 630:0 677:0 615:0 693:0 571:0 969:0 19:0
+640 910 640 0 910 900 | 534 591 654 200 474 987 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:2, 1 DeepBreath 1:0, 2 tension 1, 2 ActionWard 1:0, 6 BreathBarrier 2:1, 6 FortifiedResistance 1:4, 6 Wisdom 2:0 | 6 thinks 423:0 815:0 655:0 815:0 545:0 979:0 28:0
+640 910 640 0 910 900 | 531 588 651 200 471 984 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:1, 2 tension 1, 2 ActionWard 1:0, 5 ActionWard 1:0, 6 BreathBarrier 2:0, 6 FortifiedResistance 1:3, side 1 headwind | 0 thinks 729:0 679:0 493:0 298:0 174:0 763:0 32:0
+640 910 640 0 910 900 | 528 588 648 200 471 981 | 10 | 0 tension 1, 0 ActionWard 1:0, 1 SpellMirror 1:0, 2 tension 1, 2 ActionWard 1:0, 5 tension 1, 5 ActionWard 1:0, 6 FortifiedResistance 1:2, 6 PreparedRevival 1:0, side 1 headwind | 1 thinks 685:0 581:0 542:0 421:0 362:0 713:0 20:0
+[crowd_1_3_wit_0]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 14 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:1, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 888 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:0, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+[crowd_1_3_wit_1]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 910 798 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+[crowd_1_3_wit_2]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 12 | 2 PreparedHealing 3:0, 4 ActionWard 1:0, 5 SpellMirror 1:5, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 10 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:4, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 888 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+[crowd_1_3_wit_3]
+0 910 900 640 910 640 | 200 480 999 540 600 660 | 16 | | 1 thinks 801:0 723:0 337:0 847:0 432:0 769:0 33:0
+0 910 900 640 910 640 | 200 477 996 537 597 660 | 13 | 2 PreparedHealing 1:0, 4 ActionWard 1:0, 5 SpellMirror 1:4, 6 tension 1 | 2 thinks 437:0 782:0 420:0 671:0 636:0 782:0 38:0
+0 910 900 640 910 640 | 200 474 996 537 597 657 | 12 | 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0, 6 tension 1 | 4 thinks 709:0 613:0 544:0 628:0 283:0 727:0 50:0
+0 887 900 640 910 640 | 200 471 996 534 594 654 | 16 | 1 SpellMirror 1:2, 4 tension 1, 4 ActionWard 1:0, 5 SpellMirror 1:2, 6 tension 1 | 5 thinks 706:0 599:0 654:0 472:0 302:0 718:0 6:0
+[crowd_1_3_instinct_1]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:4, 6 PreparedHealing 1:0 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 996 | 10 | 2 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 798 | 534 591 657 200 474 996 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:2 | 5 thinks 630:0 677:0 615:0 693:0 536:0 829:0 19:0
+[crowd_1_3_instinct_2]
+640 910 640 0 910 900 | 540 600 660 200 480 999 | 16 | | 0 thinks 495:0 619:0 304:0 535:0 190:0 755:0 27:0
+640 910 640 0 910 900 | 537 597 660 200 477 996 | 12 | 5 SpellMirror 1:4, 6 PreparedHealing 1:0 | 1 thinks 659:0 624:0 411:0 311:0 173:0 741:0 7:0
+640 910 640 0 910 900 | 537 594 657 200 477 996 | 10 | 2 ActionWard 1:0, 5 SpellMirror 1:3, 5 DeepBreath 1:0 | 2 thinks 496:0 651:0 416:0 425:0 219:0 770:0 58:0
+640 910 640 0 910 798 | 534 591 657 200 474 996 | 16 | 0 ActionWard 1:0, 1 SpellMirror 1:2, 2 tension 1, 2 ActionWard 1:0, 5 SpellMirror 1:2 | 5 thinks 630:0 677:0 615:0 693:0 536:0 829:0 19:0
+[council_10_0]
+306 420 420 420 420 420 | 87 87 87 87 87 90 | 1594 | 0 SpellMirror 1:2
+193 420 420 420 420 420 | 84 84 84 87 84 90 | 1604 | 0 SpellMirror 1:5
+135 420 420 420 420 420 | 81 81 81 87 81 90 | 1599 | 0 SpellMirror 1:2, 1 Agility -2:3, 6 Sleep 1:2
+135 420 420 420 420 420 | 78 78 78 84 78 90 | 1593 | 0 SpellMirror 1:2, 1 Agility -2:2, 6 Sleep 1:1, 6 Agility -2:3
+135 420 420 420 420 420 | 75 75 75 81 75 90 | 1595 | 0 SpellMirror 1:5, 1 Agility -2:6, 4 Sleep 1:2, 6 Sleep 1:0, 6 Agility -2:2
+135 420 420 420 420 420 | 72 72 72 81 72 90 | 1592 | 0 SpellMirror 1:2, 1 Agility -2:5, 4 Sleep 1:1, 6 Agility -2:1
+[council_10_12]
+366 420 420 420 420 420 | 84 87 84 87 87 90 | 2910 | 0 SpellMirror 1:2, 1 tension 1, 4 tension 1
+306 274 420 420 420 420 | 81 81 78 84 84 90 | 2948 | 0 SpellMirror 1:1, 1 tension 1, 6 Agility -2:3
+306 274 420 420 420 420 | 75 75 72 84 81 90 | 2668 | 0 SpellMirror 1:0, 1 tension 1, 4 Sleep 1:0, 6 Sleep 1:3, 6 Agility -2:2
+306 274 420 420 420 420 | 69 69 66 84 78 90 | 2665 | 1 tension 1, 4 Agility -2:3, 6 Sleep 1:2, 6 Agility -2:1
+306 274 420 420 420 420 | 63 63 60 84 75 90 | 2666 | 1 tension 1, 4 Sleep 1:2, 4 Defense -2:2, 4 Agility -2:2, 6 Sleep 1:1, 6 Agility -2:0
+306 274 420 420 420 420 | 57 57 54 84 72 90 | 2661 | 1 tension 1, 4 Sleep 1:1, 4 Defense -2:1, 4 Agility -2:3, 6 Sleep 1:0
+[council_200_0]
+304 420 420 420 420 420 | 87 87 87 87 87 90 | 3138 | 0 SpellMirror 1:2
+186 420 420 420 420 420 | 84 84 84 87 84 90 | 3243 | 0 SpellMirror 1:2
+73 420 420 420 420 420 | 81 81 81 87 81 90 | 3189 | 0 SpellMirror 1:2
+0 420 420 420 420 420 | 81 78 78 87 78 90 | 2863 |
+420 420 420 420 420 420 | 81 75 75 84 75 90 | 2559 |
+364 420 420 407 420 420 | 78 72 72 81 72 90 | 3231 | 0 SpellMirror 1:5
+[council_200_12]
+249 420 420 420 420 420 | 84 87 84 90 84 90 | 5518 | 0 SpellMirror 1:2, 1 tension 1
+137 420 420 420 420 420 | 78 81 78 87 78 90 | 5892 | 0 SpellMirror 1:2, 1 tension 1
+0 420 420 420 420 420 | 72 78 72 87 72 90 | 5342 | 1 tension 1
+0 420 420 285 420 420 | 72 78 66 81 66 90 | 4739 |
+0 420 420 417 420 420 | 72 78 60 75 60 90 | 3856 | 1 Sleep 1:3
+0 420 420 420 420 420 | 72 78 54 69 54 90 | 3858 | 1 Sleep 1:2
+[council_500_0]
+366 420 420 420 420 420 | 87 87 87 87 87 90 | 3134 | 0 SpellMirror 1:3, 1 Sleep 1:3
+251 420 420 420 420 420 | 84 87 84 87 84 90 | 2845 | 0 SpellMirror 1:4, 1 Sleep 1:2
+137 420 420 420 420 420 | 81 87 81 87 81 90 | 2845 | 0 SpellMirror 1:2, 1 Sleep 1:1
+19 420 420 420 420 420 | 78 87 78 84 78 90 | 2847 | 0 SpellMirror 1:2, 1 Sleep 1:0
+0 361 420 420 420 420 | 78 87 75 81 75 90 | 2529 |
+420 352 420 420 420 420 | 78 84 72 78 72 90 | 2551 |
+[council_500_12]
+249 420 420 420 420 420 | 84 87 84 90 84 90 | 5508 | 0 SpellMirror 1:2, 1 tension 1
+138 420 420 420 420 420 | 78 81 78 87 78 90 | 5875 | 0 SpellMirror 1:2, 1 tension 1
+21 420 420 420 420 420 | 72 78 72 87 75 90 | 5255 | 0 SpellMirror 1:2, 1 tension 1
+0 420 420 420 420 420 | 72 78 66 81 72 90 | 4070 |
+0 420 420 409 420 420 | 72 78 60 75 66 90 | 4715 | 1 Sleep 1:4
+0 420 420 420 420 420 | 72 78 54 69 60 90 | 3756 |
+[council_800_0]
+360 420 420 420 420 420 | 87 87 87 90 87 90 | 2511 | 0 SpellMirror 1:5
+302 420 420 420 420 420 | 84 84 84 90 84 90 | 2561 | 0 SpellMirror 1:5, 4 Sleep 1:3
+244 420 420 420 420 420 | 81 81 81 90 81 90 | 2563 | 0 SpellMirror 1:3, 4 Sleep 1:2
+190 420 420 420 420 420 | 78 78 78 90 78 90 | 2564 | 0 SpellMirror 1:2, 4 Sleep 1:1
+132 420 420 420 420 420 | 75 75 75 90 75 90 | 2555 | 0 SpellMirror 1:2, 4 Sleep 1:0
+132 420 420 420 420 420 | 72 72 72 90 72 90 | 2555 | 0 SpellMirror 1:2, 6 Sleep 1:3
+[council_800_12]
+249 420 420 420 420 420 | 84 87 84 90 84 90 | 4364 | 0 SpellMirror 1:5, 1 tension 1
+72 420 420 420 420 420 | 78 81 78 90 78 90 | 4734 | 0 SpellMirror 1:4, 1 tension 1
+0 420 388 339 420 420 | 78 78 78 90 72 90 | 3237 | 1 tension 1
+420 420 420 420 420 420 | 78 72 72 90 66 90 | 3580 | 1 tension 1
+362 409 420 420 420 420 | 72 66 66 90 60 90 | 4764 | 0 SpellMirror 1:2, 1 tension 1, 4 Sleep 1:1
+309 420 420 420 420 420 | 66 60 60 90 54 90 | 4723 | 0 SpellMirror 1:2, 1 tension 1, 4 Sleep 1:0
+[council_900_0]
+307 420 420 420 420 420 | 87 87 87 87 87 90 | 3132 | 0 SpellMirror 1:2
+198 420 420 420 420 420 | 84 84 84 87 84 90 | 3187 | 0 SpellMirror 1:3, 4 Sleep 1:4
+139 420 420 420 420 420 | 81 81 81 87 81 90 | 2864 | 0 SpellMirror 1:2, 4 Sleep 1:3
+139 420 420 420 420 420 | 78 78 78 87 78 90 | 2862 | 0 SpellMirror 1:2, 4 Sleep 1:2, 6 Sleep 1:2
+139 420 420 420 420 420 | 75 75 75 87 75 90 | 2860 | 0 SpellMirror 1:3, 4 Sleep 1:1, 6 Sleep 1:1
+139 420 420 420 420 420 | 72 72 72 87 72 90 | 2870 | 0 SpellMirror 1:2, 4 Sleep 1:0, 6 Sleep 1:0
+[council_900_12]
+252 420 420 420 420 420 | 84 87 84 90 84 90 | 5508 | 0 SpellMirror 1:3, 1 tension 1
+142 420 420 420 420 420 | 78 81 78 87 78 90 | 5874 | 0 SpellMirror 1:3, 1 tension 1
+86 420 420 420 420 420 | 78 78 72 87 72 90 | 5246 | 0 SpellMirror 1:2, 1 tension 1, 4 tension 2
+31 420 420 258 420 420 | 72 78 66 87 69 90 | 5878 | 0 SpellMirror 1:3, 4 tension 2
+0 420 420 400 420 420 | 72 75 66 87 63 90 | 4318 | 4 tension 4
+0 420 420 420 420 420 | 72 75 60 81 57 90 | 4710 | 4 tension 4
+[recital_0]
+341 409 - 391 370 420 | 90 90 - 87 90 87 | 36 |
+261 367 - 332 370 420 | 90 90 - 84 87 87 | 32 |
+253 355 - 298 292 420 | 90 90 - 81 84 84 | 30 | 0 WeakenedResistance 1:4
+176 333 - 242 214 420 | 90 90 - 78 81 81 | 30 | 0 WeakenedResistance 1:3, 5 Attack 2:2
+12 256 - 187 137 420 | 90 90 - 75 78 81 | 33 | 0 WeakenedResistance 1:2, 4 SpellMirror 1:5, 5 Attack 2:1
+0 175 - 187 89 420 | 90 90 - 75 75 78 | 40 | 4 SpellMirror 1:4, 5 Attack 2:0
+[recital_1]
+340 380 - 383 341 420 | 90 90 - 87 87 87 | 35 |
+340 349 - 352 292 420 | 90 90 - 84 84 87 | 31 |
+259 327 - 297 210 420 | 90 90 - 81 81 84 | 30 | 5 Attack 2:3
+255 254 - 240 210 420 | 90 90 - 78 78 81 | 27 | 5 Attack 2:2
+103 254 - 183 30 420 | 90 90 - 75 78 78 | 32 | 0 WeakenedResistance 1:6, 4 SpellMirror 1:5, 5 Attack 2:1
+0 181 - 125 0 420 | 90 90 - 72 75 75 | 35 | 4 SpellMirror 1:4
+[recital_2]
+336 405 - 364 340 420 | 90 90 - 87 87 87 | 34 | 0 Poison 1:0
+219 362 - 308 260 420 | 90 90 - 87 84 84 | 36 | 0 Poison 1:0
+184 316 - 247 178 420 | 90 90 - 84 81 81 | 34 | 0 Poison 1:0
+153 275 - 193 98 420 | 90 90 - 81 78 78 | 32 | 0 Poison 1:0, 4 SpellMirror 1:5
+116 261 - 136 18 420 | 90 90 - 78 75 75 | 31 | 0 Poison 1:0, 0 WeakenedResistance 1:3, 4 SpellMirror 1:4
+69 212 - 81 0 420 | 90 90 - 75 72 72 | 34 | 0 Poison 1:0, 0 WeakenedResistance 1:2, 4 SpellMirror 1:3
+[recital_3]
+332 368 - 364 343 420 | 90 90 - 87 87 87 | 35 |
+327 317 - 307 269 420 | 90 90 - 84 84 84 | 33 | 4 SpellMirror 1:2
+240 286 - 248 187 420 | 90 90 - 81 84 81 | 36 | 4 SpellMirror 1:1
+148 254 - 191 187 420 | 90 90 - 78 81 78 | 31 | 0 Poison 1:0, 4 SpellMirror 1:0
+122 254 - 136 125 420 | 90 90 - 75 78 75 | 27 | 0 Poison 1:0, 0 WeakenedResistance 1:3, 4 SpellMirror 1:2
+80 214 - 77 45 420 | 90 90 - 72 75 72 | 29 | 0 Poison 1:0, 0 WeakenedResistance 1:2, 4 SpellMirror 1:1, 5 Attack 2:4
+[recital_4]
+340 391 - 363 343 420 | 90 90 - 87 90 90 | 31 | 4 SpellMirror 1:2
+336 351 - 306 343 420 | 90 90 - 84 87 87 | 25 | 4 SpellMirror 1:1
+336 321 - 249 268 420 | 90 90 - 84 84 84 | 28 | 4 SpellMirror 1:0, 5 Attack 2:3
+336 321 - 212 237 420 | 90 90 - 81 81 81 | 30 | 0 Defense -2:3, 5 Attack 2:2
+329 275 - 177 237 420 | 90 90 - 78 78 78 | 28 | 0 Defense -2:2, 5 Attack 2:1
+135 213 - 121 154 420 | 90 90 - 75 75 75 | 28 | 0 Defense -2:1, 5 Attack 2:0
+[recital_5]
+343 352 - 364 420 420 | 90 90 - 87 87 87 | 33 |
+265 328 - 305 342 420 | 90 90 - 84 84 84 | 32 | 0 WeakenedResistance 1:3
+182 306 - 247 263 420 | 90 90 - 81 81 81 | 30 | 0 WeakenedResistance 1:4, 4 SpellMirror 1:2
+169 271 - 189 183 420 | 90 90 - 78 78 78 | 31 | 0 WeakenedResistance 1:6, 4 SpellMirror 1:1
+159 250 - 135 107 420 | 90 90 - 75 75 75 | 29 | 0 WeakenedResistance 1:3, 4 SpellMirror 1:2
+144 202 - 76 27 420 | 90 90 - 72 72 72 | 32 | 0 WeakenedResistance 1:2, 4 SpellMirror 1:2
+[recital_6]
+330 402 - 363 344 420 | 90 90 - 87 87 87 | 31 | 0 Poison 1:0
+304 402 - 363 270 420 | 90 90 - 84 84 84 | 23 | 0 Poison 1:0, 0 Sleep 1:0, 4 SpellMirror 1:3, 5 Attack 2:3
+272 337 - 363 191 420 | 90 90 - 81 81 81 | 27 | 0 Poison 1:0, 4 SpellMirror 1:2, 5 Attack 2:2
+246 281 - 303 208 420 | 90 90 - 78 78 78 | 29 | 0 Poison 1:0, 0 Agility -2:4, 4 SpellMirror 1:1, 5 Attack 2:1
+209 239 - 248 131 420 | 90 90 - 75 75 75 | 31 | 0 Poison 1:0, 0 Agility -2:3, 4 SpellMirror 1:0, 5 Attack 2:0
+26 180 - 227 85 420 | 90 90 - 72 72 72 | 34 | 0 Poison 1:0, 0 Agility -2:2
+[sleepers]
+357 420 420 900 900 900 | 90 90 84 197 197 200 | 1876 | 1 Sleep 1:2, 2 SpellMirror 1:3
+296 420 420 900 900 900 | 84 90 78 194 194 200 | 2806 | 0 SpellMirror 1:4, 1 Sleep 1:1, 2 SpellMirror 1:2, 5 Sleep 1:2
+232 420 420 900 900 900 | 78 90 72 191 194 200 | 2804 | 0 SpellMirror 1:2, 1 Sleep 1:0, 2 SpellMirror 1:2, 4 Sleep 1:2, 5 Sleep 1:1
+167 420 420 900 900 900 | 72 90 66 191 194 200 | 2805 | 0 SpellMirror 1:2, 2 SpellMirror 1:4, 4 Sleep 1:1, 5 Sleep 1:0
+103 420 420 900 669 900 | 66 84 60 191 194 200 | 3740 | 0 SpellMirror 1:3, 1 SpellMirror 1:4, 2 SpellMirror 1:3, 4 Sleep 1:0
+45 420 420 900 365 900 | 60 78 54 191 191 200 | 3743 | 0 SpellMirror 1:4, 1 SpellMirror 1:3, 2 SpellMirror 1:2
+[recited_0_42]
+328 - - 400 - - | 200 - - 200 - - | 11 |
+[recited_0_43]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:3
+[recited_0_85]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:2
+[recited_0_86]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:3
+[recited_0_128]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:3
+[recited_0_129]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_0_171]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:6
+[recited_0_172]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:6
+[recited_0_213]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_0_214]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 SpellMirror 1:2
+[recited_1_67]
+324 - - 400 - - | 200 - - 200 - - | 11 |
+[recited_1_68]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:4
+[recited_1_125]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:1
+[recited_1_126]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:3
+[recited_1_173]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:4
+[recited_1_174]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_1_211]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_1_212]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_1_238]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_1_239]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 SpellMirror 1:3
+[recited_2_209]
+325 - - 400 - - | 200 - - 200 - - | 11 |
+[recited_2_210]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:1
+[recited_2_238]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:4
+[recited_2_239]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:4
+[recited_2_248]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:3
+[recited_2_249]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_2_252]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_2_253]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_2_254]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:4
+[recited_2_255]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 SpellMirror 1:4
+[recited_3_69]
+400 - - 400 - - | 200 - - 200 - - | 9 |
+[recited_3_70]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:2
+[recited_3_139]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Attack 2:3
+[recited_3_140]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:3
+[recited_3_209]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Defense 2:6
+[recited_3_210]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_3_225]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 Agility 2:3
+[recited_3_226]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_3_240]
+400 - - 400 - - | 200 - - 197 - - | 8 | 4 Wisdom 2:3
+[recited_3_241]
+400 - - 400 - - | 200 - - 197 - - | 6 | 4 SpellMirror 1:2
+[frugal_70]
+400 - - 400 - - | 200 - - 1 - - | 7 |
+[frugal_71]
+323 - - 400 - - | 200 - - 1 - - | 11 |
+[frugal_690]
+323 - - 400 - - | 200 - - 1 - - | 11 |
+[frugal_691]
+328 - - 400 - - | 200 - - 1 - - | 12 |
+[out_of_its_mind_1_1]
+300 - - 400 400 - | 200 - - 197 197 - | 485 | 0 Confusion 1:3, 0 Pinned 1:0
+[out_of_its_mind_1_3]
+303 - - 400 400 - | 200 - - 197 197 - | 485 | 0 Pinned 1:0
+[out_of_its_mind_0_3]
+304 - - 400 400 - | 200 - - 197 197 - | 954 | 0 Poison 1:0
+[out_of_its_mind_0_13]
+300 - - 400 400 - | 200 - - 197 197 - | 954 | 0 Poison 1:0
+[after_a_dodge_2]
+327 - - 400 - - | 200 - - 200 - - | 18 | 4 Paralysis 1:1
+[after_a_dodge_16]
+328 - - 400 - - | 200 - - 200 - - | 18 | 4 Paralysis 1:3
+[after_a_dodge_20]
+326 - - 400 - - | 200 - - 200 - - | 18 | 4 Paralysis 1:1
+[prepared_182_0]
+900 900 - 844 0 - | 197 200 - 400 200 - | 23 | 4 Poison 1:0
+900 827 - 600 0 - | 197 200 - 397 200 - | 18 | 4 Poison 1:0, 4 PreparedRevival 1:0
+900 753 - 358 1 - | 197 200 - 397 200 - | 18 | 4 Poison 1:0
+828 678 - 112 1 - | 197 200 - 397 200 - | 26 | 4 Poison 1:0
+828 678 - 0 1 - | 197 200 - 397 200 - | 13 |
+[prepared_182_1]
+822 822 - 844 0 - | 197 200 - 400 200 - | 27 | 4 Poison 1:0
+822 822 - 595 1 - | 197 200 - 397 200 - | 12 | 4 Poison 1:0
+822 822 - 352 1 - | 197 200 - 394 200 - | 14 | 4 Poison 1:0
+822 822 - 114 1 - | 197 200 - 391 200 - | 14 | 4 Poison 1:0
+822 822 - 0 1 - | 197 200 - 391 200 - | 14 |
+[prepared_182_10]
+900 823 - 844 0 - | 197 200 - 400 200 - | 25 | 4 Poison 1:0
+900 823 - 600 1 - | 197 200 - 397 200 - | 12 | 4 Poison 1:0
+900 823 - 355 1 - | 197 200 - 394 200 - | 14 | 4 Poison 1:0
+826 751 - 106 1 - | 197 200 - 394 200 - | 26 | 4 Poison 1:0
+826 751 - 0 1 - | 197 200 - 394 200 - | 13 |
+[prepared_183_0]
+900 900 - 844 0 - | 197 200 - 400 200 - | 23 | 4 Poison 1:0
+900 827 - 600 0 - | 197 200 - 397 200 - | 19 | 4 Poison 1:0, 4 PreparedHealing 2:0
+900 827 - 844 0 - | 197 200 - 394 200 - | 10 | 4 Poison 1:0, 4 PreparedHealing 2:0
+900 827 - 844 0 - | 197 200 - 391 200 - | 13 | 4 Poison 1:0, 4 PreparedHealing 3:0
+900 827 - 844 0 - | 197 200 - 388 200 - | 12 | 4 Poison 1:0, 4 PreparedHealing 3:0
+[prepared_183_1]
+822 822 - 844 0 - | 197 200 - 400 200 - | 27 | 4 Poison 1:0
+822 822 - 844 0 - | 197 200 - 397 200 - | 12 | 4 Poison 1:0
+822 822 - 844 0 - | 197 200 - 394 200 - | 12 | 4 Poison 1:0
+822 822 - 844 0 - | 197 200 - 391 200 - | 12 | 4 Poison 1:0
+822 822 - 844 0 - | 197 200 - 388 200 - | 12 | 4 Poison 1:0
+[prepared_183_11]
+823 900 - 844 0 - | 197 200 - 397 200 - | 22 | 4 Poison 1:0, 4 PreparedHealing 3:0
+823 900 - 844 0 - | 197 200 - 394 200 - | 12 | 4 Poison 1:0, 4 PreparedHealing 1:0
+753 900 - 844 0 - | 197 200 - 394 200 - | 17 | 4 Poison 1:0
+753 900 - 844 0 - | 197 200 - 391 200 - | 12 | 4 Poison 1:0
+753 900 - 596 0 - | 197 200 - 388 200 - | 17 | 4 Poison 1:0, 4 PreparedHealing 1:0
+[breathless_0]
+316 - - 900 - - | 200 - - 0 - - | 13 |
+316 - - 900 - - | 200 - - 0 - - | 11 |
+[breathless_2]
+321 - - 900 - - | 200 - - 0 - - | 13 |
+321 - - 900 - - | 200 - - 0 - - | 9 |
+[silenced_0]
+319 - - 900 - - | 197 - - 394 - - | 14 | 4 SpellSeal 1:5
+237 - - 900 - - | 197 - - 388 - - | 12 | 4 SpellSeal 1:4
+237 - - 900 - - | 197 - - 382 - - | 13 | 4 SpellSeal 1:3
+[silenced_1]
+240 - - 900 - - | 197 - - 394 - - | 19 | 4 SpellSeal 1:2
+154 - - 900 - - | 197 - - 388 - - | 16 | 4 SpellSeal 1:1
+154 - - 900 - - | 197 - - 382 - - | 10 | 4 SpellSeal 1:0
+[dunce]
+400 0 400 400 - - | 0 200 197 200 - - | 14 | 0 Wisdom 2:3
+[last_word_0]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_0]
+900 - - 822 - - | 397 - - 397 - - | 13 | 4 Stun 1:0
+900 - - 822 - - | 394 - - 397 - - | 6 |
+[memorizer_0]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_0]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+859 - - 900 - - | 400 - - 391 - - | 12 |
+859 - - 900 - - | 400 - - 388 - - | 5 |
+767 - - 900 - - | 400 - - 385 - - | 15 |
+[reluctant_0]
+754 - - 900 - - | 400 - - 400 - - | 30 |
+[tardy_0]
+824 - - 900 - - | 400 - - 400 - - | 16 |
+824 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_0]
+900 - - 827 - - | 400 - - 397 - - | 452 | 0 Confusion 1:3
+[thinking_sweeper_0]
+900 - - 822 842 861 | 400 - - 400 400 400 | 14 |
+[nobody_soft_0]
+900 900 - 1 900 900 | 397 400 - 400 400 397 | 14 | 6 SpellMirror 1:5
+[blind_dancer_0]
+900 900 900 1 826 900 | 400 397 400 200 400 400 | 17 | 5 DanceSeal 1:2
+900 900 900 0 826 827 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:1, 6 DanceSeal 1:3
+[last_word_1]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_1]
+900 - - 823 - - | 397 - - 397 - - | 13 | 4 Stun 1:0
+900 - - 823 - - | 394 - - 397 - - | 6 |
+[memorizer_1]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_1]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+856 - - 900 - - | 400 - - 391 - - | 12 |
+821 - - 900 - - | 400 - - 385 - - | 12 |
+796 - - 900 - - | 400 - - 382 - - | 13 |
+[reluctant_1]
+824 - - 900 - - | 400 - - 400 - - | 28 |
+[tardy_1]
+754 - - 900 - - | 400 - - 400 - - | 18 |
+754 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_1]
+827 - - 900 - - | 400 - - 397 - - | 452 |
+[thinking_sweeper_1]
+900 - - 824 845 864 | 400 - - 400 400 400 | 14 |
+[nobody_soft_1]
+900 900 - 0 900 900 | 397 400 - 400 400 397 | 17 | 6 SpellMirror 1:2
+[blind_dancer_1]
+900 900 900 1 826 900 | 400 397 400 200 400 400 | 17 | 5 DanceSeal 1:2
+900 900 900 0 826 827 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:1, 6 DanceSeal 1:3
+[last_word_2]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_2]
+900 - - 821 - - | 397 - - 394 - - | 17 | 4 Stun 1:0
+900 - - 821 - - | 394 - - 394 - - | 6 |
+[memorizer_2]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_2]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+854 - - 900 - - | 400 - - 391 - - | 12 |
+818 - - 900 - - | 400 - - 385 - - | 12 |
+604 - - 900 - - | 400 - - 382 - - | 17 |
+[reluctant_2]
+749 - - 900 - - | 400 - - 400 - - | 30 |
+[tardy_2]
+743 - - 900 - - | 400 - - 400 - - | 18 |
+743 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_2]
+900 - - 900 - - | 400 - - 397 - - | 446 | 0 Confusion 1:2
+[thinking_sweeper_2]
+900 - - 826 848 862 | 400 - - 400 400 400 | 14 |
+[nobody_soft_2]
+900 900 - 0 900 900 | 397 400 - 400 400 397 | 17 | 6 SpellMirror 1:2
+[blind_dancer_2]
+900 900 900 1 821 900 | 400 397 400 200 400 400 | 17 | 5 DanceSeal 1:2
+900 900 900 0 821 829 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:1, 6 DanceSeal 1:3
+[last_word_3]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_3]
+900 - - 827 - - | 397 - - 394 - - | 17 | 4 Stun 1:0
+900 - - 827 - - | 394 - - 394 - - | 6 |
+[memorizer_3]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_3]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+865 - - 900 - - | 400 - - 391 - - | 12 |
+825 - - 900 - - | 400 - - 385 - - | 12 |
+787 - - 900 - - | 400 - - 379 - - | 12 |
+[reluctant_3]
+748 - - 900 - - | 400 - - 400 - - | 30 |
+[tardy_3]
+752 - - 900 - - | 400 - - 400 - - | 18 |
+752 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_3]
+823 - - 900 - - | 400 - - 397 - - | 452 |
+[thinking_sweeper_3]
+900 - - 829 845 861 | 400 - - 400 400 400 | 14 |
+[nobody_soft_3]
+900 900 - 0 900 900 | 397 400 - 400 400 397 | 17 | 6 SpellMirror 1:3
+[blind_dancer_3]
+900 900 900 1 820 900 | 400 397 400 200 400 400 | 18 | 5 DanceSeal 1:2
+900 900 900 0 820 825 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:1, 6 DanceSeal 1:3
+[last_word_4]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_4]
+900 - - 823 - - | 397 - - 397 - - | 13 | 4 Stun 1:0
+900 - - 823 - - | 394 - - 397 - - | 6 |
+[memorizer_4]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_4]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+900 - - 900 - - | 400 - - 394 - - | 5 |
+865 - - 900 - - | 400 - - 388 - - | 12 |
+843 - - 900 - - | 400 - - 385 - - | 13 |
+[reluctant_4]
+826 - - 900 - - | 400 - - 400 - - | 28 |
+[tardy_4]
+829 - - 900 - - | 400 - - 400 - - | 16 |
+829 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_4]
+824 - - 900 - - | 400 - - 397 - - | 452 | 0 Confusion 1:1
+[thinking_sweeper_4]
+900 - - 826 845 861 | 400 - - 400 400 400 | 15 |
+[nobody_soft_4]
+900 900 - 0 900 900 | 397 400 - 400 400 397 | 17 | 6 SpellMirror 1:4
+[blind_dancer_4]
+900 900 900 1 828 900 | 400 397 400 200 400 400 | 17 | 5 DanceSeal 1:2
+900 900 900 0 828 828 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:1, 6 DanceSeal 1:6
+[last_word_5]
+0 - - 900 - - | 200 - - 400 - - | 11 |
+[stunned_by_a_counter_5]
+900 - - 826 - - | 397 - - 394 - - | 17 | 4 Stun 1:0
+900 - - 826 - - | 394 - - 394 - - | 6 |
+[memorizer_5]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+[late_priority_5]
+900 - - 900 - - | 400 - - 397 - - | 5 |
+900 - - 900 - - | 400 - - 394 - - | 5 |
+858 - - 900 - - | 400 - - 388 - - | 12 |
+811 - - 900 - - | 400 - - 382 - - | 12 |
+[reluctant_5]
+754 - - 900 - - | 400 - - 400 - - | 30 |
+[tardy_5]
+826 - - 900 - - | 400 - - 400 - - | 16 |
+826 - - 900 - - | 400 - - 394 - - | 10 |
+[bewildered_sage_5]
+822 - - 900 - - | 400 - - 397 - - | 452 | 0 Confusion 1:2
+[thinking_sweeper_5]
+900 - - 827 848 862 | 400 - - 400 400 400 | 14 |
+[nobody_soft_5]
+900 900 - 0 900 900 | 397 400 - 400 400 397 | 17 | 6 SpellMirror 1:2
+[blind_dancer_5]
+900 900 900 1 828 900 | 400 397 400 200 400 400 | 17 | 5 DanceSeal 1:5
+900 900 900 0 828 828 | 397 397 400 200 400 400 | 21 | 5 DanceSeal 1:4, 6 DanceSeal 1:3
+[two_doomsayers_4]
+900 900 - 861 - - | 400 400 - 400 - - | 21 |
+[two_doomsayers_11]
+900 900 - 900 - - | 400 400 - 400 - - | 18 |
+[two_doomsayers_35]
+900 900 - 861 - - | 400 400 - 400 - - | 21 |
+[pledge_0]
+900 0 - 900 - - | 397 200 - 400 - - | 10 | 0 PreparedRevival 1:0 | 0 thinks 824:0 557:0 340:0 1865:0 463:0 756:0 46:0
+900 1 - 900 - - | 397 200 - 400 - - | 5 | | 1 thinks 755:0 842:0 466:0 1864:0 468:0 848:0 39:0
+900 1 - 900 - - | 397 200 - 400 - - | 6 | | 4 thinks 962:0 860:0 582:0 1782:0 427:0 784:0 33:0
+900 1 - 900 - - | 397 200 - 400 - - | 6 | | 0 thinks 705:0 798:0 449:0 1850:0 473:0 776:0 25:0
+[pledge_1]
+900 0 - 900 - - | 397 200 - 400 - - | 10 | 0 PreparedRevival 1:0 | 0 thinks 824:0 557:0 340:0 1865:0 463:0 756:0 46:0
+900 1 - 900 - - | 397 200 - 400 - - | 5 | | 1 thinks 755:0 842:0 466:0 1864:0 468:0 848:0 39:0
+900 1 - 900 - - | 397 200 - 400 - - | 6 | | 4 thinks 962:0 860:0 582:0 1782:0 427:0 784:0 33:0
+900 1 - 900 - - | 397 200 - 400 - - | 6 | | 0 thinks 705:0 798:0 449:0 1850:0 473:0 776:0 25:0
+[pledge_2]
+900 0 - 900 - - | 397 200 - 400 - - | 10 | 0 PreparedRevival 1:0 | 0 thinks 824:0 557:0 340:0 1865:0 463:0 756:0 46:0
+900 0 - 900 - - | 397 200 - 400 - - | 5 | | 4 thinks 930:0 678:0 544:0 1536:0 282:0 801:0 47:0
+900 0 - 900 - - | 397 200 - 400 - - | 4 | | 0 thinks 837:0 570:0 353:0 1842:0 457:0 793:0 39:0
+900 0 - 900 - - | 397 200 - 400 - - | 4 | | 4 thinks 929:0 639:0 549:0 1546:0 295:0 789:0 19:0
+[pledge_3]
+900 0 - 900 - - | 397 200 - 400 - - | 10 | 0 PreparedRevival 1:0 | 0 thinks 824:0 557:0 340:0 1865:0 463:0 756:0 46:0
+900 1 - 900 - - | 397 200 - 400 - - | 5 | | 1 thinks 755:0 842:0 466:0 1864:0 468:0 848:0 39:0
+900 1 - 900 - - | 397 200 - 400 - - | 8 | | 4 thinks 962:0 860:0 582:0 1782:0 427:0 784:0 33:0
+900 1 - 900 - - | 397 200 - 400 - - | 6 | | 0 thinks 705:0 798:0 449:0 1850:0 473:0 776:0 25:0
+[sick_room]
+4 900 900 900 900 - | 400 10 40 400 397 - | 16 | 1 BreathSeal 1:2 | 0 thinks 810:0 694:0 454:0 1512:0 744:0 802:0 21:0
+4 900 900 900 900 - | 400 10 40 400 397 - | 10 | 1 BreathSeal 1:1 | 1 thinks 1079:0 526:0 418:0 1511:0 749:0 812:0 9:0
+4 900 900 900 900 - | 400 10 40 400 397 - | 10 | 1 BreathSeal 1:0 | 2 thinks 1067:0 704:0 472:0 1508:0 710:0 683:0 14:0
+4 900 900 900 900 - | 400 10 40 400 397 - | 10 | | 4 thinks 595:0 819:0 539:0 1260:0 322:0 767:0 54:0
+4 900 900 900 900 - | 400 10 40 400 397 - | 10 | | 5 thinks 515:0 799:0 519:0 1275:0 434:0 793:0 118:0
+[martyrdom]
+900 - - 0 900 900 | 400 - - 0 400 400 | 8 | | 0 thinks 843:0 853:0 359:0 1690:0 219:0 794:0 21:0
+900 - - 0 900 900 | 400 - - 0 400 400 | 6 | | 5 thinks 661:0 736:0 574:0 1828:0 -32768:0 754:0 3:0
+900 - - 0 900 900 | 400 - - 0 400 400 | 6 | | 6 thinks 663:0 749:0 538:0 1849:0 190:0 778:0 8:0
+900 - - 0 900 900 | 400 - - 0 400 400 | 6 | | 0 thinks 828:0 871:0 325:0 1675:0 199:0 795:0 44:0
+[sheet_750_0]
+999 - - 944 - - | 397 - - 397 - - | 5 | 4 learned 1
+999 - - 881 - - | 394 - - 394 - - | 5 | 4 learned 1
+925 - - 817 - - | 391 - - 394 - - | 11 | 4 learned 1
+904 - - 752 - - | 388 - - 391 - - | 8 | 4 learned 1
+830 - - 692 - - | 385 - - 391 - - | 11 | 4 learned 1
+830 - - 628 - - | 382 - - 388 - - | 5 | 4 learned 1
+830 - - 569 - - | 379 - - 385 - - | 5 | 4 learned 1
+830 - - 511 - - | 376 - - 382 - - | 5 | 4 learned 1
+760 - - 455 - - | 373 - - 382 - - | 11 | 4 learned 1
+737 - - 397 - - | 370 - - 379 - - | 8 | 4 learned 1
+663 - - 332 - - | 367 - - 379 - - | 11 | 4 learned 1
+663 - - 268 - - | 364 - - 376 - - | 5 | 4 learned 1
+[two_lessons_0]
+999 - - 944 - - | 397 - - 397 - - | 5 | 4 learned 1
+999 - - 881 - - | 394 - - 394 - - | 5 | 4 learned 9
+925 - - 817 - - | 391 - - 394 - - | 11 | 4 learned 9
+903 - - 758 - - | 388 - - 391 - - | 6 | 4 learned 9
+831 - - 700 - - | 385 - - 391 - - | 11 | 4 learned 9
+831 - - 640 - - | 382 - - 388 - - | 5 | 4 learned 9
+831 - - 584 - - | 379 - - 385 - - | 5 | 4 learned 1
+831 - - 520 - - | 376 - - 382 - - | 5 | 4 learned 9
+758 - - 463 - - | 373 - - 382 - - | 11 | 4 learned 9
+741 - - 407 - - | 370 - - 379 - - | 6 | 4 learned 9
+671 - - 352 - - | 367 - - 379 - - | 11 | 4 learned 9
+671 - - 290 - - | 364 - - 376 - - | 5 | 4 learned 9
+[busy_pupil_0]
+999 - - 944 - - | 397 - - 397 - - | 5 | 4 learned 1
+913 - - 886 - - | 394 - - 394 - - | 10 | 4 learned 1
+913 - - 824 - - | 391 - - 391 - - | 5 | 4 learned 1
+835 - - 759 - - | 388 - - 388 - - | 10 | 4 learned 1
+835 - - 695 - - | 385 - - 385 - - | 5 | 4 learned 1
+758 - - 631 - - | 382 - - 382 - - | 10 | 4 learned 1
+758 - - 572 - - | 379 - - 379 - - | 5 | 4 learned 1
+677 - - 508 - - | 376 - - 376 - - | 10 | 4 learned 1
+677 - - 451 - - | 373 - - 373 - - | 5 | 4 learned 1
+595 - - 394 - - | 370 - - 370 - - | 10 | 4 learned 1
+595 - - 334 - - | 367 - - 367 - - | 5 | 4 learned 1
+511 - - 270 - - | 364 - - 364 - - | 10 | 4 learned 1
+[first_rank_0]
+921 - - 936 - - | 397 - - 397 - - | 10 |
+921 - - 878 - - | 394 - - 394 - - | 5 | 4 learned 9
+843 - - 816 - - | 391 - - 394 - - | 11 | 4 learned 9
+843 - - 759 - - | 388 - - 391 - - | 5 | 4 learned 9
+764 - - 701 - - | 385 - - 388 - - | 10 | 4 learned 9
+764 - - 638 - - | 382 - - 385 - - | 5 | 4 learned 9
+682 - - 578 - - | 379 - - 382 - - | 10 | 4 learned 9
+682 - - 522 - - | 376 - - 379 - - | 5 | 4 learned 9
+611 - - 465 - - | 373 - - 379 - - | 11 | 4 learned 9
+611 - - 403 - - | 370 - - 376 - - | 5 | 4 learned 9
+527 - - 339 - - | 367 - - 373 - - | 10 | 4 learned 9
+527 - - 284 - - | 364 - - 370 - - | 5 | 4 learned 9
+[sheet_750_1]
+999 - - 937 - - | 397 - - 397 - - | 5 | 4 learned 1
+920 - - 874 - - | 394 - - 397 - - | 11 | 4 learned 1
+902 - - 819 - - | 391 - - 394 - - | 8 | 4 learned 1
+829 - - 763 - - | 388 - - 394 - - | 11 | 4 learned 1
+829 - - 707 - - | 385 - - 391 - - | 5 | 4 learned 1
+829 - - 646 - - | 382 - - 388 - - | 5 | 4 learned 1
+829 - - 589 - - | 379 - - 385 - - | 5 | 4 learned 1
+755 - - 525 - - | 376 - - 385 - - | 11 | 4 learned 1
+734 - - 468 - - | 373 - - 382 - - | 8 | 4 learned 1
+655 - - 410 - - | 370 - - 382 - - | 11 | 4 learned 1
+655 - - 355 - - | 367 - - 379 - - | 5 | 4 learned 1
+655 - - 294 - - | 364 - - 376 - - | 5 | 4 learned 1
+[two_lessons_1]
+999 - - 937 - - | 397 - - 397 - - | 5 | 4 learned 1
+920 - - 874 - - | 394 - - 397 - - | 11 | 4 learned 1
+902 - - 819 - - | 391 - - 394 - - | 8 | 4 learned 1
+829 - - 763 - - | 388 - - 394 - - | 11 | 4 learned 1
+829 - - 707 - - | 385 - - 391 - - | 5 | 4 learned 1
+829 - - 646 - - | 382 - - 388 - - | 5 | 4 learned 9
+829 - - 589 - - | 379 - - 385 - - | 5 | 4 learned 1
+755 - - 525 - - | 376 - - 385 - - | 11 | 4 learned 1
+734 - - 468 - - | 373 - - 382 - - | 8 | 4 learned 1
+655 - - 410 - - | 370 - - 382 - - | 11 | 4 learned 1
+655 - - 355 - - | 367 - - 379 - - | 5 | 4 learned 1
+655 - - 294 - - | 364 - - 376 - - | 5 | 4 learned 9
+[busy_pupil_1]
+920 - - 942 - - | 397 - - 397 - - | 10 |
+920 - - 877 - - | 394 - - 394 - - | 5 | 4 learned 9
+838 - - 813 - - | 391 - - 391 - - | 10 | 4 learned 9
+838 - - 757 - - | 388 - - 388 - - | 5 | 4 learned 9
+758 - - 701 - - | 385 - - 385 - - | 10 | 4 learned 9
+758 - - 640 - - | 382 - - 382 - - | 5 | 4 learned 9
+678 - - 578 - - | 379 - - 379 - - | 10 | 4 learned 9
+678 - - 514 - - | 376 - - 376 - - | 5 | 4 learned 9
+592 - - 458 - - | 373 - - 373 - - | 10 | 4 learned 9
+592 - - 399 - - | 370 - - 370 - - | 5 | 4 learned 9
+509 - - 344 - - | 367 - - 367 - - | 10 | 4 learned 9
+509 - - 283 - - | 364 - - 364 - - | 5 | 4 learned 9
+[first_rank_1]
+999 - - 937 - - | 397 - - 397 - - | 5 | 4 learned 1
+920 - - 874 - - | 394 - - 397 - - | 11 | 4 learned 1
+920 - - 814 - - | 391 - - 394 - - | 5 | 4 learned 1
+839 - - 753 - - | 388 - - 391 - - | 10 | 4 learned 1
+839 - - 698 - - | 385 - - 388 - - | 5 | 4 learned 1
+761 - - 637 - - | 382 - - 385 - - | 10 | 4 learned 1
+761 - - 582 - - | 379 - - 382 - - | 5 | 4 learned 1
+690 - - 518 - - | 376 - - 382 - - | 11 | 4 learned 1
+690 - - 461 - - | 373 - - 379 - - | 5 | 4 learned 1
+610 - - 398 - - | 370 - - 376 - - | 10 | 4 learned 1
+610 - - 340 - - | 367 - - 373 - - | 5 | 4 learned 1
+522 - - 275 - - | 364 - - 370 - - | 10 | 4 learned 1
+[wavering_59]
+533 900 900 420 420 420 | 90 90 90 200 200 200 | 2180 | 0 tension 1, 1 tension 1, 2 tension 1
+0 900 900 0 420 420 | 90 87 87 200 200 200 | 1942 |
+0 539 900 0 420 420 | 90 87 87 200 200 200 | 1504 | 1 tension 1, 2 tension 1
+[wavering_119]
+333 900 900 260 260 260 | 90 90 90 200 200 200 | 2077 | 0 tension 1, 1 tension 1, 2 tension 1
+0 715 900 0 260 260 | 90 87 87 200 200 200 | 1911 | 2 tension 1, 5 Sleep 1:2
+0 542 900 0 260 260 | 90 87 87 200 200 200 | 1550 | 1 tension 1, 2 tension 2, 5 Sleep 1:1
+[wavering_174]
+336 900 900 260 260 260 | 87 90 90 200 200 200 | 2126 | 0 SpellMirror 1:2, 1 tension 1, 2 tension 1
+0 900 900 0 97 260 | 87 87 87 200 200 200 | 2286 |
+0 543 900 0 97 260 | 87 87 87 200 200 200 | 1552 | 1 tension 1, 2 tension 1
+[wavering_224]
+347 900 900 260 260 260 | 90 90 87 200 200 200 | 2129 | 0 tension 1, 1 tension 1, 2 SpellMirror 1:2
+0 900 900 7 260 260 | 87 87 87 200 200 200 | 2289 | 2 tension 1, 2 SpellMirror 1:1, 4 Sleep 1:0
+0 534 900 7 260 260 | 87 87 84 200 200 200 | 1503 | 1 tension 1, 2 tension 1, 2 SpellMirror 1:2
 [golden]
-296 0 246 260 103 201 | 197 200 200 200 197 200 | 38 |
-296 90 182 260 139 257 | 197 200 197 197 194 197 | 23 | 0 Sleep 1:0, 2 Poison 1:0, 6 Attack 2:2
-235 90 0 260 21 199 | 197 197 194 197 191 197 | 26 | 1 SpellMirror 1:3, 6 Attack 2:1
-156 0 400 260 21 199 | 194 197 194 194 191 197 | 19 | 6 Attack 2:0
+292 0 120 260 100 204 | 197 200 200 200 197 200 | 41 |
+243 90 85 260 84 172 | 194 200 197 197 194 197 | 39 | 0 Sleep 1:3, 2 Poison 1:0, 6 Attack 2:4
+187 90 0 260 19 172 | 194 197 197 197 191 197 | 22 | 0 Sleep 1:2, 1 SpellMirror 1:2, 6 Attack 2:3
+57 0 0 260 19 172 | 194 197 197 194 191 197 | 19 | 0 Sleep 1:1, 6 Attack 2:2

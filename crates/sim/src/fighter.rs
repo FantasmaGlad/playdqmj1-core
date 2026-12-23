@@ -1,3 +1,4 @@
+use crate::ai::Scripted;
 use crate::digest::Fnv1a64;
 use crate::effects::{Effect, EffectSet, StageSet};
 use crate::spec::{FighterSpec, MAX_KNOWN_SKILLS, SkillList, Traits};
@@ -27,6 +28,7 @@ impl Marks {
     pub const MEMORIZED: u8 = 1 << 4;
     pub const REVIVAL_GRANTED: u8 = 1 << 5;
     pub const TURN_DONE: u8 = 1 << 6;
+    pub const HURT: u8 = 1 << 7;
 
     pub const fn has(self, mark: u8) -> bool {
         self.0 & mark != 0
@@ -67,6 +69,7 @@ pub(crate) struct Fighter {
     pub skills: SkillList,
     pub learned: Option<u8>,
     pub last_skill: Option<u8>,
+    pub scripted: Scripted,
     pub effects: EffectSet,
     pub stages: StageSet,
     pub tension: u8,
@@ -107,6 +110,7 @@ impl Fighter {
             skills: spec.skills,
             learned: None,
             last_skill: None,
+            scripted: Scripted::default(),
             effects: EffectSet::EMPTY,
             stages: StageSet::default(),
             tension: 0,
@@ -152,6 +156,11 @@ impl Fighter {
     pub fn learned_skill(&self) -> Option<u8> {
         self.learned
             .filter(|_| self.skills.as_slice().len() < MAX_KNOWN_SKILLS)
+    }
+
+    pub fn known_skills(&self) -> impl Iterator<Item = u8> + '_ {
+        let learned = self.learned_skill();
+        self.skills.as_slice().iter().copied().chain(learned)
     }
 
     pub fn knows(&self, skill_id: u8) -> bool {
@@ -222,6 +231,7 @@ impl Fighter {
             self.current.agility,
             self.current.wisdom,
         ]);
+        self.scripted.hash_into(hasher);
         hasher.write(&self.resistances);
         hasher.write(&self.traits.bits().to_le_bytes());
         hasher.write(&self.skills.as_slice().len().to_le_bytes()[..1]);

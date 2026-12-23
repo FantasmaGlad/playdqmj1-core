@@ -123,7 +123,7 @@ impl fmt::Display for ProtoError {
             Self::InvalidEventTag(raw) => write!(f, "invalid event tag {raw}"),
             Self::InvalidEventCode(raw) => write!(f, "invalid event code {raw:#04x}"),
             Self::HiddenEvent { slot } => {
-                write!(f, "event known to the owner of slot {slot} only")
+                write!(f, "event of slot {slot} in the form of another viewer")
             }
             Self::InvalidEffectLevel(raw) => write!(f, "invalid effect level {raw}"),
             Self::InvalidStageLevel(raw) => write!(f, "invalid stat stage {raw}"),

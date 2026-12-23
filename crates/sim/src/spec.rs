@@ -10,6 +10,7 @@ pub struct Traits(u32);
 impl Traits {
     pub const EVASIVE: u32 = 1;
     pub const METAL_BODY: u32 = 1 << 1;
+    pub const TENSES_ALONE: u32 = 1 << 2;
     pub const DOUBLE_ACTION: u32 = 1 << 3;
     pub const CRITICAL_MASTER: u32 = 1 << 4;
     pub const METAL_HUNTER: u32 = 1 << 5;

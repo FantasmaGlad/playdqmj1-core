@@ -1,3 +1,6 @@
+use playdqmj1_formats::tables::ai::AiTables;
+
+use crate::ai::{AiMind, TurnMinds};
 use crate::deed::Deed;
 use crate::effects::Effect;
 use crate::error::SimError;
@@ -5,7 +8,7 @@ use crate::family::Rule;
 use crate::family::revival::Revival;
 use crate::fighter::{Fighter, Marks, Standing};
 use crate::report::{BattleLog, ChangeSource, LogEvent, LossCause, MissCause};
-use crate::rules::{BattleRules, SKILL_ATTACK};
+use crate::rules::{BattleRules, SKILL_ATTACK, SKILL_RELEASED_HEALING, SKILL_RELEASED_REVIVAL};
 use crate::skill::{GROUP_WEAPONS, Scope, Skill};
 use crate::state::{BattleState, MAX_SLOTS, MAX_TEAM_SIZE, StatKind, first_slot, side_of};
 
@@ -45,6 +48,43 @@ pub(crate) struct Engine<'a, 'r> {
     pub rules: &'a BattleRules<'r>,
     pub log: &'a mut BattleLog,
     pub chosen: [u8; MAX_SLOTS],
+    pub minds: Option<&'a TurnMinds<'a>>,
+    pub acted_twice: [bool; MAX_SLOTS],
+    pub doomed: [bool; MAX_SLOTS],
+}
+
+impl<'a, 'r> Engine<'a, 'r> {
+    pub const fn new(
+        state: &'a mut BattleState,
+        rules: &'a BattleRules<'r>,
+        log: &'a mut BattleLog,
+    ) -> Self {
+        Self {
+            state,
+            rules,
+            log,
+            chosen: [SKILL_ATTACK; MAX_SLOTS],
+            minds: None,
+            acted_twice: [false; MAX_SLOTS],
+            doomed: [false; MAX_SLOTS],
+        }
+    }
+
+    pub fn mind_of(&self, slot: u8) -> Option<(&'a AiTables<'a>, AiMind)> {
+        let minds = self.minds?;
+        let mind = minds.minds.get(usize::from(slot)).copied().flatten()?;
+        Some((&minds.tables, mind))
+    }
+
+    pub const fn released_skill(&self, slot: u8) -> Option<u8> {
+        if self.has(slot, Effect::PreparedRevival) {
+            Some(SKILL_RELEASED_REVIVAL)
+        } else if self.has(slot, Effect::PreparedHealing) {
+            Some(SKILL_RELEASED_HEALING)
+        } else {
+            None
+        }
+    }
 }
 
 impl Engine<'_, '_> {
@@ -187,6 +227,9 @@ impl Engine<'_, '_> {
         if !self.fighter_mut(slot).effects.clear(effect) {
             return Ok(());
         }
+        if effect == Effect::PreparedRevival {
+            self.fighter_mut(slot).marks.clear(Marks::REVIVAL_GRANTED);
+        }
         self.log.push(LogEvent::EffectLost {
             target: slot,
             effect,
@@ -238,6 +281,7 @@ impl Engine<'_, '_> {
         let amount = amount.max(0).unsigned_abs();
         let fighter = self.fighter_mut(slot);
         fighter.hp = fighter.hp.saturating_sub(amount);
+        fighter.marks.set(Marks::HURT);
         self.log.push(LogEvent::Damaged {
             target: slot,
             amount,

@@ -87,7 +87,7 @@ impl Engine<'_, '_> {
             }
             let skill = &deed.skill;
             if skill.has(Flags::MEMORABLE) && !self.fighter(slot).knows(skill.id) {
-                self.fighter_mut(slot).learned = Some(skill.id);
+                self.fighter_mut(slot).learn(skill.id);
             }
             self.lose(slot, Effect::Memorizing, LossCause::Consumed)?;
             self.fighter_mut(slot).marks.set(Marks::MEMORIZED);

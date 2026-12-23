@@ -262,14 +262,11 @@ fn parse_sdat_fat(total_len: usize, fat_block: &[u8]) -> Result<Vec<SdatFatEntry
     Ok(entries)
 }
 
-fn parse_info_list<T, F>(
+fn parse_info_list<T>(
     info: &[u8],
     rel_offset: usize,
-    decode: F,
-) -> Result<Vec<Option<T>>, FormatError>
-where
-    F: Fn(&[u8]) -> Result<T, FormatError>,
-{
+    decode: fn(&[u8]) -> Result<T, FormatError>,
+) -> Result<Vec<Option<T>>, FormatError> {
     if rel_offset == 0 {
         return Ok(Vec::new());
     }

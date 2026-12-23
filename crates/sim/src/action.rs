@@ -1,3 +1,4 @@
+use crate::aim::wit;
 use crate::amount::{capped, saturate_i16};
 use crate::deed::{Deed, Hit, HitKind};
 use crate::effects::Effect;
@@ -10,9 +11,12 @@ use crate::family::{Flow, Rule};
 use crate::fighter::Marks;
 use crate::gate::Gate;
 use crate::report::{LogEvent, LostCause, MissCause};
-use crate::rules::{SKILL_ATTACK, SKILL_RELEASED_REVIVAL};
+use crate::rules::{
+    SKILL_ATTACK, SKILL_DEFEND, SKILL_MEMORIZE, SKILL_RELEASED_HEALING, SKILL_RELEASED_REVIVAL,
+};
 use crate::screen::Screen;
 use crate::skill::{Flags, Skill};
+use crate::spec::Traits;
 use crate::state::{MAX_SLOTS, Trail, side_of};
 
 const ONCE_PER_TURN: [(u8, u8); 45] = [
@@ -63,6 +67,9 @@ const ONCE_PER_TURN: [(u8, u8); 45] = [
     (190, 190),
 ];
 
+const LONE_ACTIONS: [u8; 2] = [SKILL_MEMORIZE, SKILL_DEFEND];
+const RELEASED_SKILLS: [u8; 2] = [SKILL_RELEASED_REVIVAL, SKILL_RELEASED_HEALING];
+
 fn is_once_per_turn(skill: u8) -> bool {
     ONCE_PER_TURN
         .iter()
@@ -78,13 +85,29 @@ impl Engine<'_, '_> {
         if ready {
             self.state.trail.actor = slot;
         }
+        self.doomed = [false; MAX_SLOTS];
         if !ready || self.has(slot, Effect::Shroud) {
             self.end_turn_of(slot);
             return Ok(());
         }
+        self.take_action(slot, target, earlier)?;
+        let latest = self.rules.skill(self.state.trail.skill)?;
+        if self.acts_again(slot, &latest) {
+            self.acted_twice[usize::from(slot)] = true;
+            if let Some(skill) = self.think_again(slot)? {
+                let target = self.pick_target(slot, &skill)?;
+                return self.act(slot, target, earlier);
+            }
+        }
+        self.end_turn_of(slot);
+        Ok(())
+    }
+
+    fn take_action(&mut self, slot: u8, target: u8, earlier: &[u8]) -> Step {
         let mut target = target;
         match self.pass_gate(slot)? {
             Gate::Closed => {
+                self.acted_twice[usize::from(slot)] = true;
                 return self.finish(slot, None);
             }
             Gate::Bewildered => {
@@ -106,16 +129,25 @@ impl Engine<'_, '_> {
             skill: skill.id,
             target,
         };
-        let obstacle = self.obstacle(slot, &skill);
+        let mut obstacle = self.obstacle(slot, &skill);
         if skill.id == SKILL_RELEASED_REVIVAL {
             self.grant_prepared_revival(slot, target);
         }
+        if let Some(cause) = obstacle.filter(|_| self.acted_twice[usize::from(slot)]) {
+            self.pay_in_vain(slot, &skill, cause)?;
+            return self.finish(slot, None);
+        }
+        if self.wavers(slot, &skill, obstacle.is_some())
+            && let Some(chosen) = self.think_again(slot)?
+        {
+            skill = chosen;
+            self.state.trail.skill = skill.id;
+            target = self.pick_target(slot, &skill)?;
+            self.state.trail.target = target;
+            obstacle = self.obstacle(slot, &skill);
+        }
         if let Some(cause) = obstacle {
-            if cause != LostCause::NotEnoughMp {
-                let before = self.fighter(slot).mp;
-                self.pay(slot, &skill);
-                self.log_payment(slot, before)?;
-            }
+            self.pay_in_vain(slot, &skill, cause)?;
             self.log.push(LogEvent::ActionLost { actor: slot, cause })?;
             return self.finish(slot, None);
         }
@@ -124,10 +156,46 @@ impl Engine<'_, '_> {
             skill = self.skill_of(slot, SKILL_ATTACK)?;
             target = self.pick_target(slot, &skill)?;
         }
-        if self.fighter(target).is_up() == seeks_fallen(&skill) {
+        let undecided = self.mind_of(slot).is_some();
+        if undecided || self.fighter(target).is_up() == seeks_fallen(&skill) {
             target = self.pick_target(slot, &skill)?;
         }
         self.perform(slot, target, skill)
+    }
+
+    fn pay_in_vain(&mut self, slot: u8, skill: &Skill, cause: LostCause) -> Step {
+        if cause == LostCause::NotEnoughMp {
+            return Ok(());
+        }
+        let before = self.fighter(slot).mp;
+        self.pay(slot, skill);
+        self.log_payment(slot, before)
+    }
+
+    fn wavers(&self, slot: u8, skill: &Skill, hindered: bool) -> bool {
+        let alert = !self.uses_enemy_column(slot) && wit(self.fighter(slot).base.wisdom) != 0;
+        (hindered || alert) && !skill.has(Flags::PRIORITY) && !self.has(slot, Effect::Confusion)
+    }
+
+    fn acts_again(&self, slot: u8, skill: &Skill) -> bool {
+        let fighter = self.fighter(slot);
+        self.mind_of(slot).is_some()
+            && !self.acted_twice[usize::from(slot)]
+            && fighter.traits.has(Traits::DOUBLE_ACTION)
+            && !skill.has(Flags::PRIORITY)
+            && !LONE_ACTIONS.contains(&skill.id)
+            && !fighter.is_dazed()
+            && !fighter.has(Effect::Pinned)
+            && !fighter.has(Effect::Stun)
+            && !self.is_over()
+    }
+
+    pub fn expects_more(&self, slot: u8, skill: &Skill) -> bool {
+        !self.marked(slot, Marks::TURN_DONE) && self.acts_again(slot, skill)
+    }
+
+    pub fn postpones_upkeep(&self, slot: u8, skill: &Skill) -> bool {
+        !RELEASED_SKILLS.contains(&skill.id) && self.expects_more(slot, skill)
     }
 
     fn repeats_an_ally(&self, slot: u8, skill: &Skill, earlier: &[u8]) -> bool {
@@ -141,6 +209,14 @@ impl Engine<'_, '_> {
 
     fn perform(&mut self, slot: u8, target: u8, skill: Skill) -> Step {
         let mut deed = Deed::new(slot, target, skill);
+        for (hit, _) in deed
+            .hits
+            .iter_mut()
+            .zip(self.doomed)
+            .filter(|(_, doomed)| *doomed)
+        {
+            hit.doom();
+        }
         self.log.push(LogEvent::ActionStarted {
             actor: slot,
             target,
@@ -242,9 +318,7 @@ impl Engine<'_, '_> {
         {
             return true;
         }
-        let stopped = (deed.skill.has(Flags::WARDED) && self.has(slot, Effect::ActionWard))
-            || (deed.skill.has(Flags::SHROUDED) && self.has(slot, Effect::Shroud));
-        !stopped && deed.seen(slot).kind != HitKind::Absorb && deed.seen(slot).turned
+        self.is_thrown_back(deed, slot)
     }
 
     fn mark_deaths(&mut self, deed: &Deed) -> Step {

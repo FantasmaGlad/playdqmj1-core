@@ -294,7 +294,7 @@ pub fn started(your_side: u8, board: &Board) -> Result<MatchStarted, ProtoError>
     })
 }
 
-pub const LOG: [LogEvent; 22] = [
+pub const LOG: [LogEvent; 25] = [
     LogEvent::ActionStarted {
         actor: 0,
         target: 4,
@@ -339,6 +339,21 @@ pub const LOG: [LogEvent; 22] = [
         target: 1,
         delta: -4,
         source: ChangeSource::Cost,
+    },
+    LogEvent::MpChanged {
+        target: 5,
+        delta: -9,
+        source: ChangeSource::Cost,
+    },
+    LogEvent::Healed {
+        target: 5,
+        amount: 87,
+        source: ChangeSource::Trait,
+    },
+    LogEvent::MpChanged {
+        target: 6,
+        delta: 119,
+        source: ChangeSource::Action,
     },
     LogEvent::Reflected { from: 4, onto: 0 },
     LogEvent::EffectGained {
@@ -395,12 +410,13 @@ pub fn resolved<'a>(board: &Board, log: &'a [LogEvent]) -> Result<TurnResolved<'
     })
 }
 
+pub const SEED: [u8; 32] = [0x5A; 32];
+
 pub const ENDED: MatchEnded = MatchEnded {
     match_id: MATCH_ID,
     winner: Some(BattleWinner::Side(1)),
     reason: MatchEndReason::Knockout,
     turns: 17,
-    seed: [0x5A; 32],
     ratings: Some([
         RatingChange {
             before: 1_516,
@@ -503,7 +519,7 @@ fn match_messages() -> TestResult<Vec<ServerMessage<'static>>> {
         ServerMessage::TurnResolved(resolved(&player_board()?, &LOG)?),
         ServerMessage::TurnResolved(TurnResolved {
             next_deadline_ms: None,
-            ..resolved(&spectator_board()?, &[])?
+            ..resolved(&spectator_board()?, &LOG)?
         }),
         ServerMessage::MatchEnded(ENDED),
         ServerMessage::MatchEnded(CANCELLED),
@@ -513,6 +529,10 @@ fn match_messages() -> TestResult<Vec<ServerMessage<'static>>> {
         }),
         status(OpponentState::Returned),
         ServerMessage::RematchOffered { match_id: MATCH_ID },
+        ServerMessage::SeedPublished {
+            match_id: MATCH_ID,
+            seed: SEED,
+        },
     ])
 }
 

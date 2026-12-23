@@ -1,78 +1,50 @@
+use std::fmt::Debug;
+
 use playdqmj1_proto::{Incoming, decode_client_frame, decode_server_frame};
 
 use crate::fixture::{
     TestResult, client_frame, client_messages, server_frame, server_messages, unhex,
 };
 
-const CLIENT_FRAMES: [&str; 12] = [
-    "44514d5002019b0001ec3d70cd4ca359b5e23c20d1e939f2d3d75a980182b10ab7d54bfed3c96407\
-     3a0ee172f3daa62325af021a68f707511acdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd65000000000000\
-     000753636f757430310100020004030100008048af7aa7343d947941160376c986b84bd88a920434\
-     89bdffe8a02210a127f9e08b4251388a69bf65dbc1469a7b820cead851e42758738666f54099d005\
-     32ce03",
-    "44514d5002022200010102012a070b640c0000000908000001f40178003601cd0096006300020502\
-     c863",
-    "44514d5002030000",
-    "44514d500204230002010102012a070b640c0000000908000001f40178003601cd00960063000205\
-     02c863",
-    "44514d50020528004a4b52323334010102012a070b640c0000000908000001f40178003601cd0096\
-     006300020502c863",
-    "44514d50020507004a4b5232333402",
-    "44514d5002060000",
-    "44514d50020715008877665544332211030204001c4d0111020a032205",
-    "44514d50020808008877665544332211",
-    "44514d50020904000d0c0b0a",
-    "44514d50020a08008877665544332211",
-    "44514d50020b08008877665544332211",
-];
+const VECTORS: &str = include_str!("../../../../docs/protocol-vectors.txt");
 
-const SERVER_FRAMES: [&str; 20] = [
-    "44514d5002415c00abababababababababababababababababababababababababababababababab\
-     bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb7bdc207497010000\
-     ab512174970100000c0103000400050000000000",
-    "44514d5002422100d2040000000000007bdc2074970100000188776655443322113075000060ea00\
-     00",
-    "44514d5002421900d2040000000000007bdc207497010000003075000060ea0000",
-    "44514d50024308000a070007dc050000",
-    "44514d5002440500010e000000",
-    "44514d50024507004a4b5232333402",
-    "44514d50024a0c000d0c0b0a7bdc207497010000",
-    "44514d5002cc0300022c01",
-    "44514d5002cd0900017bdc207497010000",
-    "44514d500246af0088776655443322110101000001007bdc207497010000eeeeeeeeeeeeeeeeeeee\
-     eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee054a6f6b6572111111111111111111111111\
-     11111111ec0501045a6fc3a922222222222222222222222222222222feff000530012e02012a4101\
-     f4011400780036019a01960063000a4d01000054251023ff09000100000100000000000000000000\
-     000000000000000003010c000080001004010000000000",
-    "44514d5002467a0088776655443322110101020001007bdc207497010000eeeeeeeeeeeeeeeeeeee\
-     eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee054a6f6b6572111111111111111111111111\
-     11111111ec0501045a6fc3a922222222222222222222222222222222feff000011012e03010c0000\
-     80001004010000000000",
-    "44514d5002470a0088776655443322110302",
-    "44514d5002489a008877665544332211020111223344556677887bdc2074970100000530012e0201\
-     2a4101f4011400780036019a01960063000a4d01000054251023ff09000100000100000000000000\
-     000000000000000000000003010c0000800010040100000000001600000406220509091404038814\
-     0100001d06205a00042afdff0029fcff0934003d7945da4903510459826705016c10a7747c868802\
-     0192",
-    "44514d5002482f0088776655443322110201112233445566778800000000000000000011012e0301\
-     0c0000800010040100000000000000",
-    "44514d50024935008877665544332211010111005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a\
-     5a5a5a5a5a5a5a5a5a5a5a5a01ec05dc05feff0e00",
-    "44514d5002492d008877665544332211030611005a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a\
-     5a5a5a5a5a5a5a5a5a5a5a5a00",
-    "44514d5002cb0900887766554433221101",
-    "44514d5002cb11008877665544332211027bdc207497010000",
-    "44514d5002cb0900887766554433221103",
-    "44514d5002ce08008877665544332211",
-];
+fn vectors(direction: &str) -> TestResult<Vec<(&'static str, Vec<u8>)>> {
+    let mut frames = Vec::new();
+    for line in VECTORS.lines() {
+        let mut fields = line.split(' ');
+        let (Some(sender), Some(name), Some(hex), None) =
+            (fields.next(), fields.next(), fields.next(), fields.next())
+        else {
+            return Err(format!("unreadable vector {line:?}").into());
+        };
+        if sender == direction {
+            frames.push((name, unhex(hex)?));
+        }
+    }
+    Ok(frames)
+}
+
+fn assert_named_after(name: &str, message: &impl Debug) {
+    let shown = format!("{message:?}");
+    let variant = shown.split(['(', ' ']).next();
+    assert_eq!(name.split(':').next(), variant);
+}
+
+#[test]
+fn every_vector_has_a_sender() -> TestResult {
+    let count = vectors("client")?.len() + vectors("server")?.len();
+    assert_eq!(count, VECTORS.lines().count());
+    Ok(())
+}
 
 #[test]
 fn client_frames_match_the_frozen_bytes() -> TestResult {
     let messages = client_messages()?;
-    assert_eq!(messages.len(), CLIENT_FRAMES.len());
-    for (frozen, message) in CLIENT_FRAMES.iter().zip(messages) {
-        let bytes = unhex(frozen)?;
-        assert_eq!(client_frame(&message)?, bytes);
+    let frozen = vectors("client")?;
+    assert_eq!(messages.len(), frozen.len());
+    for ((name, bytes), message) in frozen.into_iter().zip(messages) {
+        assert_named_after(name, &message);
+        assert_eq!(client_frame(&message)?, bytes, "{name}");
         assert_eq!(decode_client_frame(&bytes)?, Incoming::Message(message));
     }
     Ok(())
@@ -81,10 +53,11 @@ fn client_frames_match_the_frozen_bytes() -> TestResult {
 #[test]
 fn server_frames_match_the_frozen_bytes() -> TestResult {
     let messages = server_messages()?;
-    assert_eq!(messages.len(), SERVER_FRAMES.len());
-    for (frozen, message) in SERVER_FRAMES.iter().zip(messages) {
-        let bytes = unhex(frozen)?;
-        assert_eq!(server_frame(&message)?, bytes);
+    let frozen = vectors("server")?;
+    assert_eq!(messages.len(), frozen.len());
+    for ((name, bytes), message) in frozen.into_iter().zip(messages) {
+        assert_named_after(name, &message);
+        assert_eq!(server_frame(&message)?, bytes, "{name}");
         assert_eq!(decode_server_frame(&bytes)?, Incoming::Message(message));
     }
     Ok(())

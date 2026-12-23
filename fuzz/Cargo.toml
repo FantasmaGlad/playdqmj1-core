@@ -60,3 +60,24 @@ path = "fuzz_targets/team_roster.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "messages"
+path = "fuzz_targets/messages.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "battle_cast"
+path = "fuzz_targets/battle_cast.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "battle_files"
+path = "fuzz_targets/battle_files.rs"
+test = false
+doc = false
+bench = false

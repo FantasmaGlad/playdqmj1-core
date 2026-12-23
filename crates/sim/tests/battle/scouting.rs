@@ -57,6 +57,21 @@ fn a_contribution_weighs_damage_wounds_and_ownership() {
 }
 
 #[test]
+fn a_target_half_as_strong_again_is_still_wooed() {
+    let share = |target_attack| {
+        let odds = ScoutOdds {
+            target_attack,
+            scout_attack: 100,
+            ..ODDS
+        };
+        eval_scout_contribution_bp(7, &odds)
+    };
+    assert_eq!(share(150), share(100));
+    assert_ne!(share(150), 0);
+    assert_eq!(share(151), 0);
+}
+
+#[test]
 fn a_contribution_stays_exact_at_the_highest_damage() {
     let odds = |owned_count| ScoutOdds {
         rate: 254,
@@ -134,6 +149,7 @@ fn a_faulty_party_is_refused_without_a_draw() -> Result<(), Fault> {
     ] {
         let mut after = state;
         let mut log = BattleLog::new();
+        log.push(LogEvent::Left { target: 6 })?;
         assert_eq!(
             resolve_scout_attempt(&mut after, party, target, &rules, &mut log),
             Err(fault)
