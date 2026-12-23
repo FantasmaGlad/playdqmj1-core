@@ -1,5 +1,6 @@
 use alloc::vec::Vec;
 
+use super::fault::SequenceError;
 use crate::error::{FormatError, read_u16_le};
 
 pub const LONGEST_LENGTH: i32 = 0x0FFF_FFFF;
@@ -72,7 +73,7 @@ impl<'a> Reader<'a> {
                 return Ok(value);
             }
         }
-        Err(FormatError::InvalidArgument { code, value })
+        Err(SequenceError::LongLength { code }.into())
     }
 
     pub fn argument(
@@ -141,9 +142,11 @@ impl Argument {
         out: &mut Vec<u8>,
     ) -> Result<(), FormatError> {
         match self {
-            Self::Value(value) => encoding
-                .write(value, out)
-                .ok_or(FormatError::InvalidArgument { code, value })?,
+            Self::Value(value) => {
+                let written = encoding.write(value, out);
+                let value = i64::from(value);
+                written.ok_or(SequenceError::InvalidArgument { code, value })?;
+            }
             Self::Random { low, high } => {
                 out.extend(low.to_le_bytes());
                 out.extend(high.to_le_bytes());

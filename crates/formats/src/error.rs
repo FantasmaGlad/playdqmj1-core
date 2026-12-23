@@ -1,5 +1,7 @@
 use core::fmt;
 
+use crate::audio::sseq::SequenceError;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FormatError {
     Truncated {
@@ -65,10 +67,7 @@ pub enum FormatError {
         expected: usize,
         actual: usize,
     },
-    InvalidArgument {
-        code: u8,
-        value: i32,
-    },
+    Sequence(SequenceError),
 }
 
 impl fmt::Display for FormatError {
@@ -165,9 +164,7 @@ impl fmt::Display for FormatError {
                     "text command {code:#04x} takes {expected} arguments, got {actual}"
                 )
             }
-            Self::InvalidArgument { code, value } => {
-                write!(f, "sequence command {code:#04x} cannot carry {value}")
-            }
+            Self::Sequence(error) => error.fmt(f),
         }
     }
 }

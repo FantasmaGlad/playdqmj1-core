@@ -1,9 +1,11 @@
 mod argument;
 mod command;
+mod fault;
 mod script;
 
 pub use argument::{Argument, LONGEST_LENGTH};
 pub use command::{Command, Control, Instruction, Operation};
+pub use fault::SequenceError;
 pub use script::Script;
 
 use alloc::vec::Vec;
