@@ -4,13 +4,21 @@ use playdqmj1_core::formats::tables::pattern::MasterPatternTable;
 use playdqmj1_core::formats::text::MessageTable;
 use playdqmj1_core::nds::Rom;
 use playdqmj1_core::sim::PrngState;
-use playdqmj1_core::sim::cast::{BattleCast, BattleKind, DrawnTeam, LineUp, OpeningAilment};
+use playdqmj1_core::sim::cast::{
+    BattleCast, BattleKind, DrawnTeam, Gender, LineUp, OpeningAilment,
+};
 
 type Fault = Box<dyn std::error::Error>;
 
 const DRAWS_OF_THE_GAME: (usize, u64) = (31_600, 0x5366_64b8_005a_13d3);
 const BATTLES_OF_THE_GAME: (usize, usize, u64) = (2_844, 8_514, 0x3e36_4a83_d091_d04a);
 const LOADS_OF_THE_GAME: (usize, u64) = (27_296, 0x0a5e_b671_7510_1913);
+const GENDERS_OF_THE_GAME: [(Option<Gender>, u64); 4] = [
+    (None, 0x3e79_43ce_a087_cac2),
+    (Some(Gender::Positive), 0x5f2c_2e12_031d_40f8),
+    (Some(Gender::Negative), 0x6d56_e8ff_8476_16ec),
+    (Some(Gender::Neutral), 0xf1db_a2c2_cf1e_0ae0),
+];
 const AILMENT_TURNS: u32 = 0x0221_9698;
 const KINDS: [BattleKind; 6] = [
     BattleKind::RovingMaster,
@@ -108,7 +116,7 @@ fn write_line_up(
             enemy.level(),
             species.rank(),
             species.family(),
-            fighter.gender,
+            fighter.gender as u8,
         ]);
         digest.write_halves(&[fighter.hp, vitality, mana, mana]);
         digest.write_halves(&attributes);
@@ -165,7 +173,7 @@ fn every_master_brings_the_monsters_of_the_original_game() -> Result<(), Fault> 
         for (master, teams) in &masters {
             for (turn, team) in (0..3).zip(teams.iter().cycle()) {
                 let mut prng = PrngState::new(u32::from(*master), turn * 99_991 + kind as u32);
-                let line = cast.line_up(kind, *master, team, || prng.next_u32())?;
+                let line = cast.line_up(kind, *master, team, None, || prng.next_u32())?;
                 battles += 1;
                 monsters += line.opponents().count();
                 digest.write(&[kind as u8, *master, u8::try_from(line.opponents().count())?]);
@@ -214,16 +222,47 @@ fn every_sheet_opens_a_battle_like_the_original_game() -> Result<(), Fault> {
             let value = turn.wrapping_mul(0x9E37_79B1).wrapping_add(sheet.into());
             let mut prng = PrngState::new(sheet.into(), value);
             let team = DrawnTeam::new(&[sheet])?;
-            let line = cast.line_up(kind, 1, &team, || prng.next_u32())?;
+            let line = cast.line_up(kind, 1, &team, None, || prng.next_u32())?;
             let fighter = line.opponents().next().ok_or("opponent")?;
             digest.write(&[kind as u8]);
             digest.write_halves(&[sheet, fighter.hp]);
-            digest.write(&[fighter.gender, fighter.scout_rate, fighter.mark]);
+            digest.write(&[fighter.gender as u8, fighter.scout_rate, fighter.mark]);
             digest.write(&ailment_turns(rows, fighter.ailment));
             digest.write_generator(prng);
             loads += 1;
         }
     }
     assert_eq!((loads, digest.0), LOADS_OF_THE_GAME);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a EUR ROM in PLAYDQMJ1_ROM_EUR"]
+fn a_forced_gender_follows_the_original_game() -> Result<(), Fault> {
+    let bytes = read_eur_rom()?;
+    let rom = Rom::parse(&bytes)?;
+    let cast = parse_cast(&rom)?;
+    let mut kinds = KINDS;
+    kinds.sort_unstable_by_key(|kind| *kind as u8);
+    for (forced, expected) in GENDERS_OF_THE_GAME {
+        let mut digest = Digest::new();
+        for kind in kinds {
+            for (sheet, enemy) in (0u16..).zip(cast.enemies.iter()) {
+                if enemy.species_id() == 0 {
+                    continue;
+                }
+                let value = u32::from(sheet).wrapping_mul(0x9E37_79B1);
+                let mut prng = PrngState::new(sheet.into(), value.wrapping_add(kind as u32));
+                let team = DrawnTeam::new(&[sheet])?;
+                let line = cast.line_up(kind, 1, &team, forced, || prng.next_u32())?;
+                let fighter = line.opponents().next().ok_or("opponent")?;
+                digest.write(&[kind as u8]);
+                digest.write_halves(&[sheet]);
+                digest.write(&[fighter.gender as u8]);
+                digest.write_generator(prng);
+            }
+        }
+        assert_eq!(digest.0, expected, "{forced:?}");
+    }
     Ok(())
 }

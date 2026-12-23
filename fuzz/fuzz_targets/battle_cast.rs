@@ -12,8 +12,14 @@ use playdqmj1_core::formats::tables::pattern::{
     MSTR_PTN_MAGIC, MasterPatternTable, TEAM_CANDIDATES, TEAM_PLACES, TeamPattern,
 };
 use playdqmj1_core::sim::PrngState;
-use playdqmj1_core::sim::cast::{BattleCast, BattleKind, DrawnTeam};
+use playdqmj1_core::sim::cast::{BattleCast, BattleKind, DrawnTeam, Gender};
 
+const FORCED: [Option<Gender>; 4] = [
+    None,
+    Some(Gender::Positive),
+    Some(Gender::Negative),
+    Some(Gender::Neutral),
+];
 const RECORDS: u8 = 16;
 const KINDS: [BattleKind; 6] = [
     BattleKind::Encounter,
@@ -125,11 +131,16 @@ fn fuzz_cast(master: u8, count: u8, data: &[u8], prng: &mut PrngState) {
         };
         let team = DrawnTeam::draw(&pattern, || prng.next_u32());
         let _ = cast.draw_team(master, || prng.next_u32());
+        let forced = FORCED[prng.counter as usize % FORCED.len()];
         for kind in KINDS {
-            if let Ok(line) = cast.line_up(kind, master, &team, || prng.next_u32()) {
+            if let Ok(line) = cast.line_up(kind, master, &team, forced, || prng.next_u32()) {
                 assert_eq!(line.opponents().count(), team.sheets().len());
                 assert_eq!(line.master.is_some(), kind.has_master());
-                assert!(line.opponents().all(|o| o.hp > 0 && o.gender < 3));
+                assert!(line.opponents().all(|o| o.hp > 0));
+                if matches!(kind, BattleKind::Encounter | BattleKind::RovingMaster) {
+                    let obeys = |gender| forced.is_none_or(|forced| forced == gender);
+                    assert!(line.opponents().all(|o| obeys(o.gender)));
+                }
                 let named = line.opponents().filter(|o| o.name.is_some()).count();
                 assert_eq!(
                     named,

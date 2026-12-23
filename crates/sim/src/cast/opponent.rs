@@ -7,6 +7,13 @@ const NAMES_PER_SPECIES: u16 = 4;
 const ROVING_SCOUT_RATE: u8 = 50;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gender {
+    Positive,
+    Negative,
+    Neutral,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpeningAilment {
     Sleep { roll: u8 },
     Paralysis { roll: u8 },
@@ -19,7 +26,7 @@ pub struct Opponent<'a> {
     pub enemy: BattleEnemy<'a>,
     pub species: MonsterSpecies<'a>,
     pub hp: u16,
-    pub gender: u8,
+    pub gender: Gender,
     pub ailment: Option<OpeningAilment>,
     pub name: Option<u16>,
     pub scout_rate: u8,
@@ -30,6 +37,7 @@ impl<'a> BattleCast<'a> {
     pub(super) fn opponent(
         &self,
         kind: BattleKind,
+        forced: Option<Gender>,
         sheet: u16,
         mark: u8,
         random: &mut impl FnMut() -> u32,
@@ -39,12 +47,11 @@ impl<'a> BattleCast<'a> {
         let id = enemy.species_id();
         let species = self.species.get(usize::from(id)).filter(|_| id != 0);
         let species = species.ok_or_else(|| absent("EnmyKindTbl", id))?;
-        let gender = ((random() % 17) >> 3) as u8;
         Ok(Opponent {
             sheet,
             enemy,
             species,
-            gender,
+            gender: gender(kind, forced, random),
             hp: opening_hp(kind, enemy.stats()[0], random),
             ailment: opening_ailment(sheet, enemy, random)?,
             name: kind.has_master().then(|| drawn_name(id, random)),
@@ -52,6 +59,17 @@ impl<'a> BattleCast<'a> {
             mark: if mark == 0 { enemy.mark() } else { mark },
         })
     }
+}
+
+fn gender(kind: BattleKind, forced: Option<Gender>, random: &mut impl FnMut() -> u32) -> Gender {
+    let drawn = match random() % 17 {
+        0..8 => Gender::Positive,
+        8..16 => Gender::Negative,
+        _ => Gender::Neutral,
+    };
+    forced
+        .filter(|_| matches!(kind, BattleKind::Encounter | BattleKind::RovingMaster))
+        .unwrap_or(drawn)
 }
 
 fn opening_hp(kind: BattleKind, max: u16, random: &mut impl FnMut() -> u32) -> u16 {

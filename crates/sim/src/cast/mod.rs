@@ -8,7 +8,7 @@ use playdqmj1_formats::tables::pattern::{MasterPatternTable, TEAM_PLACES};
 
 pub use draw::DrawnTeam;
 pub use error::CastError;
-pub use opponent::{OpeningAilment, Opponent};
+pub use opponent::{Gender, OpeningAilment, Opponent};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BattleKind {
@@ -70,6 +70,7 @@ impl<'a> BattleCast<'a> {
         kind: BattleKind,
         master: u8,
         team: &DrawnTeam,
+        forced: Option<Gender>,
         mut random: impl FnMut() -> u32,
     ) -> Result<LineUp<'a>, CastError> {
         let master = if kind.has_master() {
@@ -87,7 +88,7 @@ impl<'a> BattleCast<'a> {
         }
         let mut places = [None; TEAM_PLACES];
         for ((place, &sheet), mark) in places.iter_mut().zip(&*order).zip(marks) {
-            *place = Some(self.opponent(kind, sheet, mark, &mut random)?);
+            *place = Some(self.opponent(kind, forced, sheet, mark, &mut random)?);
         }
         Ok(LineUp { places, master })
     }

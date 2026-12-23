@@ -6,7 +6,7 @@ use playdqmj1_formats::tables::monster::{
     BTL_ENMY_MAGIC, BattleEnemyTable, ENMY_KIND_MAGIC, MonsterSpeciesTable,
 };
 use playdqmj1_formats::tables::pattern::{MSTR_PTN_MAGIC, MasterPatternTable};
-use playdqmj1_sim::cast::{BattleCast, BattleKind, CastError, DrawnTeam, OpeningAilment};
+use playdqmj1_sim::cast::{BattleCast, BattleKind, CastError, DrawnTeam, Gender, OpeningAilment};
 
 type Fault = Box<dyn std::error::Error>;
 
@@ -142,7 +142,7 @@ fn the_chief_of_three_stands_in_the_middle_and_each_monster_draws_in_turn() -> R
     let team = cast.draw_team(0, script(&[]))?;
     assert_eq!(team.sheets(), [1, 2, 3]);
     let random = script(&[8, 3, 5, 2, 16, 0, 1, 7, 0, 3]);
-    let line = cast.line_up(BattleKind::RovingMaster, 0, &team, random)?;
+    let line = cast.line_up(BattleKind::RovingMaster, 0, &team, None, random)?;
     assert_eq!(line.master, cast.battle_masters.get(0));
     let seen = line
         .opponents()
@@ -151,14 +151,69 @@ fn the_chief_of_three_stands_in_the_middle_and_each_monster_draws_in_turn() -> R
     assert_eq!(
         seen.collect::<Vec<_>>(),
         [
-            (2, 1, asleep, Some(6), 21),
-            (1, 2, None, Some(1), 0),
-            (3, 0, None, Some(11), 23),
+            (2, Gender::Negative, asleep, Some(6), 21),
+            (1, Gender::Neutral, None, Some(1), 0),
+            (3, Gender::Positive, None, Some(11), 23),
         ]
     );
     let rates = line.opponents().map(|o| (o.hp, o.scout_rate));
     assert_eq!(rates.collect::<Vec<_>>(), [(200, 50); 3]);
     Ok(())
+}
+
+const KINDS: [BattleKind; 6] = [
+    BattleKind::Encounter,
+    BattleKind::RovingMaster,
+    BattleKind::Arena,
+    BattleKind::MasterChallenge,
+    BattleKind::Boss,
+    BattleKind::MasterEvent,
+];
+
+fn check_forced_gender(forced: Gender) -> Result<(), Fault> {
+    let files = Files::new();
+    let cast = files.cast()?;
+    let team = DrawnTeam::new(&[1])?;
+    for kind in KINDS {
+        for (roll, drawn) in [
+            (7, Gender::Positive),
+            (8, Gender::Negative),
+            (15, Gender::Negative),
+            (16, Gender::Neutral),
+            (17, Gender::Positive),
+        ] {
+            let draw = |gender| {
+                let mut draws = 0;
+                let line = cast.line_up(kind, 0, &team, gender, || {
+                    draws += 1;
+                    if draws == 1 { roll } else { 0 }
+                })?;
+                let gender = line.opponents().next().map(|o| o.gender);
+                Ok::<_, Fault>((gender, draws))
+            };
+            let (free, draws) = draw(None)?;
+            assert_eq!(free, Some(drawn), "{kind:?} {roll}");
+            let obeyed = matches!(kind, BattleKind::Encounter | BattleKind::RovingMaster);
+            let expected = if obeyed { forced } else { drawn };
+            assert_eq!(draw(Some(forced))?, (Some(expected), draws), "{kind:?}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_positive_gender_is_forced_on_wild_and_roving_monsters_only() -> Result<(), Fault> {
+    check_forced_gender(Gender::Positive)
+}
+
+#[test]
+fn a_negative_gender_is_forced_on_wild_and_roving_monsters_only() -> Result<(), Fault> {
+    check_forced_gender(Gender::Negative)
+}
+
+#[test]
+fn a_neutral_gender_is_forced_on_wild_and_roving_monsters_only() -> Result<(), Fault> {
+    check_forced_gender(Gender::Neutral)
 }
 
 #[test]
@@ -167,7 +222,7 @@ fn only_an_encounter_opens_with_missing_vitality() -> Result<(), Fault> {
     let cast = files.cast()?;
     let team = DrawnTeam::new(&[1, 3])?;
     let random = script(&[0, 0, 0, 0, 20, 0]);
-    let line = cast.line_up(BattleKind::Encounter, 0, &team, random)?;
+    let line = cast.line_up(BattleKind::Encounter, 0, &team, None, random)?;
     assert_eq!(line.master, None);
     let seen = line
         .opponents()
@@ -178,7 +233,7 @@ fn only_an_encounter_opens_with_missing_vitality() -> Result<(), Fault> {
     );
     let metal = DrawnTeam::new(&[5])?;
     let rate = |kind| {
-        let line = cast.line_up(kind, 0, &metal, script(&[0; 3]))?;
+        let line = cast.line_up(kind, 0, &metal, None, script(&[0; 3]))?;
         Ok::<_, Fault>(line.opponents().next().map(|o| o.scout_rate))
     };
     assert_eq!(rate(BattleKind::RovingMaster)?, Some(0));
@@ -187,13 +242,28 @@ fn only_an_encounter_opens_with_missing_vitality() -> Result<(), Fault> {
 }
 
 #[test]
+fn a_monster_opens_with_one_point_of_vitality_at_least() -> Result<(), Fault> {
+    let mut files = Files::new();
+    files.enemies[8 + 88 + 0x34] = 0;
+    let team = DrawnTeam::new(&[1])?;
+    for kind in KINDS {
+        let line = files
+            .cast()?
+            .line_up(kind, 0, &team, None, script(&[0; 4]))?;
+        assert_eq!(line.opponents().next().map(|o| o.hp), Some(1), "{kind:?}");
+    }
+    Ok(())
+}
+
+#[test]
 fn an_ailment_strikes_below_its_odds() -> Result<(), Fault> {
     let mut files = Files::new();
     let struck = |files: &Files, value| {
         let team = DrawnTeam::new(&[1])?;
-        let line = files
-            .cast()?
-            .line_up(BattleKind::Boss, 0, &team, script(&[0, value, 6]))?;
+        let line =
+            files
+                .cast()?
+                .line_up(BattleKind::Boss, 0, &team, None, script(&[0, value, 6]))?;
         Ok::<_, Fault>(line.opponents().next().and_then(|o| o.ailment))
     };
     let kinds = [
@@ -222,7 +292,7 @@ fn ten_species_are_never_scouted_from_a_roving_master() -> Result<(), Fault> {
     for species in 1u16..352 {
         files.enemies[8 + 88..][..2].copy_from_slice(&species.to_le_bytes());
         let cast = files.cast()?;
-        let line = cast.line_up(BattleKind::RovingMaster, 0, &team, script(&[0; 3]))?;
+        let line = cast.line_up(BattleKind::RovingMaster, 0, &team, None, script(&[0; 3]))?;
         match line.opponents().next().map(|o| o.scout_rate) {
             Some(50) => {}
             rate => refused.push((species, rate)),
@@ -246,7 +316,7 @@ fn a_missing_record_is_named() -> Result<(), Fault> {
     assert_eq!(team(1), absent("MstrPtnTbl", 0));
     let line = |kind, master, sheet| {
         let team = DrawnTeam::new(&[sheet])?;
-        Ok::<_, Fault>(cast.line_up(kind, master, &team, script(&[])).err())
+        Ok::<_, Fault>(cast.line_up(kind, master, &team, None, script(&[])).err())
     };
     assert_eq!(line(BattleKind::Boss, 0, 6)?, absent("BtlEnmyPrm", 6));
     assert_eq!(line(BattleKind::Boss, 9, 0)?, absent("EnmyKindTbl", 0));
