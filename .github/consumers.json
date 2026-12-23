@@ -1,0 +1,42 @@
+[
+  {
+    "repository": "playdqmj1-server",
+    "required": true,
+    "accepted_break": null,
+    "packages": [],
+    "checks": [
+      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace" },
+      { "command": "check", "manifest": "fuzz/Cargo.toml", "arguments": "--all-targets" }
+    ]
+  },
+  {
+    "repository": "playdqmj1-reverse",
+    "required": true,
+    "accepted_break": null,
+    "packages": [],
+    "checks": [
+      { "command": "run", "manifest": "Cargo.toml", "arguments": "--package dqmj1-map -- status map" },
+      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace" }
+    ]
+  },
+  {
+    "repository": "playdqmj1-client",
+    "required": true,
+    "accepted_break": null,
+    "packages": ["libasound2-dev"],
+    "checks": [
+      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace --exclude playdqmj1-wasm" },
+      { "command": "check", "manifest": "Cargo.toml", "arguments": "-p playdqmj1-wasm -p playdqmj1-worklet --target wasm32-unknown-unknown" }
+    ]
+  },
+  {
+    "repository": "playdqmj1-studio",
+    "required": false,
+    "accepted_break": null,
+    "packages": [],
+    "checks": [
+      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace --exclude playdqmj1-music-wasm" },
+      { "command": "check", "manifest": "Cargo.toml", "arguments": "-p playdqmj1-music-wasm -p playdqmj1-music-worklet --target wasm32-unknown-unknown" }
+    ]
+  }
+]

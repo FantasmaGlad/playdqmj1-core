@@ -79,6 +79,54 @@ jobs:
           persist-credentials: false
       - run: .github/scripts/test-wasm.sh
 
+  consumer-list:
+    name: consumer-list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      consumers: ${{ steps.list.outputs.consumers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read the list of the consumers
+        id: list
+        run: |
+          set -euo pipefail
+          consumers=$(jq -ce 'map({repository, packages: (.packages | join(" "))}) | select(length > 0)' .github/consumers.json)
+          echo "consumers=$consumers" >> "$GITHUB_OUTPUT"
+
+  consumers:
+    name: consumers (${{ matrix.repository }})
+    needs: consumer-list
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.consumer-list.outputs.consumers) }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the packages that the consumer needs
+        if: matrix.packages != ''
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: |
+          set -euo pipefail
+          read -ra packages <<< "$PACKAGES"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "${packages[@]}"
+      - name: Check the consumer against this revision
+        env:
+          REPOSITORY: ${{ matrix.repository }}
+        run: .github/scripts/consumers.sh "$RUNNER_TEMP/consumers" "$REPOSITORY"
+
   deny:
     name: deny
     runs-on: ubuntu-24.04
@@ -175,6 +223,8 @@ jobs:
           "$tmp/zizmor" --persona auditor --offline .github
       - name: Test the copy to Codeberg
         run: .github/scripts/mirror-test.sh
+      - name: Test the check of the consumers
+        run: .github/scripts/consumers-test.sh
 
   codeql:
     name: CodeQL (${{ matrix.language }})
@@ -216,7 +266,7 @@ jobs:
     name: ci result
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [fmt, clippy, test, wasm, deny, release-scripts, archive, workflow-lint, codeql]
+    needs: [fmt, clippy, test, wasm, consumer-list, consumers, deny, release-scripts, archive, workflow-lint, codeql]
     if: always()
     steps:
       - name: Require every job to succeed
@@ -225,6 +275,6 @@ jobs:
         run: |
           set -euo pipefail
           jq -e '
-            keys == ["archive", "clippy", "codeql", "deny", "fmt", "release-scripts", "test", "wasm", "workflow-lint"] and
+            keys == ["archive", "clippy", "codeql", "consumer-list", "consumers", "deny", "fmt", "release-scripts", "test", "wasm", "workflow-lint"] and
             all(.[]; .result == "success")
           ' <<< "$RESULTS"
