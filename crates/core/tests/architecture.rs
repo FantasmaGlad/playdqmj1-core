@@ -155,3 +155,32 @@ fn every_crate_has_a_layer() -> std::io::Result<()> {
     assert_eq!(found, set(&LAYERS.map(|(crate_dir, ..)| crate_dir)));
     Ok(())
 }
+
+fn closures_taken(dir: &Path, found: &mut Vec<String>) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(dir)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            closures_taken(&path, found)?;
+            continue;
+        }
+        let text = std::fs::read_to_string(&path)?;
+        for (number, line) in (1..).zip(text.lines()) {
+            if ["Fn(", "FnMut(", "FnOnce("]
+                .iter()
+                .any(|name| line.contains(name))
+            {
+                found.push(format!("{}:{number}: {}", path.display(), line.trim()));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_reader_takes_bytes_and_never_a_closure() -> std::io::Result<()> {
+    let readers = Path::new(env!("CARGO_MANIFEST_DIR")).join("../formats/src");
+    let mut found = Vec::new();
+    closures_taken(&readers, &mut found)?;
+    assert!(found.is_empty(), "{}", found.join("\n"));
+    Ok(())
+}
