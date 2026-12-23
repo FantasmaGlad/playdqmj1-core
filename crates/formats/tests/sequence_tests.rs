@@ -189,6 +189,7 @@ fn a_script_keeps_its_reservation_its_places_and_its_padding() -> Result<(), For
     let bytecode = [0xFE, 3, 0, 0x80, 48, 0xFF, 0, 0];
     let script = Script::read(&bytecode)?;
     assert_eq!(script.reserved_tracks, Some(3));
+    assert_eq!(Script::reservation(3), bytecode[..3]);
     let places: Vec<u32> = script.instructions.iter().map(|(at, _)| *at).collect();
     assert_eq!(places, [3, 5]);
     assert_eq!(script.to_bytecode()?, bytecode);

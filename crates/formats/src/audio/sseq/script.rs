@@ -19,6 +19,11 @@ impl Script {
         reserves.then(|| read_u16_le(bytecode, 1).ok()).flatten()
     }
 
+    pub const fn reservation(tracks: u16) -> [u8; RESERVATION_LEN] {
+        let [low, high] = tracks.to_le_bytes();
+        [RESERVE_TRACKS, low, high]
+    }
+
     pub const fn first_instruction(reserved_tracks: Option<u16>) -> usize {
         if reserved_tracks.is_some() {
             RESERVATION_LEN
@@ -50,8 +55,7 @@ impl Script {
     pub fn to_bytecode(&self) -> Result<Vec<u8>, FormatError> {
         let mut out = Vec::new();
         if let Some(tracks) = self.reserved_tracks {
-            out.push(RESERVE_TRACKS);
-            out.extend(tracks.to_le_bytes());
+            out.extend(Self::reservation(tracks));
         }
         for (_, instruction) in &self.instructions {
             instruction.write(&mut out)?;
