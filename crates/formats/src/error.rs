@@ -51,6 +51,15 @@ pub enum FormatError {
         value: usize,
         max: usize,
     },
+    InvalidName {
+        table: &'static str,
+        record: usize,
+    },
+    InvalidPointer {
+        table: &'static str,
+        record: usize,
+        address: u32,
+    },
     TruncatedCommand {
         code: u8,
         expected: usize,
@@ -127,6 +136,19 @@ impl fmt::Display for FormatError {
                 write!(
                     f,
                     "{table} record {record} has {field} {value}, above {max}"
+                )
+            }
+            Self::InvalidName { table, record } => {
+                write!(f, "{table} record {record} is not a name")
+            }
+            Self::InvalidPointer {
+                table,
+                record,
+                address,
+            } => {
+                write!(
+                    f,
+                    "{table} record {record} points outside, at {address:#010x}"
                 )
             }
             Self::TruncatedCommand {

@@ -7,7 +7,9 @@ pub mod cast;
 pub mod error;
 pub mod g2d;
 pub mod g3d;
+pub mod interface;
 pub mod nitro;
+pub mod staging;
 pub mod tables;
 pub mod text;
 

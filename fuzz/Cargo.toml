@@ -74,3 +74,10 @@ path = "fuzz_targets/battle_cast.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "battle_files"
+path = "fuzz_targets/battle_files.rs"
+test = false
+doc = false
+bench = false
