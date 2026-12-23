@@ -8,16 +8,16 @@ pub const EDGE_COLORS: usize = 8;
 pub const FOG_DENSITIES: usize = 32;
 
 const TABLE: &str = "lighting";
-const ONE_FX32: usize = 4_096;
+const ONE_FX16: i64 = 4_096;
 const MAX_CHANNEL: usize = 31;
 const MAX_DENSITY: usize = 127;
-const MAX_FOG_SLOPE: usize = 10;
+const MAX_FOG_SLOPE: usize = 15;
 const MAX_FOG_OFFSET: usize = 0x7FFF;
 const MAX_COLOR: usize = 0x7FFF;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Light {
-    pub direction_fx32: [i32; 3],
+    pub direction_fx16: [i16; 3],
     pub color: [u8; 3],
 }
 
@@ -32,10 +32,17 @@ pub struct Fog {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EdgeMarking {
+    Unchanged,
+    Off,
+    Colors([u16; EDGE_COLORS]),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lighting {
     pub lights: [Option<Light>; LIGHT_COUNT],
     pub fog: Option<Fog>,
-    pub edge_colors: Option<[u16; EDGE_COLORS]>,
+    pub edges: EdgeMarking,
 }
 
 impl Lighting {
@@ -54,7 +61,7 @@ impl Lighting {
         Ok(Self {
             lights,
             fog: parse_fog(bytes)?,
-            edge_colors: parse_edge_colors(bytes)?,
+            edges: parse_edges(bytes)?,
         })
     }
 }
@@ -83,21 +90,35 @@ fn parse_light(bytes: &[u8; LIGHTING_LEN], record: usize) -> Result<Option<Light
     if *enabled == 0 {
         return Ok(None);
     }
-    let light = Light {
-        direction_fx32: point(direction),
-        color: [*red, *green, *blue],
-    };
-    let lengths = light
-        .direction_fx32
-        .map(|axis| axis.unsigned_abs() as usize);
-    check(record, "light direction", lengths, ONE_FX32)?;
-    check(
-        record,
-        "light color",
-        light.color.map(usize::from),
-        MAX_CHANNEL,
-    )?;
-    Ok(Some(light))
+    let color = [*red, *green, *blue];
+    check(record, "light color", color.map(usize::from), MAX_CHANNEL)?;
+    let mut axes = [0; 3];
+    for (axis, value) in axes.iter_mut().zip(point(direction)) {
+        *axis = i16::try_from(value).map_err(|_| FormatError::InvalidField {
+            table: TABLE,
+            record,
+            field: "light direction",
+            value: value.unsigned_abs() as usize,
+            max: usize::from(i16::MAX.unsigned_abs()),
+        })?;
+    }
+    Ok(Some(Light {
+        direction_fx16: normalized(axes),
+        color,
+    }))
+}
+
+fn normalized(axes: [i16; 3]) -> [i16; 3] {
+    let square: i64 = axes.iter().map(|&axis| i64::from(axis).pow(2)).sum();
+    if square == 0 {
+        return axes;
+    }
+    let scale = ((1 << 56) / square) * (square << 2).isqrt();
+    axes.map(|axis| {
+        let rounded = (i64::from(axis) * scale + (1 << 44)) >> 45;
+        let [low, high, ..] = rounded.clamp(-ONE_FX16, ONE_FX16 - 1).to_le_bytes();
+        i16::from_le_bytes([low, high])
+    })
 }
 
 fn parse_fog(bytes: &[u8; LIGHTING_LEN]) -> Result<Option<Fog>, FormatError> {
@@ -125,16 +146,17 @@ fn parse_fog(bytes: &[u8; LIGHTING_LEN]) -> Result<Option<Fog>, FormatError> {
     }))
 }
 
-fn parse_edge_colors(
-    bytes: &[u8; LIGHTING_LEN],
-) -> Result<Option<[u16; EDGE_COLORS]>, FormatError> {
-    if bytes[0x84] == 0 || bytes[0x85] == 0 {
-        return Ok(None);
+fn parse_edges(bytes: &[u8; LIGHTING_LEN]) -> Result<EdgeMarking, FormatError> {
+    if bytes[0x85] == 0 {
+        return Ok(EdgeMarking::Unchanged);
+    }
+    if bytes[0x84] == 0 {
+        return Ok(EdgeMarking::Off);
     }
     let mut colors = [0; EDGE_COLORS];
     for (rank, color) in colors.iter_mut().enumerate() {
         *color = read_u16_le(bytes, 0x74 + rank * 2)?;
     }
     check(0, "edge color", colors.map(usize::from), MAX_COLOR)?;
-    Ok(Some(colors))
+    Ok(EdgeMarking::Colors(colors))
 }

@@ -12,7 +12,9 @@ use playdqmj1_core::formats::staging::effect::{
     EFFECT_CUE_SIZE, EFFECT_TABLE_LEN, EffectPhase, EffectTable, WHIP_EFFECT_TABLE_LEN,
     WhipEffectTable,
 };
-use playdqmj1_core::formats::staging::{BattleLooks, CameraPath, CodeImage, Lighting, NameList};
+use playdqmj1_core::formats::staging::{
+    BattleLooks, CameraPath, CodeImage, EdgeMarking, Lighting, NameList,
+};
 
 const PHASES: [EffectPhase; 9] = [
     EffectPhase::Launch,
@@ -243,7 +245,7 @@ fn fuzz_lighting(seed: u8, data: &[u8]) {
     if seed & 1 == 0 {
         for light in bytes[4..0x44].as_chunks_mut::<16>().0 {
             for axis in light[..12].as_chunks_mut::<4>().0 {
-                let value = i16::from_le_bytes([axis[0], axis[1]]) % 4_097;
+                let value = i16::from_le_bytes([axis[0], axis[1]]);
                 *axis = i32::from(value).to_le_bytes();
             }
             light[12..15].iter_mut().for_each(|channel| *channel &= 31);
@@ -251,7 +253,7 @@ fn fuzz_lighting(seed: u8, data: &[u8]) {
         bytes[0x44..0x48].iter_mut().for_each(|color| *color &= 31);
         bytes[0x49] &= 0x7F;
         bytes[0x4A..0x4C].fill(0);
-        bytes[0x4C] %= 11;
+        bytes[0x4C] &= 15;
         bytes[0x4D..0x50].fill(0);
         bytes[0x50] &= 1;
         bytes[0x54..0x74].iter_mut().for_each(|step| *step &= 0x7F);
@@ -265,12 +267,19 @@ fn fuzz_lighting(seed: u8, data: &[u8]) {
     };
     for (rank, light) in lighting.lights.iter().enumerate() {
         assert_eq!(light.is_some(), bytes[4 + rank * 16 + 15] != 0);
+        let direction = light.map_or([0; 3], |light| light.direction_fx16);
+        assert!(direction.iter().all(|axis| (-4_096..4_096).contains(axis)));
+        let square: i64 = direction.iter().map(|&axis| i64::from(axis).pow(2)).sum();
+        assert!(square.isqrt() <= 4_100);
     }
     assert_eq!(lighting.fog.is_some(), bytes[0x51] != 0);
-    let edged = bytes[0x84] != 0 && bytes[0x85] != 0;
-    assert_eq!(lighting.edge_colors.is_some(), edged);
+    match lighting.edges {
+        EdgeMarking::Unchanged => assert_eq!(bytes[0x85], 0),
+        EdgeMarking::Off => assert!(bytes[0x85] != 0 && bytes[0x84] == 0),
+        EdgeMarking::Colors(_) => assert!(bytes[0x85] != 0 && bytes[0x84] != 0),
+    }
     if let Some(fog) = lighting.fog {
-        assert!(fog.offset <= 0x7FFF && fog.slope <= 10);
+        assert!(fog.offset <= 0x7FFF && fog.slope <= 15);
         assert_eq!(fog.densities, bytes[0x54..0x74]);
     }
 }

@@ -59,7 +59,7 @@ fn points(data: &[u8], offset: usize, frames: usize) -> Result<&[[u8; POINT_LEN]
         offset,
         size,
     };
-    if offset < CAMERA_HEADER_LEN {
+    if offset < CAMERA_HEADER_LEN || !offset.is_multiple_of(4) {
         return Err(outside);
     }
     let end = offset.checked_add(size).ok_or(outside.clone())?;
