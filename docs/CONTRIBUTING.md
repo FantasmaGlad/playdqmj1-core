@@ -23,16 +23,17 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`.
+`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh) runs the inputs of a corpus again in WebAssembly.
 
 A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event.
 
-The remaining tests need a European ROM of your own, and the teams that the original game accepts, which [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) writes. The paths are absolute:
+The remaining tests need a European and a Japanese ROM of your own, and the teams that the original game accepts, which a copy of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) writes. The paths of the ROMs and of the teams are absolute:
 
 ```bash
 python3 ../playdqmj1-reverse/diff-harness/run.py /roms/game.nds \
   roster --export /tmp/cases
 export PLAYDQMJ1_ROM_EUR=/roms/game.nds
+export PLAYDQMJ1_ROM_JPN=/roms/jpn.nds
 export PLAYDQMJ1_TEAM_CASES=/tmp/cases/team_cases.txt
 cargo test --workspace --locked --release -- --include-ignored
 ```
