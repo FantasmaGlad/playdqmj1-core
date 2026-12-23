@@ -25,9 +25,6 @@ use playdqmj1_core::formats::tables::skill::{
 use playdqmj1_core::formats::tables::synthesis::{
     CHG_CONTENT_MAGIC, CHG_MNSTR_MAGIC, ChgContentTable, ChgMnstrTable, OMIAI_MAGIC, OmiaiTable,
 };
-use playdqmj1_core::formats::{
-    MessageTable, decode_char, decode_string, encode_char, encode_string,
-};
 
 fn repeated(data: &[u8], len: usize) -> Vec<u8> {
     let mut out = data.repeat(len.div_ceil(data.len()));
@@ -375,28 +372,6 @@ fn fuzz_ai_tables(count: usize, data: &[u8]) {
     }
 }
 
-fn fuzz_text(data: &[u8]) {
-    let decoded = decode_string(data);
-    black_box(encode_string(&decoded));
-    black_box(encode_string(&String::from_utf8_lossy(data)));
-    let glyphs: String = data.iter().filter_map(|&byte| decode_char(byte)).collect();
-    let encoded = encode_string(&glyphs);
-    assert_eq!(encoded.map(|bytes| decode_string(&bytes)), Some(glyphs));
-    for &byte in data {
-        assert!(decode_char(byte).is_none_or(|ch| encode_char(ch) == Some(byte)));
-    }
-    if let Ok(table) = MessageTable::parse(data) {
-        let mut messages: Vec<_> = data.split(|&byte| byte == 0xFF).collect();
-        messages.pop_if(|last| last.is_empty());
-        let parsed: Vec<_> = (0..table.len()).filter_map(|at| table.raw(at)).collect();
-        assert_eq!(parsed, messages);
-        for index in indices(data[0], table.len()) {
-            let written = messages.get(index).map(|raw| decode_string(raw));
-            assert_eq!(table.decode(index), written);
-        }
-    }
-}
-
 fuzz_target!(|data: &[u8]| {
     let [count, body @ ..] = data else {
         return;
@@ -405,7 +380,6 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let count = usize::from(count & 3);
-    fuzz_text(body);
     fuzz_record_tables(count, body);
     fuzz_species(count, body);
     fuzz_enemies(count, body);

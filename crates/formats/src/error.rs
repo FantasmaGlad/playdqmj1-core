@@ -44,6 +44,11 @@ pub enum FormatError {
         table: &'static str,
         kind: u32,
     },
+    TruncatedCommand {
+        code: u8,
+        expected: usize,
+        actual: usize,
+    },
 }
 
 impl fmt::Display for FormatError {
@@ -104,6 +109,16 @@ impl fmt::Display for FormatError {
             Self::InvalidBom(bom) => write!(f, "invalid byte order mark: {bom:#06x}"),
             Self::UnknownRecord { table, kind } => {
                 write!(f, "unknown {table} record kind {kind:#x}")
+            }
+            Self::TruncatedCommand {
+                code,
+                expected,
+                actual,
+            } => {
+                write!(
+                    f,
+                    "text command {code:#04x} takes {expected} arguments, got {actual}"
+                )
             }
         }
     }

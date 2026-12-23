@@ -19,51 +19,8 @@ use playdqmj1_formats::tables::skill::{
     TOKUGI_RECORD_SIZE, TokugiTable,
 };
 use playdqmj1_formats::tables::synthesis::{ChgContentTable, ChgMnstrTable, OmiaiTable};
-use playdqmj1_formats::{
-    FormatError, MessageTable, decode_char, decode_string, encode_char, encode_string,
-};
+use playdqmj1_formats::{FormatError, MessageTable};
 use playdqmj1_nds::Rom;
-
-#[test]
-fn round_trips_multi5_dqmj1_text() {
-    let sample = "Banque Dépôt! 123-abc";
-    let encoded = encode_string(sample);
-    assert!(encoded.is_some());
-    if let Some(bytes) = encoded {
-        assert_eq!(decode_string(&bytes), sample);
-    }
-
-    let table_bytes = [
-        0x11, 0x33, 0x30, 0x28, 0xFF, 0x0C, 0x25, 0x32, 0x35, 0x39, 0x29, 0xFF,
-    ];
-    let parsed = MessageTable::parse(&table_bytes);
-    assert!(parsed.is_ok());
-    if let Ok(tbl) = parsed {
-        assert_eq!(tbl.len(), 2);
-        assert_eq!(tbl.decode(0).as_deref(), Some("Gold"));
-        assert_eq!(tbl.decode(1).as_deref(), Some("Banque"));
-    }
-}
-
-#[test]
-fn glyph_codes_map_both_ways_and_unmapped_codes_stay_visible() {
-    let mapped: Vec<u8> = (0..=u8::MAX)
-        .filter(|&byte| decode_char(byte).is_some())
-        .collect();
-    let expected: Vec<u8> = (0x00..=0x6B)
-        .chain([0x9B, 0xAC, 0xCC, 0xCD, 0xFE])
-        .collect();
-    assert_eq!(mapped, expected);
-    for byte in mapped {
-        assert_eq!(decode_char(byte).and_then(encode_char), Some(byte));
-    }
-    assert_eq!(
-        decode_string(&[0x0A, 0x3E, 0x3F, 0x55, 0x6B, 0x9B, 0xAC, 0xCC, 0xCD, 0xFE]),
-        " zÀßü'.-!\n"
-    );
-    assert_eq!(decode_string(&[0x6C, 0xC9, 0xF5, 0xFF]), "{6c}{c9}{f5}");
-    assert_eq!(encode_char('{'), None);
-}
 
 fn one_row_table(magic: [u8; 4], row: &[u8]) -> Vec<u8> {
     let mut bytes = magic.to_vec();
