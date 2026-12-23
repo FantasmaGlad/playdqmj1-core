@@ -59,6 +59,8 @@ jobs:
             cargo "+$FUZZ_TOOLCHAIN" fuzz run "$target" -- -max_total_time="$seconds" -rss_limit_mb=1024 -print_funcs=0
           done < "$RUNNER_TEMP/targets"
           git diff --exit-code -- fuzz/Cargo.lock
+      - name: Replay the corpus on WebAssembly
+        run: fuzz/replay/replay.sh fuzz/corpus
       - name: Keep the inputs that failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

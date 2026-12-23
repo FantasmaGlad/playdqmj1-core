@@ -10,8 +10,11 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo clippy --workspace --target wasm32-unknown-unknown --locked \
   -- -D warnings
 cargo test --workspace --locked
+.github/scripts/test-wasm.sh
 cargo deny check
 ```
+
+`test-wasm.sh` runs the tests on `wasm32-unknown-unknown` with Node.js. The tests of `playdqmj1-core` are left out, they read files. The digests that `sim` expects are the same constants on every target. `fuzz/replay/replay.sh fuzz/corpus` replays there the inputs that `cargo fuzz` kept.
 
 The remaining tests need a European ROM of your own, and the teams that the original game accepts. A checkout of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) writes these teams:
 
