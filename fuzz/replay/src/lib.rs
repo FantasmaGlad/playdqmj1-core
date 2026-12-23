@@ -13,7 +13,7 @@ macro_rules! fuzz_target {
         }
 
         #[unsafe(no_mangle)]
-        pub extern "C" fn replay(start: *mut u8, length: usize) {
+        pub unsafe extern "C" fn replay(start: *mut u8, length: usize) {
             // SAFETY: the host writes `length` bytes in the block that `reserve` gave it, then calls once.
             let input = unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(start, length)) };
             let $data: &[u8] = &input;

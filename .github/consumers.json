@@ -16,7 +16,8 @@
     "packages": [],
     "checks": [
       { "command": "run", "manifest": "Cargo.toml", "arguments": "--package dqmj1-map -- status map" },
-      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace" }
+      { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace" },
+      { "command": "export", "manifest": "Cargo.toml", "arguments": "diff-harness/harness/core/scene_export.rs sim formats" }
     ]
   },
   {
@@ -31,12 +32,13 @@
   },
   {
     "repository": "playdqmj1-studio",
-    "required": false,
+    "required": true,
     "accepted_break": null,
     "packages": [],
     "checks": [
       { "command": "test", "manifest": "Cargo.toml", "arguments": "--workspace --exclude playdqmj1-music-wasm" },
-      { "command": "check", "manifest": "Cargo.toml", "arguments": "-p playdqmj1-music-wasm -p playdqmj1-music-worklet --target wasm32-unknown-unknown" }
+      { "command": "check", "manifest": "Cargo.toml", "arguments": "-p playdqmj1-music-wasm -p playdqmj1-music-worklet --target wasm32-unknown-unknown" },
+      { "command": "check", "manifest": "fuzz/Cargo.toml", "arguments": "--all-targets" }
     ]
   }
 ]

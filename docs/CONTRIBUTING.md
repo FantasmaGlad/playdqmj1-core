@@ -23,16 +23,16 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh) runs the inputs of a corpus again in WebAssembly.
+`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh), given the folder `fuzz/corpus`, runs the inputs that `cargo fuzz` kept again in WebAssembly.
 
 A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event.
 
-The remaining tests need a European and a Japanese ROM of your own, and the teams that the original game accepts, which a copy of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) writes. The paths of the ROMs and of the teams are absolute:
+The remaining tests need a European ROM and a Japanese ROM of your own, and the teams that the original game accepts. A checkout of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) beside this one writes these teams. The paths of the ROMs and of the teams are absolute:
 
 ```bash
-python3 ../playdqmj1-reverse/diff-harness/run.py /roms/game.nds \
+python3 ../playdqmj1-reverse/diff-harness/run.py /roms/eur.nds \
   roster --export /tmp/cases
-export PLAYDQMJ1_ROM_EUR=/roms/game.nds
+export PLAYDQMJ1_ROM_EUR=/roms/eur.nds
 export PLAYDQMJ1_ROM_JPN=/roms/jpn.nds
 export PLAYDQMJ1_TEAM_CASES=/tmp/cases/team_cases.txt
 cargo test --workspace --locked --release -- --include-ignored
@@ -40,10 +40,10 @@ cargo test --workspace --locked --release -- --include-ignored
 
 ## Consumers
 
-The repositories of [consumers.json](../.github/consumers.json) are compiled and tested against each pull request, here in `/tmp/consumers`:
+The repositories of [consumers.json](../.github/consumers.json) are compiled and tested against each pull request, here in an empty folder:
 
 ```bash
 .github/scripts/consumers.sh /tmp/consumers
 ```
 
-An incompatible change that is wanted sets `accepted_break` of each broken repository, in the same pull request, to the value that the failed check prints.
+An incompatible change that is wanted sets `accepted_break` of each broken repository, in the same pull request, to the value that the failed check prints: the revision that the repository pins and the failures that are expected. Any other failure is refused. A package that does not compile hides its tests, which the check cannot report. A failure that the pinned revision also gives cannot be accepted, the repository is repaired first.
