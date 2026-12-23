@@ -50,7 +50,7 @@ fn fighter(member: u8, veiled: bool) -> Result<FighterSpec, Fault> {
         attack: 260,
         defense: 90,
         agility: 100 + 20 * u16::from(member),
-        wisdom: 120,
+        wisdom: [15, 500, 900][usize::from(member)],
         traits: Traits::from_bits(traits).ok_or("known traits")?,
         skills: SkillList::new(&known)?,
         ..FighterSpec::default()

@@ -1,3 +1,7 @@
+use playdqmj1_core::formats::tables::ai::{
+    AI_ACTION_LEN, AI_CORRECT_LEN, AI_INTEL_LEN, AI_PATTERN_BLOCK_BYTES, AI_TARGET_ALLY_LEN,
+    AI_TARGET_ENEMY_LEN, AI_TARGET_ITEM_LEN, AiTables,
+};
 use playdqmj1_core::formats::tables::growth::{DamageItemTable, DamageTable};
 use playdqmj1_core::formats::tables::item::ItemTable;
 use playdqmj1_core::formats::tables::skill::TokugiTable;
@@ -18,6 +22,8 @@ const ONE: u8 = 0;
 const EACH: u8 = 1;
 const SIDE: u8 = 3;
 
+const WITS: usize = 5;
+
 struct SkillRow {
     id: u8,
     formula: u8,
@@ -25,9 +31,18 @@ struct SkillRow {
     reach: u8,
     cost: i16,
     flags: u32,
+    aims: [u8; WITS],
 }
 
-const fn skill(id: u8, formula: u8, aim: u8, reach: u8, cost: i16, flags: u32) -> SkillRow {
+const fn skill(
+    id: u8,
+    formula: u8,
+    aim: u8,
+    reach: u8,
+    cost: i16,
+    flags: u32,
+    aims: [u8; WITS],
+) -> SkillRow {
     SkillRow {
         id,
         formula,
@@ -35,36 +50,37 @@ const fn skill(id: u8, formula: u8, aim: u8, reach: u8, cost: i16, flags: u32) -
         reach,
         cost,
         flags,
+        aims,
     }
 }
 
 const SKILLS: [SkillRow; 26] = [
-    skill(0, 0, FOE, ONE, 0, BLOW),
-    skill(1, 2, FOE, ONE, 5, SPELL),
-    skill(32, 29, ALLY, ONE, 4, SPELL),
-    skill(34, 31, ALLY, ONE, 9, SPELL),
-    skill(35, 32, ALLY, SIDE, 8, SPELL),
-    skill(37, 34, ALLY, ONE, -2, 0),
-    skill(38, 35, ALLY, ONE, -1, 0),
-    skill(39, 36, ALLY, ONE, 7, SPELL),
-    skill(40, 37, ALLY, ONE, 11, SPELL),
-    skill(61, 58, FOE, ONE, 3, SPELL),
-    skill(63, 60, FOE, ONE, 0, SPELL),
-    skill(66, 63, OWN, ONE, 6, 0),
-    skill(72, 69, FOE, SIDE, 3, BREATH),
-    skill(154, 148, FOE, EACH, 2, 0),
-    skill(155, 149, FOE, EACH, 2, BREATH),
-    skill(156, 150, FOE, EACH, 2, BREATH),
-    skill(158, 152, FOE, ONE, 2, 0),
-    skill(183, 171, OWN, ONE, 5, 0),
-    skill(188, 173, ALLY, ONE, 4, SPELL),
-    skill(218, 1, OWN, ONE, 0, STANCE),
-    skill(220, 177, OWN, ONE, 0, 0),
-    skill(233, 0, ALLY, ONE, 0, BLOW),
-    skill(234, 0, FOE, ONE, 0, BLOW),
-    skill(235, 180, OWN, ONE, 0, 0),
-    skill(244, 189, ALLY, EACH, 0, 0),
-    skill(245, 190, ALLY, SIDE, 0, SPELL),
+    skill(0, 0, FOE, ONE, 0, BLOW, [138, 139, 140, 141, 141]),
+    skill(1, 2, FOE, ONE, 5, SPELL, [144, 145, 15, 16, 16]),
+    skill(32, 29, ALLY, ONE, 4, SPELL, [20, 21, 21, 22, 22]),
+    skill(34, 31, ALLY, ONE, 9, SPELL, [20, 21, 21, 22, 22]),
+    skill(35, 32, ALLY, SIDE, 8, SPELL, [7; 5]),
+    skill(37, 34, ALLY, ONE, -2, 0, [23, 24, 24, 25, 25]),
+    skill(38, 35, ALLY, ONE, -1, 0, [23, 24, 24, 25, 25]),
+    skill(39, 36, ALLY, ONE, 7, SPELL, [26, 26, 27, 27, 27]),
+    skill(40, 37, ALLY, ONE, 11, SPELL, [26, 26, 27, 27, 27]),
+    skill(61, 58, FOE, ONE, 3, SPELL, [144, 55, 56, 57, 57]),
+    skill(63, 60, FOE, ONE, 0, SPELL, [144, 58, 59, 60, 60]),
+    skill(66, 63, OWN, ONE, 6, 0, [9; 5]),
+    skill(72, 69, FOE, SIDE, 3, BREATH, [6; 5]),
+    skill(154, 148, FOE, EACH, 2, 0, [6; 5]),
+    skill(155, 149, FOE, EACH, 2, BREATH, [6; 5]),
+    skill(156, 150, FOE, EACH, 2, BREATH, [6; 5]),
+    skill(158, 152, FOE, ONE, 2, 0, [144, 58, 112, 113, 113]),
+    skill(183, 171, OWN, ONE, 5, 0, [7; 5]),
+    skill(188, 173, ALLY, ONE, 4, SPELL, [20, 21, 21, 22, 22]),
+    skill(218, 1, OWN, ONE, 0, STANCE, [9; 5]),
+    skill(220, 177, OWN, ONE, 0, 0, [9; 5]),
+    skill(233, 0, ALLY, ONE, 0, BLOW, [10; 5]),
+    skill(234, 0, FOE, ONE, 0, BLOW, [11; 5]),
+    skill(235, 180, OWN, ONE, 0, 0, [9; 5]),
+    skill(244, 189, ALLY, EACH, 0, 0, [8; 5]),
+    skill(245, 190, ALLY, SIDE, 0, SPELL, [7; 5]),
 ];
 
 pub const CASTABLE: [u8; 18] = [
@@ -88,18 +104,23 @@ pub struct Tables {
     tokugi: Vec<u8>,
     damage_items: Vec<u8>,
     items: Vec<u8>,
+    aims: Vec<u8>,
 }
 
 fn unknown_formulas(count: usize) -> Vec<u8> {
     [UNKNOWN_FORMULA, 0, 0, 0, 0, 0, 0, 0].repeat(count)
 }
 
+const BLANK: [u8; AI_INTEL_LEN] = [0; AI_INTEL_LEN];
+
 impl Tables {
     pub fn new() -> Self {
         let mut damage = unknown_formulas(256);
         let mut tokugi = vec![0; 256 * 40];
+        let mut aims = vec![0; AI_TARGET_ALLY_LEN];
         for row in SKILLS {
             let id = usize::from(row.id);
+            aims[id * WITS..][..WITS].copy_from_slice(&row.aims);
             damage[id * 8] = row.formula;
             damage[id * 8 + 4] = row.reach;
             let record = &mut tokugi[id * 40..][..40];
@@ -128,12 +149,25 @@ impl Tables {
             tokugi,
             damage_items,
             items,
+            aims,
         }
+    }
+
+    fn minds(&self) -> Result<AiTables<'_>, Fault> {
+        Ok(AiTables::parse(
+            &BLANK[..AI_ACTION_LEN],
+            &BLANK[..AI_CORRECT_LEN],
+            &BLANK,
+            &BLANK[..AI_PATTERN_BLOCK_BYTES],
+            &self.aims,
+            &BLANK[..AI_TARGET_ENEMY_LEN],
+            &BLANK[..AI_TARGET_ITEM_LEN],
+        )?)
     }
 
     pub fn rules(&self) -> Result<BattleRules<'_>, Fault> {
         let damage = DamageTable::parse(&self.damage)?;
-        let rules = BattleRules::new(damage, TokugiTable::parse(&self.tokugi)?)?;
+        let rules = BattleRules::new(damage, TokugiTable::parse(&self.tokugi)?, &self.minds()?)?;
         Ok(rules.with_items(
             DamageItemTable::parse(&self.damage_items)?,
             ItemTable::parse(&self.items)?,
