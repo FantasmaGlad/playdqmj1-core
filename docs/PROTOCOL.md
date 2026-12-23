@@ -82,7 +82,7 @@ The server draws two independent secrets per match, 32 bytes each.
 | :--- | :--- |
 | White space at either end | `U+0020`, `U+3000` |
 | A control character, anywhere | `U+000A` |
-| A character without a glyph, anywhere: `is_hidden` | `U+200B`, `U+2800`, `U+3164`, `U+1D159` |
-| A combining mark, an unassigned or a private character at the start | `U+0301`, `U+3099` |
+| A character without a glyph or of private use, anywhere: `is_hidden` | `U+200B`, `U+2800`, `U+3164`, `U+E000` |
+| A combining mark at the start: `is_mark` | `U+0301`, `U+3099` |
 
-The name therefore shows its first character. A combining mark is accepted after it, as in `Zoe` followed by `U+0301`. Two names that look alike, such as this one and `Zoé`, stay two different names: the `KeyId` of a `PlayerCard` tells two players apart.
+The rule reads tables written in the library, not those of a compiler: `crates/proto/src/marks.rs` holds the general category M of Unicode 16.0, joined over unassigned characters. A character that a later version of Unicode assigns is accepted. The name therefore shows its first character. A combining mark is accepted after it, as in `Zoe` followed by `U+0301`. Two names that look alike, such as this one and `Zoé`, stay two different names: the `KeyId` of a `PlayerCard` tells two players apart.

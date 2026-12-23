@@ -387,6 +387,7 @@ fn hidden_characters_are_refused_over_their_whole_range() {
         0x2060..=0x206F,
         0x2800..=0x2800,
         0x3164..=0x3164,
+        0xE000..=0xF8FF,
         0xFE00..=0xFE0F,
         0xFEFF..=0xFEFF,
         0xFFA0..=0xFFA0,
@@ -396,6 +397,7 @@ fn hidden_characters_are_refused_over_their_whole_range() {
         0x1_D159..=0x1_D159,
         0x1_D173..=0x1_D17A,
         0xE_0000..=0xE_0FFF,
+        0xF_0000..=0x10_FFFF,
     ];
     for character in '\0'..=char::MAX {
         let code = u32::from(character);
@@ -418,6 +420,8 @@ fn a_nickname_shows_a_character_before_any_mark() -> TestResult {
         0x302A..=0x302D,
         0x3099..=0x309A,
         0xFE20..=0xFE2F,
+        0x0903..=0x0903,
+        0x1_E8D0..=0x1_E8D6,
     ];
     for mark in marks.into_iter().flatten().filter_map(char::from_u32) {
         for name in [
@@ -429,14 +433,26 @@ fn a_nickname_shows_a_character_before_any_mark() -> TestResult {
             assert_eq!(refused, Err(ProtoError::InvalidNickname), "{name:?}");
         }
     }
-    for unassigned in ["\u{0378}", "\u{E000}", "\u{10FFFF}"] {
-        let refused = Nickname::from_str_checked(unassigned);
-        assert_eq!(refused, Err(ProtoError::InvalidNickname), "{unassigned:?}");
-    }
-    for name in ["Zoe\u{0301}", "か\u{3099}", "ｶﾞ", "a\u{0301}\u{0302}"] {
+    for name in [
+        "Zoe\u{0301}",
+        "か\u{3099}",
+        "ｶﾞ",
+        "a\u{0301}\u{0302}",
+        "ﾞ",
+        "\u{0378}",
+    ] {
         assert_eq!(Nickname::from_str_checked(name)?.as_str(), name);
     }
     Ok(())
+}
+
+#[test]
+fn only_marks_and_blanks_are_refused_at_the_start_alone() {
+    let accepted = |name: String| Nickname::from_str_checked(&name).is_ok();
+    let kept_from_the_start = ('\0'..=char::MAX)
+        .filter(|character| accepted(format!("J{character}1")))
+        .filter(|character| !accepted(format!("{character}1")));
+    assert_eq!(kept_from_the_start.count(), 2_501 + 198 - 263 + 17);
 }
 
 #[test]

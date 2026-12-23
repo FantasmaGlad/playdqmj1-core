@@ -3,6 +3,7 @@ use sha2::{Digest, Sha256};
 use crate::codec::{Reader, Writer};
 use crate::coded::coded_enum;
 use crate::error::ProtoError;
+use crate::marks::is_mark;
 
 pub const KEY_ID_LEN: usize = 16;
 pub const PUBLIC_KEY_LEN: usize = 32;
@@ -58,6 +59,7 @@ const fn is_hidden(character: char) -> bool {
             | '\u{2060}'..='\u{206F}'
             | '\u{2800}'
             | '\u{3164}'
+            | '\u{E000}'..='\u{F8FF}'
             | '\u{FE00}'..='\u{FE0F}'
             | '\u{FEFF}'
             | '\u{FFA0}'
@@ -67,11 +69,16 @@ const fn is_hidden(character: char) -> bool {
             | '\u{1D159}'
             | '\u{1D173}'..='\u{1D17A}'
             | '\u{E0000}'..='\u{E0FFF}'
+            | '\u{F0000}'..='\u{10FFFF}'
     )
 }
 
-fn stands_alone(character: char) -> bool {
-    !character.escape_debug().eq(character.escape_unicode())
+const fn is_blank(character: char) -> bool {
+    matches!(
+        character,
+        ' ' | '\u{00A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+    )
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -86,8 +93,8 @@ impl Nickname {
             return Err(ProtoError::InvalidNickname);
         }
         let text = core::str::from_utf8(raw).map_err(|_| ProtoError::InvalidNickname)?;
-        let is_readable = text.trim() == text
-            && text.starts_with(stands_alone)
+        let is_readable = !text.starts_with(|c| is_blank(c) || is_mark(c))
+            && !text.ends_with(is_blank)
             && !text.contains(|c: char| c.is_control() || is_hidden(c));
         if !is_readable {
             return Err(ProtoError::InvalidNickname);

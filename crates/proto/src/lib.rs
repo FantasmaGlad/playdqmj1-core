@@ -11,6 +11,7 @@ mod fault;
 mod frame;
 mod identity;
 mod log_event;
+mod marks;
 mod matches;
 mod orders;
 mod seed;
