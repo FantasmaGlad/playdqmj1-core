@@ -23,7 +23,7 @@ cargo test --workspace --locked
 cargo deny check
 ```
 
-`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. `fuzz/replay/replay.sh fuzz/corpus` replays on WebAssembly the inputs that `cargo fuzz` kept.
+`test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh), given the folder `fuzz/corpus`, runs the inputs that `cargo fuzz` kept again in WebAssembly.
 
 A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event.
 
