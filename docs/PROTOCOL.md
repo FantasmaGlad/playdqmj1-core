@@ -73,3 +73,16 @@ The server draws two independent secrets per match, 32 bytes each.
 | `DigestKey` | `turn_digest` in `TurnResolved` | with the replay only, which also holds both teams |
 
 `turn_digest` is the first 8 bytes of SHA-256 over `playdqmj1-digest-v2`, the key, the match, the turn and `state_digest`. That state holds the HP, MP and items of both sides. The key is distinct from the seed because the seed becomes public: whoever held both the seed and the digests could try values until a digest matched. A `DigestKey` must not be derived from the seed, sent in a frame or written to a log.
+
+## Nickname
+
+`Nickname::parse` in `crates/proto/src/identity.rs` accepts 1 to 16 bytes of UTF-8. It refuses:
+
+| Refused | Example |
+| :--- | :--- |
+| White space at either end | `U+0020`, `U+3000` |
+| A control character, anywhere | `U+000A` |
+| A character without a glyph, anywhere: `is_hidden` | `U+200B`, `U+2800`, `U+3164`, `U+1D159` |
+| A combining mark, an unassigned or a private character at the start | `U+0301`, `U+3099` |
+
+The name therefore shows its first character. A combining mark is accepted after it, as in `Zoe` followed by `U+0301`. Two names that look alike, such as this one and `Zoé`, stay two different names: the `KeyId` of a `PlayerCard` tells two players apart.

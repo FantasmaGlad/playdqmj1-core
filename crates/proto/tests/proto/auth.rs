@@ -349,12 +349,14 @@ fn nicknames_refuse_characters_that_are_not_displayed() -> TestResult {
         '\u{2066}',
         '\u{2069}',
         '\u{206F}',
+        '\u{2800}',
         '\u{3164}',
         '\u{FE0F}',
         '\u{FEFF}',
         '\u{FFA0}',
         '\u{FFF9}',
         '\u{1BCA0}',
+        '\u{1D159}',
         '\u{1D173}',
         '\u{E0041}',
     ];
@@ -383,12 +385,15 @@ fn hidden_characters_are_refused_over_their_whole_range() {
         0x200B..=0x200F,
         0x2028..=0x202E,
         0x2060..=0x206F,
+        0x2800..=0x2800,
         0x3164..=0x3164,
         0xFE00..=0xFE0F,
         0xFEFF..=0xFEFF,
         0xFFA0..=0xFFA0,
         0xFFF0..=0xFFFB,
+        0x1_3441..=0x1_3442,
         0x1_BCA0..=0x1_BCA3,
+        0x1_D159..=0x1_D159,
         0x1_D173..=0x1_D17A,
         0xE_0000..=0xE_0FFF,
     ];
@@ -398,6 +403,72 @@ fn hidden_characters_are_refused_over_their_whole_range() {
         let verdict = Nickname::from_str_checked(&format!("J{character}1"));
         assert_eq!(verdict.is_err(), refused, "{code:#x}");
     }
+}
+
+#[test]
+fn a_nickname_shows_a_character_before_any_mark() -> TestResult {
+    let marks = [
+        0x0300..=0x036F,
+        0x0483..=0x0489,
+        0x0591..=0x05BD,
+        0x064B..=0x065F,
+        0x1AB0..=0x1ACE,
+        0x1DC0..=0x1DFF,
+        0x20D0..=0x20F0,
+        0x302A..=0x302D,
+        0x3099..=0x309A,
+        0xFE20..=0xFE2F,
+    ];
+    for mark in marks.into_iter().flatten().filter_map(char::from_u32) {
+        for name in [
+            format!("{mark}"),
+            format!("{mark}{mark}"),
+            format!("{mark}Joker"),
+        ] {
+            let refused = Nickname::from_str_checked(&name);
+            assert_eq!(refused, Err(ProtoError::InvalidNickname), "{name:?}");
+        }
+    }
+    for unassigned in ["\u{0378}", "\u{E000}", "\u{10FFFF}"] {
+        let refused = Nickname::from_str_checked(unassigned);
+        assert_eq!(refused, Err(ProtoError::InvalidNickname), "{unassigned:?}");
+    }
+    for name in ["Zoe\u{0301}", "か\u{3099}", "ｶﾞ", "a\u{0301}\u{0302}"] {
+        assert_eq!(Nickname::from_str_checked(name)?.as_str(), name);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_nickname_starts_with_any_letter_of_the_game_languages() -> TestResult {
+    let letters = [
+        0x0021..=0x007E,
+        0x00A1..=0x00AC,
+        0x00AE..=0x017F,
+        0x3041..=0x3096,
+        0x309B..=0x30FF,
+        0x4E00..=0x9FFF,
+        0xFF01..=0xFF9D,
+    ];
+    for letter in letters.into_iter().flatten().filter_map(char::from_u32) {
+        for name in [format!("{letter}"), format!("{letter}{letter}")] {
+            assert_eq!(Nickname::from_str_checked(&name)?.as_str(), name);
+        }
+    }
+    for name in [
+        "Señor Œuf",
+        "¿Él?",
+        "Größe",
+        "Perché",
+        "L'été",
+        "スライム",
+        "竜王",
+        "ロト　竜",
+        "ドラゴンの",
+    ] {
+        assert_eq!(Nickname::from_str_checked(name)?.as_str(), name);
+    }
+    Ok(())
 }
 
 #[test]

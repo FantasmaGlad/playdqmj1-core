@@ -56,15 +56,22 @@ const fn is_hidden(character: char) -> bool {
             | '\u{200B}'..='\u{200F}'
             | '\u{2028}'..='\u{202E}'
             | '\u{2060}'..='\u{206F}'
+            | '\u{2800}'
             | '\u{3164}'
             | '\u{FE00}'..='\u{FE0F}'
             | '\u{FEFF}'
             | '\u{FFA0}'
             | '\u{FFF0}'..='\u{FFFB}'
+            | '\u{13441}'..='\u{13442}'
             | '\u{1BCA0}'..='\u{1BCA3}'
+            | '\u{1D159}'
             | '\u{1D173}'..='\u{1D17A}'
             | '\u{E0000}'..='\u{E0FFF}'
     )
+}
+
+fn stands_alone(character: char) -> bool {
+    !character.escape_debug().eq(character.escape_unicode())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -79,7 +86,10 @@ impl Nickname {
             return Err(ProtoError::InvalidNickname);
         }
         let text = core::str::from_utf8(raw).map_err(|_| ProtoError::InvalidNickname)?;
-        if text.trim() != text || text.chars().any(|c| c.is_control() || is_hidden(c)) {
+        let is_readable = text.trim() == text
+            && text.starts_with(stands_alone)
+            && !text.contains(|c: char| c.is_control() || is_hidden(c));
+        if !is_readable {
             return Err(ProtoError::InvalidNickname);
         }
         let mut bytes = [0u8; MAX_NICKNAME_LEN];
