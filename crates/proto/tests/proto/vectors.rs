@@ -6,7 +6,7 @@ use crate::fixture::{
     TestResult, client_frame, client_messages, server_frame, server_messages, unhex,
 };
 
-const VECTORS: &str = include_str!("../../../../docs/protocol-vectors.txt");
+const VECTORS: &str = include_str!("vectors.txt");
 
 fn vectors(direction: &str) -> TestResult<Vec<(&'static str, Vec<u8>)>> {
     let mut frames = Vec::new();

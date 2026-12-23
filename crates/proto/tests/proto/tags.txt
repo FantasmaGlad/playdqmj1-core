@@ -1,0 +1,22 @@
+0 action started
+1 action lost
+2 damaged
+3 missed
+4 HP recovered
+5 MP changed
+6 reflected
+7 effect gained
+8 effect lost
+9 stage changed
+10 tension changed
+11 side effect changed
+12 item used
+13 scouting attempted
+14 fainted
+15 revived
+16 left
+17 turn ended
+18 battle ended
+19 outline of an HP recovery
+20 outline of an MP recovery
+21 outline of an item used
