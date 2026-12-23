@@ -94,7 +94,8 @@ impl Engine<'_, '_> {
         let latest = self.rules.skill(self.state.trail.skill)?;
         if self.acts_again(slot, &latest) {
             self.acted_twice[usize::from(slot)] = true;
-            if let Some((_, target)) = self.think_again(slot)? {
+            if let Some(skill) = self.think_again(slot)? {
+                let target = self.pick_target(slot, &skill)?;
                 return self.act(slot, target, earlier);
             }
         }
@@ -137,10 +138,11 @@ impl Engine<'_, '_> {
             return self.finish(slot, None);
         }
         if self.wavers(slot, &skill, obstacle.is_some())
-            && let Some(decision) = self.think_again(slot)?
+            && let Some(chosen) = self.think_again(slot)?
         {
-            (skill, target) = decision;
+            skill = chosen;
             self.state.trail.skill = skill.id;
+            target = self.pick_target(slot, &skill)?;
             self.state.trail.target = target;
             obstacle = self.obstacle(slot, &skill);
         }

@@ -140,7 +140,7 @@ impl Engine<'_, '_> {
         Ok(Some(choice.order))
     }
 
-    pub(crate) fn think_again(&mut self, slot: u8) -> Result<Option<(Skill, u8)>, SimError> {
+    pub(crate) fn think_again(&mut self, slot: u8) -> Result<Option<Skill>, SimError> {
         let Some((tables, mind)) = self.mind_of(slot) else {
             return Ok(None);
         };
@@ -157,9 +157,7 @@ impl Engine<'_, '_> {
             }
         };
         self.chosen[usize::from(slot)] = skill_id;
-        let skill = self.skill_of(slot, skill_id)?;
-        let target = self.pick_target(slot, &skill)?;
-        Ok(Some((skill, target)))
+        self.skill_of(slot, skill_id).map(Some)
     }
 }
 

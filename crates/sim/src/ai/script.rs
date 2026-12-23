@@ -82,7 +82,27 @@ impl BattleState {
     }
 }
 
+impl FoeScript {
+    fn learn(&mut self, forgotten: Option<u8>, skill_id: u8) {
+        let mut places = self.actions.iter_mut().enumerate();
+        let place = places.find(|(rank, held)| match forgotten {
+            Some(forgotten) => **held == forgotten,
+            None => *rank != 0 && **held == SKILL_ATTACK,
+        });
+        if let Some((_, held)) = place {
+            *held = skill_id;
+        }
+    }
+}
+
 impl Fighter {
+    pub fn learn(&mut self, skill_id: u8) {
+        if let Some(script) = self.scripted.script.as_mut() {
+            script.learn(self.learned, skill_id);
+        }
+        self.learned = Some(skill_id);
+    }
+
     const fn step_mut(&mut self) -> &mut u16 {
         &mut self.scripted.step
     }

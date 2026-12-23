@@ -7,6 +7,7 @@ pub mod edges;
 pub mod encores;
 pub mod golden;
 pub mod items;
+pub mod lessons;
 pub mod minded;
 pub mod protections;
 pub mod recovery;
@@ -34,6 +35,7 @@ pub fn all() -> Vec<Scene> {
     scenes.extend(relays::all());
     scenes.extend(encores::all());
     scenes.extend(watches::all());
+    scenes.extend(lessons::all());
     scenes.push(golden::battle());
     scenes
 }
