@@ -129,6 +129,13 @@ impl Engine<'_, '_> {
             target,
         };
         let mut obstacle = self.obstacle(slot, &skill);
+        if skill.id == SKILL_RELEASED_REVIVAL {
+            self.grant_prepared_revival(slot, target);
+        }
+        if let Some(cause) = obstacle.filter(|_| self.acted_twice[usize::from(slot)]) {
+            self.pay_in_vain(slot, &skill, cause)?;
+            return self.finish(slot, None);
+        }
         if self.wavers(slot, &skill, obstacle.is_some())
             && let Some(decision) = self.think_again(slot)?
         {
@@ -137,15 +144,8 @@ impl Engine<'_, '_> {
             self.state.trail.target = target;
             obstacle = self.obstacle(slot, &skill);
         }
-        if skill.id == SKILL_RELEASED_REVIVAL {
-            self.grant_prepared_revival(slot, target);
-        }
         if let Some(cause) = obstacle {
-            if cause != LostCause::NotEnoughMp {
-                let before = self.fighter(slot).mp;
-                self.pay(slot, &skill);
-                self.log_payment(slot, before)?;
-            }
+            self.pay_in_vain(slot, &skill, cause)?;
             self.log.push(LogEvent::ActionLost { actor: slot, cause })?;
             return self.finish(slot, None);
         }
@@ -159,6 +159,15 @@ impl Engine<'_, '_> {
             target = self.pick_target(slot, &skill)?;
         }
         self.perform(slot, target, skill)
+    }
+
+    fn pay_in_vain(&mut self, slot: u8, skill: &Skill, cause: LostCause) -> Step {
+        if cause == LostCause::NotEnoughMp {
+            return Ok(());
+        }
+        let before = self.fighter(slot).mp;
+        self.pay(slot, skill);
+        self.log_payment(slot, before)
     }
 
     fn wavers(&self, slot: u8, skill: &Skill, hindered: bool) -> bool {
@@ -179,10 +188,12 @@ impl Engine<'_, '_> {
             && !self.is_over()
     }
 
+    pub fn expects_more(&self, slot: u8, skill: &Skill) -> bool {
+        !self.marked(slot, Marks::TURN_DONE) && self.acts_again(slot, skill)
+    }
+
     pub fn postpones_upkeep(&self, slot: u8, skill: &Skill) -> bool {
-        !RELEASED_SKILLS.contains(&skill.id)
-            && !self.marked(slot, Marks::TURN_DONE)
-            && self.acts_again(slot, skill)
+        !RELEASED_SKILLS.contains(&skill.id) && self.expects_more(slot, skill)
     }
 
     fn repeats_an_ally(&self, slot: u8, skill: &Skill, earlier: &[u8]) -> bool {

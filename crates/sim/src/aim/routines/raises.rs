@@ -128,7 +128,7 @@ pub(super) const ROUTINES: &[Routine] = &[
                     Need::Raisable(StatKind::Wisdom),
                     Need::WiseSkill,
                 ])
-                .by(&[LEAST_WISDOM, MP]),
+                .by(&[LEAST_WISDOM.starting_at(0), MP]),
             free_of(CLEAR | NUMB).by(&[LEAST_WISDOM.starting_at(0), MP]),
         ]),
     ),

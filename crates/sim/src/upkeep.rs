@@ -67,7 +67,11 @@ impl Engine<'_, '_> {
                 Ok(Tick::Next)
             }
             1 => {
+                let expects_more = self.expects_more(slot, &upkeep.skill);
                 self.pass(upkeep, Effect::PreparedRevival)?;
+                if expects_more {
+                    upkeep.clock = AFTER_CONDITIONS;
+                }
                 Ok(Tick::Restart)
             }
             2 => {

@@ -146,7 +146,10 @@ impl Engine<'_, '_> {
         };
         let released = self.released_skill(slot);
         let skill_id = match released {
-            Some(skill_id) => skill_id,
+            Some(skill_id) => {
+                self.release(slot);
+                skill_id
+            }
             None => {
                 Judge::new(self, slot, mind, tables, Moment::Acting)?
                     .pick_skill()?

@@ -9,6 +9,7 @@ pub mod items;
 pub mod minded;
 pub mod protections;
 pub mod recovery;
+pub mod relays;
 pub mod stances;
 pub mod turns;
 
@@ -28,6 +29,7 @@ pub fn all() -> Vec<Scene> {
     scenes.extend(crowds::all());
     scenes.extend(minded::all());
     scenes.extend(doubts::all());
+    scenes.extend(relays::all());
     scenes.push(golden::battle());
     scenes
 }

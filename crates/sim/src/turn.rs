@@ -131,7 +131,7 @@ impl Engine<'_, '_> {
         Ok(())
     }
 
-    fn release(&mut self, slot: u8) {
+    pub fn release(&mut self, slot: u8) {
         let effects = &mut self.fighter_mut(slot).effects;
         for effect in [Effect::PreparedRevival, Effect::PreparedHealing] {
             if effects.has(effect) {
