@@ -7,22 +7,37 @@ use playdqmj1_core::proto::{
 };
 use playdqmj1_core::sim::{
     ActionKind, AnsiLcg, BattleLog, BattleMode, BattleOrder, BattlePrng, BattleRules, BattleState,
-    ChangeSource, Effect, FighterSpec, Inventory, ItemStack, LogEvent, SkillList, TeamSpec, Traits,
-    item_slot, resolve_turn, validate_order,
+    ChangeSource, Effect, FighterSpec, Inventory, ItemStack, LogEvent, Outline, SkillList,
+    TeamSpec, Traits, item_slot, resolve_turn, validate_order,
 };
 
 use crate::Fault;
-use crate::tables::{CASTABLE, USABLE};
+use crate::fork::Vitals;
+use crate::tables::{CASTABLE, QUIET, USABLE};
 
 const MATCH_ID: u64 = 77;
 const KEY: DigestKey = DigestKey([0x3C; DIGEST_KEY_LEN]);
 const SLOTS: [u8; 6] = [0, 1, 2, 4, 5, 6];
 
+pub struct Line {
+    pub raw: usize,
+    text: String,
+}
+
 pub struct Shown {
+    pub vitals: [Vitals; 8],
+    pub draws: u32,
+    pub orders: Vec<BattleOrder>,
     pub log: Vec<LogEvent>,
-    pub screen: Vec<String>,
+    pub screen: Vec<Line>,
     pub outlines: Vec<String>,
     pub frame: Vec<u8>,
+}
+
+impl Shown {
+    pub fn line(&self, at: usize) -> Option<&str> {
+        self.screen.get(at).map(|line| line.text.as_str())
+    }
 }
 
 pub struct Duel<'r> {
@@ -58,7 +73,7 @@ fn fighter(member: u8, veiled: bool) -> Result<FighterSpec, Fault> {
 }
 
 fn stock(veiled: bool) -> Result<Inventory, Fault> {
-    let count = if veiled { 90 } else { 6 };
+    let count = if veiled { 90 } else { 1 };
     let mut stacks = USABLE.map(|item_id| ItemStack { item_id, count }).to_vec();
     if veiled {
         stacks.push(ItemStack {
@@ -114,12 +129,25 @@ fn screen(event: LogEvent, viewer: u8) -> Option<String> {
     })
 }
 
+fn vitals_of(state: &BattleState) -> [Vitals; 8] {
+    [0, 1, 2, 3, 4, 5, 6, 7].map(|slot| {
+        state
+            .monster_view(slot)
+            .map_or_else(Vitals::default, |view| Vitals {
+                hp: view.hp,
+                max_hp: view.max_hp,
+                mp: view.mp,
+                max_mp: view.max_mp,
+            })
+    })
+}
+
 fn outline(event: ShownEvent) -> Option<String> {
     match event {
         ShownEvent::Told(_) => None,
-        ShownEvent::Healed { source, .. } => Some(format!("HP {source:?}")),
-        ShownEvent::MpRestored { source, .. } => Some(format!("MP {source:?}")),
-        ShownEvent::ItemUsed { .. } => Some("item".to_owned()),
+        ShownEvent::Outlined(Outline::Healed { source, .. }) => Some(format!("HP {source:?}")),
+        ShownEvent::Outlined(Outline::MpRestored { source, .. }) => Some(format!("MP {source:?}")),
+        ShownEvent::Outlined(Outline::ItemUsed { .. }) => Some("item".to_owned()),
     }
 }
 
@@ -201,12 +229,11 @@ impl<'r> Duel<'r> {
             .all(|state| validate_order(state, &order, self.rules).is_ok())
     }
 
-    fn pick(&mut self, actor: u8) -> BattleOrder {
-        let side = actor / 4;
+    fn pick(&mut self, actor: u8, skills: &[u8]) -> BattleOrder {
         for _ in 0..8 {
             let kind = match self.below(4) {
                 0 | 1 => ActionKind::Attack,
-                _ => ActionKind::Skill(CASTABLE[self.below(CASTABLE.len())]),
+                _ => ActionKind::Skill(skills[self.below(skills.len())]),
             };
             let target = SLOTS[self.below(SLOTS.len())];
             let order = BattleOrder {
@@ -218,11 +245,20 @@ impl<'r> Duel<'r> {
                 return order;
             }
         }
-        BattleOrder {
+        self.strike_anyone(actor)
+    }
+
+    fn strike_anyone(&self, actor: u8) -> BattleOrder {
+        let strike = |target| BattleOrder {
             actor,
-            target: actor.min(side * 4 + 2),
-            kind: ActionKind::Defend,
-        }
+            target,
+            kind: ActionKind::Attack,
+        };
+        let struck = SLOTS
+            .map(strike)
+            .into_iter()
+            .find(|&order| self.is_valid(order));
+        struck.unwrap_or(strike(actor))
     }
 
     fn supply(&mut self, side: u8) -> Option<BattleOrder> {
@@ -241,14 +277,14 @@ impl<'r> Duel<'r> {
             let Some(view) = self.states[0].monster_view(slot).filter(|view| view.hp > 0) else {
                 continue;
             };
-            let order = self.pick(slot);
-            plain.push(order);
             let helpless = [Effect::Sleep, Effect::Paralysis]
                 .iter()
                 .any(|&effect| view.effects.has(effect));
+            let order = self.pick(slot, if helpless { &QUIET } else { &CASTABLE });
+            plain.push(order);
             let is_veiled = self.veiled[usize::from(slot / 4)];
             veiled.push(if helpless && is_veiled {
-                self.pick(slot)
+                self.pick(slot, &QUIET)
             } else {
                 order
             });
@@ -268,6 +304,7 @@ impl<'r> Duel<'r> {
 
     fn resolve(&mut self, index: usize, orders: &[BattleOrder]) -> Result<Shown, Fault> {
         let mut state = self.states[index];
+        let vitals = vitals_of(&state);
         seed_turn(&mut state, MATCH_ID, &self.seed);
         let mut log = BattleLog::new();
         let summary = resolve_turn(&mut state, orders, self.rules, &mut log)?;
@@ -283,10 +320,15 @@ impl<'r> Duel<'r> {
             events,
         }))?;
         Ok(Shown {
+            vitals,
+            draws: summary.draws,
+            orders: orders.to_vec(),
             log: log.to_vec(),
-            screen: log
-                .iter()
-                .filter_map(|&event| screen(event, self.viewer))
+            screen: (0..)
+                .zip(log)
+                .filter_map(|(raw, &event)| {
+                    screen(event, self.viewer).map(|text| Line { raw, text })
+                })
                 .collect(),
             outlines: events.iter().filter_map(outline).collect(),
             frame,

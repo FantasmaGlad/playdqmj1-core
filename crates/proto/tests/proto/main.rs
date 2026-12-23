@@ -3,6 +3,7 @@ mod events;
 mod faults;
 mod fixture;
 mod frames;
+mod guide;
 mod limits;
 mod refusals;
 mod seed;

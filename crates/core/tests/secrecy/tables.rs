@@ -9,7 +9,7 @@ use playdqmj1_core::sim::BattleRules;
 
 use crate::Fault;
 
-const BLOW: u32 = 1 | 1 << 5 | 1 << 6 | 1 << 8 | 1 << 9 | 1 << 10 | 1 << 16;
+const BLOW: u32 = 1 | 1 << 5 | 1 << 6 | 1 << 8 | 1 << 9 | 1 << 10 | 1 << 16 | 1 << 24;
 const SPELL: u32 = 1 << 1 | 1 << 12;
 const BREATH: u32 = 1 << 3;
 const STANCE: u32 = 1 << 4;
@@ -94,6 +94,8 @@ const ITEMS: [(u8, u8, [u8; 2], u8); 5] = [
     (9, 200, [0, 0], 100),
     (10, 39, [0, 0], 100),
 ];
+
+pub const QUIET: [u8; 13] = [1, 32, 34, 37, 38, 39, 40, 61, 63, 66, 158, 183, 188];
 
 pub const USABLE: [u8; 5] = [1, 6, 8, 9, 10];
 

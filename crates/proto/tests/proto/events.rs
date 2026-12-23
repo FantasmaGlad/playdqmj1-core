@@ -4,7 +4,7 @@ use playdqmj1_proto::{
 };
 use playdqmj1_sim::{
     ActionKind, BattleWinner, ChangeSource, Effect, LogEvent, LossCause, LostCause, MAX_LOG_EVENTS,
-    MissCause, SideEffect, SideView, StatKind,
+    MissCause, Outline, SideEffect, SideView, StatKind,
 };
 
 use crate::fixture::{LOG, TestResult, fallen_ally, resolved, server_frame};
@@ -54,9 +54,13 @@ fn seen_by(event: LogEvent, viewer: u8) -> Option<ShownEvent> {
             target,
             delta,
             source,
-        } if delta >= 0 => Some(ShownEvent::MpRestored { target, source }),
-        LogEvent::Healed { target, source, .. } => Some(ShownEvent::Healed { target, source }),
-        LogEvent::ItemUsed { actor, item_id, .. } => Some(ShownEvent::ItemUsed { actor, item_id }),
+        } if delta >= 0 => Some(ShownEvent::Outlined(Outline::MpRestored { target, source })),
+        LogEvent::Healed { target, source, .. } => {
+            Some(ShownEvent::Outlined(Outline::Healed { target, source }))
+        }
+        LogEvent::ItemUsed { actor, item_id, .. } => {
+            Some(ShownEvent::Outlined(Outline::ItemUsed { actor, item_id }))
+        }
         _ => Some(ShownEvent::Told(event)),
     }
 }
@@ -66,6 +70,10 @@ fn encoded_for(viewer: u8, event: LogEvent) -> Result<Vec<u8>, ProtoError> {
     Ok(frame[encode_for(viewer, &[])?.len()..].to_vec())
 }
 
+pub fn first_byte(viewer: u8, event: LogEvent) -> TestResult<u8> {
+    Ok(*encoded_for(viewer, event)?.first().ok_or("no event")?)
+}
+
 fn encoded_event(event: LogEvent) -> Result<Vec<u8>, ProtoError> {
     encoded_for(owner_side(subject(event)), event)
 }
@@ -73,17 +81,17 @@ fn encoded_event(event: LogEvent) -> Result<Vec<u8>, ProtoError> {
 const fn some_event_shown_as(shown: ShownEvent) -> LogEvent {
     match shown {
         ShownEvent::Told(event) => event,
-        ShownEvent::Healed { target, source } => LogEvent::Healed {
+        ShownEvent::Outlined(Outline::Healed { target, source }) => LogEvent::Healed {
             target,
             amount: 0x0777,
             source,
         },
-        ShownEvent::MpRestored { target, source } => LogEvent::MpChanged {
+        ShownEvent::Outlined(Outline::MpRestored { target, source }) => LogEvent::MpChanged {
             target,
             delta: 0x0777,
             source,
         },
-        ShownEvent::ItemUsed { actor, item_id } => LogEvent::ItemUsed {
+        ShownEvent::Outlined(Outline::ItemUsed { actor, item_id }) => LogEvent::ItemUsed {
             actor,
             item_id,
             consumed: true,

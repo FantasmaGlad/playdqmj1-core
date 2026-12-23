@@ -1,6 +1,6 @@
 use playdqmj1_sim::{
-    ChangeSource, Effect, LogEvent, LossCause, LostCause, MAX_TENSION, MissCause, SideEffect,
-    StatKind,
+    ChangeSource, Effect, LogEvent, LossCause, LostCause, MAX_TENSION, MissCause, Outline,
+    SideEffect, StatKind,
 };
 
 use crate::codec::{Reader, Writer};
@@ -51,15 +51,19 @@ const fn flag(set: bool) -> u8 {
 }
 
 pub(crate) fn write_event(w: &mut Writer<'_>, event: ShownEvent) -> Result<(), ProtoError> {
-    let (tag, slot, code) = match event {
-        ShownEvent::Told(event) => return write_told(w, event),
-        ShownEvent::Healed { target, source } => {
-            (HEALED_UNSAID, check_slot(target)?, source.as_u8())
-        }
-        ShownEvent::MpRestored { target, source } => {
+    match event {
+        ShownEvent::Told(event) => write_told(w, event),
+        ShownEvent::Outlined(outline) => write_outline(w, outline),
+    }
+}
+
+fn write_outline(w: &mut Writer<'_>, outline: Outline) -> Result<(), ProtoError> {
+    let (tag, slot, code) = match outline {
+        Outline::Healed { target, source } => (HEALED_UNSAID, check_slot(target)?, source.as_u8()),
+        Outline::MpRestored { target, source } => {
             (MP_RESTORED_UNSAID, check_slot(target)?, source.as_u8())
         }
-        ShownEvent::ItemUsed { actor, item_id } => {
+        Outline::ItemUsed { actor, item_id } => {
             (ITEM_USED_UNSAID, check_item_slot(actor)?, item_id)
         }
     };
@@ -152,21 +156,22 @@ fn write_amount(w: &mut Writer<'_>, amount: [u8; 2], code: u8) -> Result<(), Pro
 pub(crate) fn read_event(r: &mut Reader<'_>) -> Result<ShownEvent, ProtoError> {
     let head = r.read_u8()?;
     let subject = head & SUBJECT_MASK;
-    match head >> TAG_SHIFT {
-        HEALED_UNSAID => Ok(ShownEvent::Healed {
+    let outline = match head >> TAG_SHIFT {
+        HEALED_UNSAID => Outline::Healed {
             target: check_slot(subject)?,
             source: read_code(r, ChangeSource::from_raw)?,
-        }),
-        MP_RESTORED_UNSAID => Ok(ShownEvent::MpRestored {
+        },
+        MP_RESTORED_UNSAID => Outline::MpRestored {
             target: check_slot(subject)?,
             source: read_code(r, ChangeSource::from_raw)?,
-        }),
-        ITEM_USED_UNSAID => Ok(ShownEvent::ItemUsed {
+        },
+        ITEM_USED_UNSAID => Outline::ItemUsed {
             actor: check_item_slot(subject)?,
             item_id: r.read_u8()?,
-        }),
-        tag => read_told(r, tag, subject).map(ShownEvent::Told),
-    }
+        },
+        tag => return read_told(r, tag, subject).map(ShownEvent::Told),
+    };
+    Ok(ShownEvent::Outlined(outline))
 }
 
 fn read_told(r: &mut Reader<'_>, tag: u8, subject: u8) -> Result<LogEvent, ProtoError> {

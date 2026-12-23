@@ -163,26 +163,52 @@ pub enum LogEvent {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outline {
+    Healed { target: u8, source: ChangeSource },
+    MpRestored { target: u8, source: ChangeSource },
+    ItemUsed { actor: u8, item_id: u8 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Secret {
     Event { owner: u8 },
-    Detail { owner: u8 },
+    Detail { owner: u8, outline: Outline },
 }
 
 impl LogEvent {
     pub const fn secret_of(self) -> Option<Secret> {
-        match self {
+        let (owner, outline) = match self {
             Self::MpChanged {
                 target,
                 source: ChangeSource::Cost | ChangeSource::Trait,
                 ..
-            } => Some(Secret::Event { owner: target }),
-            Self::Healed { target, .. }
-            | Self::MpChanged {
-                target, delta: 0.., ..
-            } => Some(Secret::Detail { owner: target }),
-            Self::ItemUsed { actor, .. } => Some(Secret::Detail { owner: actor }),
-            _ => None,
-        }
+            } => return Some(Secret::Event { owner: target }),
+            Self::MpChanged {
+                target,
+                delta: 0..,
+                source,
+            } => (target, Outline::MpRestored { target, source }),
+            Self::Healed { target, source, .. } => (target, Outline::Healed { target, source }),
+            Self::ItemUsed { actor, item_id, .. } => (actor, Outline::ItemUsed { actor, item_id }),
+            Self::ActionStarted { .. }
+            | Self::ActionLost { .. }
+            | Self::Damaged { .. }
+            | Self::Missed { .. }
+            | Self::MpChanged { delta: ..0, .. }
+            | Self::Reflected { .. }
+            | Self::EffectGained { .. }
+            | Self::EffectLost { .. }
+            | Self::StageChanged { .. }
+            | Self::TensionChanged { .. }
+            | Self::SideEffectChanged { .. }
+            | Self::ScoutAttempted { .. }
+            | Self::Fainted { .. }
+            | Self::Revived { .. }
+            | Self::Left { .. }
+            | Self::TurnEnded { .. }
+            | Self::BattleEnded { .. } => return None,
+        };
+        Some(Secret::Detail { owner, outline })
     }
 }
 

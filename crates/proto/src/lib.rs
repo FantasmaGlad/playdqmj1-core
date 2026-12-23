@@ -62,6 +62,6 @@ pub use sides::SPECTATOR_SIDE;
 pub use team::{MAX_SKILL_POINTS, MAX_STAT_VALUE, Team};
 
 pub use playdqmj1_sim::{
-    FighterStats, MAX_LEVEL, MAX_TEAM_SIZE, MAX_TENSION, MonsterOrigin, SKILL_GROUP_COUNT,
+    FighterStats, MAX_LEVEL, MAX_TEAM_SIZE, MAX_TENSION, MonsterOrigin, Outline, SKILL_GROUP_COUNT,
     SkillGroup, TeamMember,
 };

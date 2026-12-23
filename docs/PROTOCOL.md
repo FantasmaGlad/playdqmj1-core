@@ -1,6 +1,8 @@
 # Network protocol
 
-Reference of DQMP version 2, implemented by `crates/proto`. Integers are little-endian. A decoder refuses every frame that it could not have encoded: each message has one form.
+Reference of DQMP version 2, implemented by `crates/proto`. Integers are little-endian. Each message has one form, and a decoder refuses every other. One exception: a `Hello` that offers other algorithms next to Ed25519 is read, although this encoder only offers Ed25519.
+
+Version 2 is frozen by the first published version of this library. Until then its frames may change without a new number, so a client and a server must use the same revision.
 
 ## Frame
 
@@ -26,11 +28,20 @@ The rule is `LogEvent::secret_of` in `crates/sim/src/report.rs`. It follows the 
 | Item used | full event | outline: user and item, not whether it was used up |
 | Any other event | full event | full event |
 
-`Events::new(log, viewer)` applies the rule, and `Events::iter` yields a `ShownEvent`: `Told` holds a full event, the other variants are the outlines. `TurnResolved` is refused with `HiddenEvent`, by the encoder and by the decoder, when an event has the form meant for another viewer.
+`Events::new(log, viewer)` applies the rule, and `Events::iter` yields a `ShownEvent`: `Told` holds a full event, `Outlined` an `Outline`. A new event does not compile until `secret_of` says who may see it. `TurnResolved` is refused with `HiddenEvent`, by the encoder and by the decoder, when an event has the form meant for another viewer.
 
 `Board` gives a player the HP, MP, stats and remaining turns of the monsters of that player only. The other monsters are a `FoeView`: species, standing, tension, stages and effects, without their remaining turns. No frame carries the items, the orders or the learned skill of an opponent.
 
-`crates/core/tests/secrecy` plays battles in pairs. The two battles look alike on screen and differ in the HP, MP, traits, skills, items and unseen orders of the opponent. Both send the same bytes, except the digest described below.
+`crates/core/tests/secrecy` plays battles in pairs. The two battles look alike on screen and differ in the HP, MP, traits, skills, items and unseen orders of the opponent. Both send the same bytes, except the digest described below. A pair is compared until its screens part. The test fails unless one of these differences, which the original game also shows, explains it:
+
+| Difference on screen | Hidden cause |
+| :--- | :--- |
+| A monster falls in one battle only | it has no HP left there, some in the other |
+| HP recovered in one battle only | the HP are full in the other |
+| MP recovered in one battle, no effect in the other | the MP are full in the other |
+| Fewer MP lost, or none | the target had no more |
+| Another target for an action whose target has fallen | the game aims by HP and MP |
+| Another outcome for a blow after such an aim | the aim drew another number of dice |
 
 ## Events of `TurnResolved`
 
