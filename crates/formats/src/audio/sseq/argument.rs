@@ -143,13 +143,11 @@ impl Argument {
     ) -> Result<(), FormatError> {
         match self {
             Self::Value(value) => {
-                encoding
-                    .write(value, out)
-                    .ok_or(SequenceError::InvalidArgument {
-                        code,
-                        value: i64::from(value),
-                    })?
+                let written = encoding.write(value, out);
+                let value = i64::from(value);
+                written.ok_or(SequenceError::InvalidArgument { code, value })?;
             }
+
             Self::Random { low, high } => {
                 out.extend(low.to_le_bytes());
                 out.extend(high.to_le_bytes());
