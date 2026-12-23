@@ -1,4 +1,5 @@
 use playdqmj1_formats::FormatError;
+use playdqmj1_formats::tables::MAX_TABLE_RECORDS;
 use playdqmj1_formats::tables::master::{
     BTL_MSTR_MAGIC, BattleMasterTable, FLD_MSTR_MAGIC, FieldMasterTable, MASTER_ITEM_RULES_LEN,
     MasterItemRules,
@@ -101,4 +102,57 @@ fn master_fields_come_from_their_offsets() -> Result<(), FormatError> {
         Err(FormatError::InvalidLength { actual: 27, .. })
     ));
     Ok(())
+}
+
+#[test]
+fn a_scheme_is_the_first_of_its_number() -> Result<(), FormatError> {
+    let first = pattern(1, [0; 3], [1; 5], [0; 5]);
+    let second = pattern(2, [0; 3], [1; 5], [0; 5]);
+    let bytes = table(MSTR_PTN_MAGIC, &[first, second]);
+    let found = MasterPatternTable::parse(&bytes)?.find(0x1234);
+    assert_eq!(found.map(|pattern| pattern.size()), Some(1));
+    Ok(())
+}
+
+#[test]
+fn a_rank_is_checked_at_the_places_a_small_team_leaves_empty() {
+    let row = pattern(1, [0, 0, 5], [1; 5], [0; 5]);
+    let bytes = table(MSTR_PTN_MAGIC, &[row]);
+    let fault = MasterPatternTable::parse(&bytes).err();
+    assert_eq!(
+        fault.map(|fault| fault.to_string()).as_deref(),
+        Some("MstrPtnTbl record 0 has imposed rank 5, above 4")
+    );
+}
+
+#[test]
+fn a_table_is_as_long_as_its_header_says() {
+    let mut bytes = table(FLD_MSTR_MAGIC, &[[1, 2, 3, 4]; 2]);
+    assert!(FieldMasterTable::parse(&bytes).is_ok());
+    let fault = |actual| {
+        Err(FormatError::InvalidLength {
+            table: "FldMstrPrm",
+            expected: 16,
+            actual,
+        })
+    };
+    assert_eq!(FieldMasterTable::parse(&bytes[..15]), fault(15));
+    bytes.push(0);
+    assert_eq!(FieldMasterTable::parse(&bytes), fault(17));
+}
+
+#[test]
+fn a_table_holds_a_bounded_number_of_records() {
+    let full = table(FLD_MSTR_MAGIC, &vec![[0; 4]; MAX_TABLE_RECORDS]);
+    let read = FieldMasterTable::parse(&full).map(|table| table.len());
+    assert_eq!(read, Ok(MAX_TABLE_RECORDS));
+    let crowded = table(FLD_MSTR_MAGIC, &vec![[0; 4]; MAX_TABLE_RECORDS + 1]);
+    assert_eq!(
+        FieldMasterTable::parse(&crowded),
+        Err(FormatError::TooManyRecords {
+            table: "FldMstrPrm",
+            count: MAX_TABLE_RECORDS + 1,
+            max: MAX_TABLE_RECORDS,
+        })
+    );
 }

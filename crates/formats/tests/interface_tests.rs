@@ -1,5 +1,6 @@
 use playdqmj1_formats::FormatError;
 use playdqmj1_formats::g2d::nscr::ScreenEntry;
+use playdqmj1_formats::interface::cell::{MAX_CELL_ANIMATIONS, MAX_CELLS};
 use playdqmj1_formats::interface::{
     AnimationFrame, BattleFigures, CellBank, CellPart, ConsoleScreen, Font, GlyphWidths, Portrait,
     SignHeight, StampSheet, TileImage,
@@ -264,4 +265,51 @@ fn a_screen_of_the_battle_needs_all_its_parts() -> Result<(), FormatError> {
         Err(missing("btl_data", 3, 13))
     );
     Ok(())
+}
+
+#[test]
+fn a_part_points_to_any_of_the_1024_tiles() -> Result<(), FormatError> {
+    let bytes = halves(&[14, 1, 2, 1, 0, 0, 0x0FFF, 0]);
+    let bank = CellBank::parse(&bytes)?;
+    let part = bank.cell(0).and_then(|mut parts| parts.next());
+    assert_eq!(part.map(|part| (part.tile, part.palette)), Some((0x3FF, 0)));
+    Ok(())
+}
+
+#[test]
+fn a_bank_holds_a_bounded_number_of_cells() {
+    let with_cells = |count: u16| {
+        let mut values = vec![4 + 2 * count + 2, count];
+        values.extend(vec![2 * count; usize::from(count)]);
+        values.extend([0, 0]);
+        CellBank::parse(&halves(&values)).map(|bank| bank.cell_count())
+    };
+    assert_eq!(with_cells(1_024), Ok(MAX_CELLS));
+    assert!(matches!(
+        with_cells(1_025),
+        Err(FormatError::TooManyRecords {
+            count: 1_025,
+            max: 1_024,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn a_bank_holds_a_bounded_number_of_animations() {
+    let with_animations = |count: u16| {
+        let mut values = vec![4, 0, count];
+        values.extend(vec![2 * count; usize::from(count)]);
+        values.extend([0, 0, 0]);
+        CellBank::parse(&halves(&values)).map(|bank| bank.animation_count())
+    };
+    assert_eq!(with_animations(1_024), Ok(MAX_CELL_ANIMATIONS));
+    assert!(matches!(
+        with_animations(1_025),
+        Err(FormatError::TooManyRecords {
+            count: 1_025,
+            max: 1_024,
+            ..
+        })
+    ));
 }

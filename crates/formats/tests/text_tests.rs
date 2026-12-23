@@ -2,7 +2,7 @@ mod rom;
 
 use std::collections::BTreeMap;
 
-use playdqmj1_formats::text::GLYPH_COUNT;
+use playdqmj1_formats::text::{GLYPH_COUNT, MAX_MESSAGES};
 use playdqmj1_formats::{
     FormatError, MessageSections, MessageTable, TextCommand, TextToken, TextTokens, decode_char,
     decode_string, encode_char, encode_string,
@@ -267,4 +267,61 @@ fn the_messages_of_a_battle_follow_the_sections_of_the_rom()
         assert_eq!(names.message_count(26), Some(held));
     }
     Ok(())
+}
+
+#[test]
+fn the_symbols_of_the_fonts_keep_their_codes() {
+    let symbols: Vec<u8> = (0x72..=0xCE).collect();
+    assert_eq!(
+        decode_string(&symbols),
+        concat!(
+            "←↑→↓{76}{77}※△▲▽▼□■○●{81}{82}°{84}{85}{86}+=/⇔⇒ⅠⅡⅢⅤⅩ{91};®ª:—“”\"‘’'~",
+            "{9e}{9f}{a0}{a1}·{a3}{a4}{a5}{a6}*()“%.&©×:„{b2}{b3}{b4}{b5}{b6}{b7}{b8}",
+            "{b9}{ba}{bb}{bc}{bd}{be}{bf}{c0}{c1}{c2}{c3}{c4}{c5}{c6}{c7}{c8}!»«-,?",
+        )
+    );
+}
+
+#[test]
+fn each_command_takes_the_arguments_the_game_reads() -> Result<(), FormatError> {
+    let one = [0xD0, 0xE0, 0xE5, 0xE6, 0xE7, 0xF0, 0xF9];
+    let two = [0xE8, 0xF4, 0xFA];
+    for code in 0xD0..=0xFE {
+        let count = usize::from(one.contains(&code)) + 2 * usize::from(two.contains(&code));
+        let message = [code, 1, 2, 3];
+        let tokens = TextTokens::new(&message).collect::<Result<Vec<_>, _>>()?;
+        let left: Vec<_> = message[1 + count..]
+            .iter()
+            .map(|&sign| TextToken::Glyph(sign))
+            .collect();
+        assert_eq!(tokens[1..], left, "{code:#04x}");
+        if let TextToken::Command(command) = tokens[0] {
+            assert_eq!(command.code(), code);
+            assert_eq!(command.arguments(), &message[1..=count]);
+        }
+    }
+    assert_eq!(TextTokens::new(&[0xFF, 1, 2]).next(), None);
+    Ok(())
+}
+
+#[test]
+fn a_file_holds_a_bounded_number_of_messages() {
+    let full = vec![0xFF; MAX_MESSAGES];
+    assert_eq!(
+        MessageTable::parse(&full).map(|table| table.len()),
+        Ok(MAX_MESSAGES)
+    );
+    for last in [0xFF, 0x0B] {
+        let mut crowded = full.clone();
+        crowded.push(last);
+        assert_eq!(
+            MessageTable::parse(&crowded),
+            Err(FormatError::TooManyRecords {
+                table: "message_table",
+                count: MAX_MESSAGES + 1,
+                max: MAX_MESSAGES,
+            }),
+            "{last:#04x}"
+        );
+    }
 }
