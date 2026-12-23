@@ -14,9 +14,8 @@ use playdqmj1_core::formats::tables::growth::{
 };
 use playdqmj1_core::formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_core::formats::tables::monster::{
-    BTL_ENMY_MAGIC, BTL_MSTR_MAGIC, BattleEnemyTable, BattleMasterTable, ELEMENT_COUNT,
-    ENMY_KIND_MAGIC, FLD_ENMY_MAGIC, FLD_MSTR_MAGIC, FieldEnemyTable, FieldMasterTable, MaxStats,
-    MonsterSpeciesTable,
+    BTL_ENMY_MAGIC, BattleEnemyTable, ELEMENT_COUNT, ENMY_KIND_MAGIC, FLD_ENMY_MAGIC,
+    FieldEnemyTable, MaxStats, MonsterSpeciesTable,
 };
 use playdqmj1_core::formats::tables::skill::{
     SKILL_BONUS_LEN, SKILL_MAGIC, SKILL_POINT_LEVELS, SkillBonusTable, SkillPointTable,
@@ -82,8 +81,6 @@ macro_rules! check_records {
 
 fn fuzz_record_tables(count: usize, data: &[u8]) {
     check_records!(FieldEnemyTable<'_>, FLD_ENMY_MAGIC, 32, count, data);
-    check_records!(BattleMasterTable<'_>, BTL_MSTR_MAGIC, 20, count, data);
-    check_records!(FieldMasterTable<'_>, FLD_MSTR_MAGIC, 4, count, data);
     check_records!(ChgMnstrTable<'_>, CHG_MNSTR_MAGIC, 68, count, data);
     check_records!(ChgContentTable<'_>, CHG_CONTENT_MAGIC, 36, count, data);
     check_records!(OmiaiTable<'_>, OMIAI_MAGIC, 32, count, data);
@@ -144,6 +141,20 @@ fn fuzz_enemies(count: usize, data: &[u8]) {
         assert_eq!(offsets, line(0x44));
         let groups = enemy.map(|e| e.skill_groups());
         assert_eq!(groups, record.map(|r| [r[0x54], r[0x55], r[0x56]]));
+        let habits = enemy.map(|e| [e.instinct(), e.action_pattern(), e.scout_rate()]);
+        assert_eq!(habits, record.map(|r| [r[4] & 7, r[5], r[0x33]]));
+        let actions = enemy.map(|e| e.actions());
+        let written = record.map(|r| [10, 14, 18, 22, 26, 30].map(|at| r[at]));
+        assert_eq!(actions, written);
+        let drops = enemy.map(|e| e.drops().map(|drop| (drop.item, drop.rate)));
+        let written = record.map(|r| [(r[0x20], r[0x22]), (r[0x24], r[0x26])]);
+        assert_eq!(drops, written);
+        let gains = enemy.map(|e| (e.gold(), e.experience(), e.scout_hp()));
+        let written = record.map(|r| (word(r, 0x28), word(r, 0x2C), half(r, 0x40)));
+        assert_eq!(gains, written);
+        let marks = enemy.map(|e| (e.opening_ailment(), e.mark(), e.flags()));
+        let written = record.map(|r| ((r[0x31], r[0x32]), r[0x50], r[0x51] & 0x3F));
+        assert_eq!(marks, written);
     }
 }
 

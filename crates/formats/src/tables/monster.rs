@@ -1,14 +1,13 @@
-use crate::error::{FormatError, read_u16_le};
+use crate::error::{FormatError, read_u16_le, read_u32_le};
 use crate::tables::MagicTable;
 
 pub const ENMY_KIND_MAGIC: [u8; 4] = *b"EKT\0";
 pub const BTL_ENMY_MAGIC: [u8; 4] = *b"BEPT";
 pub const FLD_ENMY_MAGIC: [u8; 4] = *b"FEPT";
-pub const BTL_MSTR_MAGIC: [u8; 4] = *b"BMP\0";
-pub const FLD_MSTR_MAGIC: [u8; 4] = *b"FMPT";
 pub const ELEMENT_COUNT: usize = 30;
 pub const STAT_LINE_LEN: usize = 6;
 pub const GROWTH_BANDS: usize = 4;
+pub const ENEMY_ACTIONS: usize = 6;
 
 fn stat_line(raw: &[u8], offset: usize) -> [u16; STAT_LINE_LEN] {
     core::array::from_fn(|stat| read_u16_le(raw, offset + 2 * stat).unwrap_or(0))
@@ -53,6 +52,22 @@ impl<'a> MonsterSpecies<'a> {
 
     pub fn family(&self) -> u8 {
         self.raw[4] >> 4
+    }
+
+    pub fn rank(&self) -> u8 {
+        self.raw[4] & 0x0F
+    }
+
+    pub fn size(&self) -> u8 {
+        self.raw[5] & 0x0F
+    }
+
+    pub fn approach_cameras(&self) -> u8 {
+        self.raw[0x54]
+    }
+
+    pub fn footstep(&self) -> u8 {
+        self.raw[0x56]
     }
 
     pub fn weapon_types(&self) -> u8 {
@@ -120,6 +135,12 @@ impl<'a> MonsterSpeciesTable<'a> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemDrop {
+    pub item: u8,
+    pub rate: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BattleEnemy<'a> {
     raw: &'a [u8],
 }
@@ -131,6 +152,53 @@ impl<'a> BattleEnemy<'a> {
 
     pub fn species_id(&self) -> u16 {
         read_u16_le(self.raw, 0).unwrap_or(0)
+    }
+
+    pub fn instinct(&self) -> u8 {
+        self.raw[4] & 7
+    }
+
+    pub fn action_pattern(&self) -> u8 {
+        self.raw[5]
+    }
+
+    pub fn actions(&self) -> [u8; ENEMY_ACTIONS] {
+        core::array::from_fn(|rank| self.raw[0x0A + 4 * rank])
+    }
+
+    pub fn drops(&self) -> [ItemDrop; 2] {
+        [0x20, 0x24].map(|at| ItemDrop {
+            item: self.raw[at],
+            rate: self.raw[at + 2],
+        })
+    }
+
+    pub fn gold(&self) -> u32 {
+        read_u32_le(self.raw, 0x28).unwrap_or(0)
+    }
+
+    pub fn experience(&self) -> u32 {
+        read_u32_le(self.raw, 0x2C).unwrap_or(0)
+    }
+
+    pub fn opening_ailment(&self) -> (u8, u8) {
+        (self.raw[0x31], self.raw[0x32])
+    }
+
+    pub fn scout_rate(&self) -> u8 {
+        self.raw[0x33]
+    }
+
+    pub fn scout_hp(&self) -> u16 {
+        read_u16_le(self.raw, 0x40).unwrap_or(0)
+    }
+
+    pub fn mark(&self) -> u8 {
+        self.raw[0x50]
+    }
+
+    pub fn flags(&self) -> u8 {
+        self.raw[0x51] & 0x3F
     }
 
     pub fn level(&self) -> u8 {
@@ -181,48 +249,6 @@ pub struct FieldEnemyTable<'a>(MagicTable<'a, 32>);
 impl<'a> FieldEnemyTable<'a> {
     pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
         MagicTable::parse(data, FLD_ENMY_MAGIC, "FldEnmyPrm").map(Self)
-    }
-
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    pub fn record(&self, index: usize) -> Option<&'a [u8]> {
-        self.0.record(index)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BattleMasterTable<'a>(MagicTable<'a, 20>);
-
-impl<'a> BattleMasterTable<'a> {
-    pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
-        MagicTable::parse(data, BTL_MSTR_MAGIC, "BtlMstrPrm").map(Self)
-    }
-
-    pub fn len(&self) -> usize {
-        self.0.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    pub fn record(&self, index: usize) -> Option<&'a [u8]> {
-        self.0.record(index)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct FieldMasterTable<'a>(MagicTable<'a, 4>);
-
-impl<'a> FieldMasterTable<'a> {
-    pub fn parse(data: &'a [u8]) -> Result<Self, FormatError> {
-        MagicTable::parse(data, FLD_MSTR_MAGIC, "FldMstrPrm").map(Self)
     }
 
     pub fn len(&self) -> usize {

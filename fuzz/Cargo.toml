@@ -67,3 +67,10 @@ path = "fuzz_targets/messages.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "battle_cast"
+path = "fuzz_targets/battle_cast.rs"
+test = false
+doc = false
+bench = false

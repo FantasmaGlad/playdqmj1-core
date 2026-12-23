@@ -2,7 +2,9 @@ pub mod ai;
 pub mod encounter;
 pub mod growth;
 pub mod item;
+pub mod master;
 pub mod monster;
+pub mod pattern;
 pub mod skill;
 pub mod synthesis;
 

@@ -11,8 +11,8 @@ use playdqmj1_formats::tables::growth::{
 };
 use playdqmj1_formats::tables::item::{ITEM_MAGIC, ItemTable};
 use playdqmj1_formats::tables::monster::{
-    BTL_ENMY_MAGIC, BattleEnemyTable, BattleMasterTable, ENMY_KIND_MAGIC, FieldEnemyTable,
-    FieldMasterTable, MonsterSpeciesTable,
+    BTL_ENMY_MAGIC, BattleEnemyTable, ENMY_KIND_MAGIC, FieldEnemyTable, ItemDrop,
+    MonsterSpeciesTable,
 };
 use playdqmj1_formats::tables::skill::{
     SKILL_BONUS_LEN, SKILL_MAGIC, SkillBonusTable, SkillPointTable, SkillSetTable, SkillTier,
@@ -64,6 +64,7 @@ const fn half(offset: u8) -> u16 {
 fn species_fields_come_from_their_offsets() -> Result<(), FormatError> {
     let mut row = numbered_row::<136>();
     row[4] = 0x72;
+    row[5] = 0x94;
     row[0x0C] = 0xE7;
     row[0x0D..0x12].copy_from_slice(&[3, 22, 0, 9, 9]);
     let bytes = one_row_table(ENMY_KIND_MAGIC, &row);
@@ -72,6 +73,8 @@ fn species_fields_come_from_their_offsets() -> Result<(), FormatError> {
         assert_eq!(species.library_number(), 0);
         assert_eq!(species.family(), 7);
         assert_eq!(species.weapon_types(), 0x67);
+        assert_eq!((species.rank(), species.size()), (2, 4));
+        assert_eq!((species.approach_cameras(), species.footstep()), (84, 86));
         assert_eq!(species.innate_traits(), [3, 22]);
         assert_eq!(
             species.max_stats().to_array(),
@@ -103,6 +106,15 @@ fn enemy_fields_come_from_their_offsets() -> Result<(), FormatError> {
         assert_eq!(enemy.stat_offsets()[0], -6_773);
         assert_eq!(enemy.stat_offsets()[5], half(78).cast_signed());
         assert_eq!(enemy.skill_groups(), [84, 85, 86]);
+        assert_eq!((enemy.instinct(), enemy.action_pattern()), (4, 5));
+        assert_eq!(enemy.actions(), [10, 14, 18, 22, 26, 30]);
+        let drops = [(32, 34), (36, 38)].map(|(item, rate)| ItemDrop { item, rate });
+        assert_eq!(enemy.drops(), drops);
+        assert_eq!(enemy.gold(), 0x2B2A_2928);
+        assert_eq!(enemy.experience(), 0x2F2E_2D2C);
+        assert_eq!(enemy.opening_ailment(), (0x31, 0x32));
+        assert_eq!((enemy.scout_rate(), enemy.scout_hp()), (0x33, half(0x40)));
+        assert_eq!((enemy.mark(), enemy.flags()), (0x50, 0x11));
         assert_eq!(enemy.raw(), row);
     }
     assert_eq!(table.iter().count(), 1);
@@ -326,8 +338,6 @@ fn parses_all_real_eur_game_tables() -> Result<(), Box<dyn std::error::Error>> {
 
     assert_eq!(BattleEnemyTable::parse(get("BtlEnmyPrm.bin")?)?.len(), 880);
     assert_eq!(FieldEnemyTable::parse(get("FldEnmyPrm.bin")?)?.len(), 880);
-    assert_eq!(BattleMasterTable::parse(get("BtlMstrPrm.bin")?)?.len(), 256);
-    assert_eq!(FieldMasterTable::parse(get("FldMstrPrm.bin")?)?.len(), 256);
 
     let skills = SkillSetTable::parse(get("SkillTbl.bin")?)?;
     assert_eq!(skills.len(), 194);

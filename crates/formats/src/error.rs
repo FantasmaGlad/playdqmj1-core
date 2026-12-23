@@ -44,6 +44,13 @@ pub enum FormatError {
         table: &'static str,
         kind: u32,
     },
+    InvalidField {
+        table: &'static str,
+        record: usize,
+        field: &'static str,
+        value: usize,
+        max: usize,
+    },
     TruncatedCommand {
         code: u8,
         expected: usize,
@@ -109,6 +116,18 @@ impl fmt::Display for FormatError {
             Self::InvalidBom(bom) => write!(f, "invalid byte order mark: {bom:#06x}"),
             Self::UnknownRecord { table, kind } => {
                 write!(f, "unknown {table} record kind {kind:#x}")
+            }
+            Self::InvalidField {
+                table,
+                record,
+                field,
+                value,
+                max,
+            } => {
+                write!(
+                    f,
+                    "{table} record {record} has {field} {value}, above {max}"
+                )
             }
             Self::TruncatedCommand {
                 code,
