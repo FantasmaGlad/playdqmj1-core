@@ -176,6 +176,7 @@ fn a_refused_plan_draws_nothing_and_changes_nothing() -> Result<(), Fault> {
 }
 
 fn think_in(state: &mut BattleState, tables: &Tables, slots: &[u8]) -> Result<BattleLog, Fault> {
+    let known = Tables::synthetic();
     let mut minds = [None; 8];
     for &slot in slots {
         minds[usize::from(slot)] = Some(AiMind::default());
@@ -187,7 +188,7 @@ fn think_in(state: &mut BattleState, tables: &Tables, slots: &[u8]) -> Result<Ba
         minds,
     };
     let orders = [attack(4, 0), attack(5, 0)];
-    let outcome = resolve_turn_with_minds(state, &orders, &minds, &tables.rules()?, &mut log);
+    let outcome = resolve_turn_with_minds(state, &orders, &minds, &known.rules()?, &mut log);
     outcome.map(|_| ()).or_else(|error| match error {
         SimError::MissingCatalog { name: "AiTables" } | SimError::DuplicateActor { slot: 4 } => {
             Ok(())
@@ -390,6 +391,29 @@ fn an_unknown_aiming_routine_makes_no_rules() -> Result<(), Fault> {
     let mut tables = Tables::synthetic();
     tables.aims_by_instinct[255 * 3 + 2] = u8::MAX;
     assert_eq!(build(&tables)?, refusal("AI_TargetSelectEnemyTbl", 255));
+    Ok(())
+}
+
+#[test]
+fn a_class_without_a_group_of_patterns_makes_no_rules() -> Result<(), Fault> {
+    let mut tables = Tables::synthetic();
+    let groups = tables.minds()?.pattern_group_count();
+    let last = u8::try_from(groups - 1)?;
+    let build = |tables: &Tables| -> Result<_, Fault> {
+        let damage = DamageTable::parse(&tables.damage)?;
+        let tokugi = TokugiTable::parse(&tables.tokugi)?;
+        Ok(BattleRules::new(damage, tokugi, &tables.minds()?).map(|_| ()))
+    };
+    tables.action[7] = last;
+    assert_eq!(build(&tables)?, Ok(()));
+    for skill in [255, 7] {
+        tables.action[skill] = last + 1;
+        let refusal = SimError::IncompleteCatalog {
+            name: "AI_ActionTBL",
+            rows: skill,
+        };
+        assert_eq!(build(&tables)?, Err(refusal), "{skill}");
+    }
     Ok(())
 }
 
