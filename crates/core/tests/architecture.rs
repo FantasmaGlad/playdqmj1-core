@@ -8,38 +8,94 @@ struct Dependencies {
     build: BTreeSet<String>,
 }
 
+impl Dependencies {
+    fn of_kind(&mut self, table: &str) -> Option<&mut BTreeSet<String>> {
+        match table {
+            "dependencies" => Some(&mut self.normal),
+            "dev-dependencies" => Some(&mut self.dev),
+            "build-dependencies" => Some(&mut self.build),
+            _ => None,
+        }
+    }
+
+    fn enter(&mut self, header: &str) -> String {
+        let mut parts = header.rsplit('.').map(str::trim);
+        let last = parts.next().unwrap_or_default();
+        if let Some(set) = parts.next().and_then(|table| self.of_kind(table)) {
+            set.insert(last.trim_matches(['"', '\'']).to_owned());
+            return String::new();
+        }
+        last.to_owned()
+    }
+
+    fn parse(manifest: &str) -> Result<Self, String> {
+        let mut deps = Self::default();
+        let mut section = String::new();
+        for raw in manifest.lines() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let unreadable = || format!("unreadable line {line:?}");
+            if let Some(header) = line.strip_prefix('[') {
+                let header = header.strip_suffix(']').ok_or_else(unreadable)?;
+                section = deps.enter(header);
+                continue;
+            }
+            let path = line.split('=').next().unwrap_or_default();
+            let mut keys = path.split('.').map(str::trim);
+            let Some(set) = deps.of_kind(&section) else {
+                if keys.any(|key| deps.of_kind(key).is_some()) {
+                    return Err(unreadable());
+                }
+                continue;
+            };
+            let key = keys.next().filter(|key| !key.is_empty());
+            set.insert(key.ok_or_else(unreadable)?.to_owned());
+        }
+        Ok(deps)
+    }
+}
+
 fn declared(crate_dir: &str) -> Result<Dependencies, String> {
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join(crate_dir)
         .join("Cargo.toml");
     let text = std::fs::read_to_string(&manifest).map_err(|err| format!("{crate_dir}: {err}"))?;
-    let mut deps = Dependencies::default();
-    let mut section = String::new();
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some(header) = line.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
-            header.trim().clone_into(&mut section);
-            continue;
-        }
-        let set = match section.rsplit('.').next() {
-            Some("dependencies") => &mut deps.normal,
-            Some("dev-dependencies") => &mut deps.dev,
-            Some("build-dependencies") => &mut deps.build,
-            _ => continue,
-        };
-        let key = line
-            .split(['=', '.'])
-            .next()
-            .map(str::trim)
-            .filter(|key| !key.is_empty())
-            .ok_or_else(|| format!("{crate_dir}: unreadable dependency line {line:?}"))?;
-        set.insert(key.to_owned());
+    Dependencies::parse(&text).map_err(|err| format!("{crate_dir}: {err}"))
+}
+
+#[test]
+fn a_dependency_is_seen_in_every_form() {
+    let read = |manifest: &str| Dependencies::parse(manifest);
+    let one = |normal: &[&str], dev: &[&str], build: &[&str]| {
+        Ok(Dependencies {
+            normal: set(normal),
+            dev: set(dev),
+            build: set(build),
+        })
+    };
+    for manifest in [
+        "[dependencies]\na = \"1\"\n",
+        "[dependencies]\na.workspace = true\n",
+        "[dependencies.a]\nversion = \"1\"\npath = \"../a\"\n",
+        "[ dependencies . \"a\" ]\nversion = \"1\"\n",
+        "[target.'cfg(unix)'.dependencies]\na = \"1\"\n",
+        "[target.'cfg(unix)'.dependencies.a]\nversion = \"1\"\n",
+    ] {
+        assert_eq!(read(manifest), one(&["a"], &[], &[]), "{manifest}");
     }
-    Ok(deps)
+    let others = "[dev-dependencies.a]\nversion = \"1\"\n[build-dependencies.b]\npath = \"b\"\n";
+    assert_eq!(read(others), one(&[], &["a"], &["b"]));
+    for manifest in [
+        "dependencies.a = \"1\"\n",
+        "dependencies = { a = \"1\" }\n",
+        "[target.x86_64-pc-windows-msvc]\ndependencies.a = \"1\"\n",
+        "[dependencies] # shared\na = \"1\"\n",
+    ] {
+        assert!(read(manifest).is_err(), "{manifest}");
+    }
 }
 
 fn set(names: &[&str]) -> BTreeSet<String> {
