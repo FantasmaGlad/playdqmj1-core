@@ -228,8 +228,8 @@ impl Command {
                 length,
             } => {
                 if key > 0x7F {
-                    let value = i32::from(key);
-                    return Err(FormatError::InvalidArgument { code: 0, value });
+                    let value = i64::from(key);
+                    return Err(FormatError::InvalidArgument { code: key, value });
                 }
                 open(out, key, length);
                 out.push(velocity);
@@ -269,6 +269,25 @@ impl Command {
     }
 }
 
+impl Instruction {
+    pub(super) const fn target(&self) -> Option<u32> {
+        match self.command {
+            Command::OpenTrack { target, .. } | Command::Jump(target) | Command::Call(target) => {
+                Some(target)
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) const fn ends_its_track(&self) -> bool {
+        let leaves = matches!(
+            self.command,
+            Command::End | Command::Return | Command::Jump(_)
+        );
+        leaves && !self.conditional
+    }
+}
+
 const fn takes_an_argument(code: u8) -> bool {
     !matches!(code, OPEN_TRACK | JUMP | CALL | REPEAT | RETURN | END)
 }
@@ -294,7 +313,7 @@ fn write_one(
 
 fn write_address(code: u8, target: u32, out: &mut Vec<u8>) -> Result<(), FormatError> {
     if target > LARGEST_ADDRESS {
-        let value = target.cast_signed();
+        let value = i64::from(target);
         return Err(FormatError::InvalidArgument { code, value });
     }
     let [low, middle, high, _] = target.to_le_bytes();

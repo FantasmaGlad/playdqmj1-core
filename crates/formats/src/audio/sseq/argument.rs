@@ -72,7 +72,7 @@ impl<'a> Reader<'a> {
                 return Ok(value);
             }
         }
-        Err(FormatError::InvalidArgument { code, value })
+        Err(FormatError::LongLength { code })
     }
 
     pub fn argument(
@@ -141,9 +141,14 @@ impl Argument {
         out: &mut Vec<u8>,
     ) -> Result<(), FormatError> {
         match self {
-            Self::Value(value) => encoding
-                .write(value, out)
-                .ok_or(FormatError::InvalidArgument { code, value })?,
+            Self::Value(value) => {
+                encoding
+                    .write(value, out)
+                    .ok_or(FormatError::InvalidArgument {
+                        code,
+                        value: i64::from(value),
+                    })?
+            }
             Self::Random { low, high } => {
                 out.extend(low.to_le_bytes());
                 out.extend(high.to_le_bytes());

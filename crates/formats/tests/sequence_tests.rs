@@ -102,22 +102,73 @@ fn each_command_is_read_and_written_with_the_same_bytes() -> Result<(), FormatEr
     Ok(())
 }
 
+const CONTROLS: [(u8, Control, &[u8], i32); 26] = [
+    (0xC0, Control::Pan, &[0xFF], 255),
+    (0xC1, Control::Volume, &[0xFF], 255),
+    (0xC2, Control::PlayerVolume, &[0xFF], 255),
+    (0xC3, Control::Transpose, &[0xFF], -1),
+    (0xC4, Control::Bend, &[0xFF], -1),
+    (0xC5, Control::BendRange, &[0xFF], 255),
+    (0xC6, Control::Priority, &[0xFF], 255),
+    (0xC7, Control::NotesWait, &[0xFF], 255),
+    (0xC8, Control::Tie, &[0xFF], 255),
+    (0xC9, Control::PortamentoKey, &[0xFF], 255),
+    (0xCA, Control::ModulationDepth, &[0xFF], 255),
+    (0xCB, Control::ModulationSpeed, &[0xFF], 255),
+    (0xCC, Control::ModulationTarget, &[0xFF], 255),
+    (0xCD, Control::ModulationRange, &[0xFF], 255),
+    (0xCE, Control::Portamento, &[0xFF], 255),
+    (0xCF, Control::PortamentoTime, &[0xFF], 255),
+    (0xD0, Control::Attack, &[0xFF], 255),
+    (0xD1, Control::Decay, &[0xFF], 255),
+    (0xD2, Control::Sustain, &[0xFF], 255),
+    (0xD3, Control::Release, &[0xFF], 255),
+    (0xD4, Control::Repeat, &[0xFF], 255),
+    (0xD5, Control::Expression, &[0xFF], 255),
+    (0xD7, Control::Mute, &[0xFF], 255),
+    (0xE0, Control::ModulationDelay, &[0xFE, 0xFF], 65_534),
+    (0xE1, Control::Tempo, &[0xFE, 0xFF], 65_534),
+    (0xE3, Control::Sweep, &[0xFE, 0xFF], -2),
+];
+
+const OPERATIONS: [(u8, Operation); 13] = [
+    (0xB0, Operation::Assign),
+    (0xB1, Operation::Add),
+    (0xB2, Operation::Subtract),
+    (0xB3, Operation::Multiply),
+    (0xB4, Operation::Divide),
+    (0xB5, Operation::Shift),
+    (0xB6, Operation::Draw),
+    (0xB8, Operation::IsEqual),
+    (0xB9, Operation::IsAtLeast),
+    (0xBA, Operation::IsAbove),
+    (0xBB, Operation::IsAtMost),
+    (0xBC, Operation::IsBelow),
+    (0xBD, Operation::Differs),
+];
+
 #[test]
-fn every_code_of_a_control_and_of_an_operation_names_it() {
-    let controls = (0..=u8::MAX).filter_map(|code| Some((code, Control::from_code(code)?)));
-    let mut found = 0;
-    for (code, control) in controls {
+fn every_code_of_the_console_has_its_name_and_its_sign() -> Result<(), FormatError> {
+    for (code, control, argument, value) in CONTROLS {
+        let bytes = [&[code], argument].concat();
+        let expected = Instruction::from(set(control, value));
+        assert_eq!(read(&bytes)?, (expected, bytes.len()), "{code:#04x}");
         assert_eq!(control.code(), code);
-        found += 1;
     }
-    assert_eq!(found, 26);
-    let operations = (0..=u8::MAX).filter_map(|code| Some((code, Operation::from_code(code)?)));
-    let mut found = 0;
-    for (code, operation) in operations {
+    for (code, operation) in OPERATIONS {
+        let command = Command::Compute {
+            operation,
+            variable: 7,
+            value: Argument::Value(-2),
+        };
+        let expected = Instruction::from(command);
+        assert_eq!(read(&[code, 7, 0xFE, 0xFF])?, (expected, 4), "{code:#04x}");
         assert_eq!(operation.code(), code);
-        found += 1;
     }
-    assert_eq!(found, 13);
+    let named =
+        |code: &u8| Control::from_code(*code).is_some() || Operation::from_code(*code).is_some();
+    assert_eq!((0..=u8::MAX).filter(named).count(), 39);
+    Ok(())
 }
 
 #[test]
@@ -154,10 +205,10 @@ fn a_command_without_meaning_is_refused() {
 
 #[test]
 fn a_length_has_one_spelling_of_four_bytes_at_most() {
-    let refused = |value| Err(FormatError::InvalidArgument { code: 0x80, value });
-    assert_eq!(read(&[0x80, 0x80, 0x05]), refused(0));
+    let refused = Err(FormatError::LongLength { code: 0x80 });
+    assert_eq!(read(&[0x80, 0x80, 0x05]), refused);
     let too_long = [0x80, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F];
-    assert_eq!(read(&too_long), refused(LONGEST_LENGTH));
+    assert_eq!(read(&too_long), refused);
 }
 
 #[test]
@@ -169,13 +220,14 @@ fn a_value_that_does_not_fit_its_command_is_refused_and_writes_nothing() {
     };
     for (command, code, value) in [
         (wait(-1), 0x80, -1),
-        (wait(LONGEST_LENGTH + 1), 0x80, LONGEST_LENGTH + 1),
+        (wait(LONGEST_LENGTH + 1), 0x80, 0x1000_0000),
         (set(Control::Pan, 256), 0xC0, 256),
         (set(Control::Bend, 128), 0xC4, 128),
         (set(Control::Tempo, 65_536), 0xE1, 65_536),
         (set(Control::Sweep, -32_769), 0xE3, -32_769),
         (Command::Jump(0x0100_0000), 0x94, 0x0100_0000),
-        (note(128), 0, 128),
+        (note(128), 128, 128),
+        (Command::Jump(u32::MAX), 0x94, i64::from(u32::MAX)),
     ] {
         let mut out = vec![7];
         let refused = Err(FormatError::InvalidArgument { code, value });
@@ -196,6 +248,109 @@ fn a_script_keeps_its_reservation_its_places_and_its_padding() -> Result<(), For
     assert_eq!(Script::read(&[0xFF])?.to_bytecode()?, [0xFF, 0, 0, 0]);
     assert!(Script::read(&[0xFF, 0, 0]).is_err());
     assert!(Script::read(&[0xFF, 0xFF, 0, 1]).is_err());
+    Ok(())
+}
+
+fn script(instructions: &[(u32, Command)]) -> Script {
+    let instructions = instructions.iter();
+    Script {
+        reserved_tracks: None,
+        instructions: instructions.map(|(at, c)| (*at, (*c).into())).collect(),
+    }
+}
+
+#[test]
+fn a_command_that_moved_is_not_written_at_another_place() -> Result<(), FormatError> {
+    let mut song = Script::read(&[0x94, 4, 0, 0, 0x80, 48, 0xFF])?;
+    song.instructions
+        .insert(1, (4, set(Control::Tempo, 120).into()));
+    let moved = Err(FormatError::MisplacedCommand {
+        recorded: 4,
+        written: 7,
+    });
+    assert_eq!(song.to_bytecode(), moved);
+    let late = Err(FormatError::MisplacedCommand {
+        recorded: 3,
+        written: 0,
+    });
+    assert_eq!(script(&[(3, Command::End)]).to_bytecode(), late);
+    Ok(())
+}
+
+#[test]
+fn a_command_leads_to_the_start_of_a_command() {
+    let refused = |at, target| FormatError::UnknownTarget { at, target };
+    for command in [
+        Command::Jump(5),
+        Command::Call(1),
+        Command::Jump(0x00FF_FFFF),
+    ] {
+        let (Command::Jump(target) | Command::Call(target)) = command else {
+            unreachable!("the commands above have a target");
+        };
+        let song = script(&[(0, command), (4, Command::End)]);
+        assert_eq!(song.to_bytecode(), Err(refused(0, target)));
+    }
+    let opened = [0x93, 1, 6, 0, 0, 0xFF, 0x80, 1, 0xFF];
+    assert!(Script::read(&opened).is_ok());
+    let inside = [0x93, 1, 7, 0, 0, 0xFF, 0x80, 1, 0xFF];
+    assert_eq!(Script::read(&inside).err(), Some(refused(0, 7)));
+}
+
+#[test]
+fn a_sequence_does_not_run_into_its_padding() {
+    let refused = |commands| FormatError::UnendedSequence { commands };
+    let silent = Command::Note {
+        key: 0,
+        velocity: 0,
+        length: Argument::Value(0),
+    };
+    let after_the_end = script(&[(0, Command::End), (1, silent)]);
+    assert_eq!(after_the_end.to_bytecode(), Err(refused(2)));
+    assert_eq!(script(&[(0, wait(48))]).to_bytecode(), Err(refused(1)));
+    assert_eq!(Script::read(&[0x80, 48]).err(), Some(refused(1)));
+    assert_eq!(Script::read(&[0xA2, 0xFF]).err(), Some(refused(1)));
+    assert_eq!(Script::read(&[]).err(), Some(refused(0)));
+    for ending in [&[0xFF][..], &[0xFD], &[0x94, 0, 0, 0]] {
+        assert!(Script::read(ending).is_ok(), "{ending:02x?}");
+    }
+}
+
+#[test]
+fn a_reservation_cut_short_and_a_sequence_past_its_addresses_are_refused() {
+    for cut in [&[0xFE][..], &[0xFE, 1]] {
+        let refused = Err(FormatError::Truncated {
+            expected: 3,
+            actual: cut.len(),
+        });
+        assert_eq!(Script::read(cut), refused);
+    }
+    let mut longest = vec![0xFC; 1 << 24];
+    let last = longest.len() - 1;
+    longest[last] = 0xFF;
+    assert!(Script::read(&longest).is_ok());
+    longest.push(0xFF);
+    let refused = Err(FormatError::InvalidBlock {
+        format: "SSEQ",
+        offset: 0,
+        size: longest.len(),
+    });
+    assert_eq!(Script::read(&longest), refused);
+}
+
+#[test]
+fn a_file_is_written_around_its_commands() -> Result<(), FormatError> {
+    let bytecode = [0x80, 48, 0xFF, 0];
+    let file = Sseq::new(0x0102, &bytecode).to_bytes()?;
+    let expected = [
+        &b"SSEQ"[..],
+        &[0xFF, 0xFE, 2, 1, 32, 0, 0, 0, 16, 0, 1, 0],
+        b"DATA",
+        &[16, 0, 0, 0, 28, 0, 0, 0],
+        &bytecode,
+    ];
+    assert_eq!(file, expected.concat());
+    assert_eq!(Sseq::parse(&file)?, Sseq::new(0x0102, &bytecode));
     Ok(())
 }
 

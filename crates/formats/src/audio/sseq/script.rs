@@ -6,6 +6,7 @@ use crate::error::{FormatError, read_u16_le};
 const RESERVE_TRACKS: u8 = 0xFE;
 const RESERVATION_LEN: usize = 3;
 const ALIGNMENT: usize = 4;
+const LONGEST_BYTECODE: usize = 1 << 24;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Script {
@@ -33,7 +34,20 @@ impl Script {
     }
 
     pub fn read(bytecode: &[u8]) -> Result<Self, FormatError> {
+        if bytecode.len() > LONGEST_BYTECODE {
+            return Err(FormatError::InvalidBlock {
+                format: "SSEQ",
+                offset: 0,
+                size: bytecode.len(),
+            });
+        }
         let reserved_tracks = Self::reserved_tracks(bytecode);
+        if reserved_tracks.is_none() && bytecode.first() == Some(&RESERVE_TRACKS) {
+            return Err(FormatError::Truncated {
+                expected: RESERVATION_LEN,
+                actual: bytecode.len(),
+            });
+        }
         let mut at = Self::first_instruction(reserved_tracks);
         let mut instructions = Vec::new();
         while !is_padding(bytecode, at) {
@@ -46,10 +60,12 @@ impl Script {
             instructions.push((place, instruction));
             at += len;
         }
-        Ok(Self {
+        let script = Self {
             reserved_tracks,
             instructions,
-        })
+        };
+        script.check_flow()?;
+        Ok(script)
     }
 
     pub fn to_bytecode(&self) -> Result<Vec<u8>, FormatError> {
@@ -57,11 +73,39 @@ impl Script {
         if let Some(tracks) = self.reserved_tracks {
             out.extend(Self::reservation(tracks));
         }
-        for (_, instruction) in &self.instructions {
+        for (recorded, instruction) in &self.instructions {
+            if usize::try_from(*recorded) != Ok(out.len()) {
+                return Err(FormatError::MisplacedCommand {
+                    recorded: *recorded,
+                    written: out.len(),
+                });
+            }
             instruction.write(&mut out)?;
         }
+        self.check_flow()?;
         out.resize(out.len().next_multiple_of(ALIGNMENT), 0);
         Ok(out)
+    }
+
+    fn check_flow(&self) -> Result<(), FormatError> {
+        let last = self.instructions.last();
+        if !last.is_some_and(|(_, instruction)| instruction.ends_its_track()) {
+            return Err(FormatError::UnendedSequence {
+                commands: self.instructions.len(),
+            });
+        }
+        for (at, instruction) in &self.instructions {
+            let Some(target) = instruction.target() else {
+                continue;
+            };
+            let starts = self
+                .instructions
+                .binary_search_by_key(&target, |(at, _)| *at);
+            if starts.is_err() {
+                return Err(FormatError::UnknownTarget { at: *at, target });
+            }
+        }
+        Ok(())
     }
 }
 
