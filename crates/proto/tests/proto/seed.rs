@@ -1,4 +1,6 @@
-use playdqmj1_proto::{ProtoError, seed_commitment, turn_digest, turn_prng_words, verify_seed};
+use playdqmj1_proto::{
+    DigestKey, ProtoError, seed_commitment, turn_digest, turn_prng_words, verify_seed,
+};
 
 use crate::fixture::MATCH_ID;
 
@@ -6,6 +8,10 @@ const COMMITMENT: [u8; 32] = [
     0x69, 0x77, 0xf0, 0x0e, 0x35, 0x84, 0x39, 0x10, 0x1e, 0xbb, 0xef, 0x31, 0x91, 0x0e, 0xd1, 0x3d,
     0xb6, 0x67, 0xd5, 0x41, 0x1b, 0x72, 0xf5, 0x0f, 0xf6, 0x12, 0x54, 0xbb, 0x69, 0xf6, 0x84, 0xf0,
 ];
+
+fn key() -> DigestKey {
+    DigestKey(seed())
+}
 
 fn seed() -> [u8; 32] {
     core::array::from_fn(|index| index.to_le_bytes()[0])
@@ -61,21 +67,26 @@ fn turn_digests_match_the_frozen_bytes() {
         ),
     ];
     for (turn, state, digest) in frozen {
-        assert_eq!(turn_digest(&seed(), MATCH_ID, turn, state), digest);
+        assert_eq!(turn_digest(&key(), MATCH_ID, turn, state), digest);
     }
 }
 
 #[test]
-fn a_turn_digest_depends_on_the_seed_the_match_the_turn_and_the_state() {
-    let reference = turn_digest(&seed(), MATCH_ID, 1, 7);
-    let mut other = seed();
-    other[31] ^= 1;
+fn a_turn_digest_depends_on_the_key_the_match_the_turn_and_the_state() {
+    let reference = turn_digest(&key(), MATCH_ID, 1, 7);
+    let mut other = key();
+    other.0[31] ^= 1;
     for digest in [
         turn_digest(&other, MATCH_ID, 1, 7),
-        turn_digest(&seed(), MATCH_ID + 1, 1, 7),
-        turn_digest(&seed(), MATCH_ID, 2, 7),
-        turn_digest(&seed(), MATCH_ID, 1, 8),
+        turn_digest(&key(), MATCH_ID + 1, 1, 7),
+        turn_digest(&key(), MATCH_ID, 2, 7),
+        turn_digest(&key(), MATCH_ID, 1, 8),
     ] {
         assert_ne!(digest, reference);
     }
+}
+
+#[test]
+fn a_digest_key_is_never_printed() {
+    assert_eq!(format!("{:?}", key()), "DigestKey(..)");
 }

@@ -16,6 +16,7 @@ mod orders;
 mod seed;
 mod server;
 mod server_name;
+mod shown;
 mod sides;
 mod team;
 
@@ -47,14 +48,15 @@ pub use matches::{
 };
 pub use orders::OrderList;
 pub use seed::{
-    COMMITMENT_LEN, SEED_LEN, TURN_DIGEST_LEN, seed_commitment, seed_turn, turn_digest,
-    turn_prng_words, verify_seed,
+    COMMITMENT_LEN, DIGEST_KEY_LEN, DigestKey, SEED_LEN, TURN_DIGEST_LEN, seed_commitment,
+    seed_turn, turn_digest, turn_prng_words, verify_seed,
 };
 pub use server::{
     AuthAccepted, MAX_ROOM_PLAYERS, MAX_SERVER_PAYLOAD, Notice, NoticeKind, QueueStatus,
     RULES_DIGEST_LEN, RoomCreated, RoomStatus, ServerHello, ServerMessage,
 };
 pub use server_name::{MAX_SERVER_NAME_LEN, ServerName};
+pub use shown::ShownEvent;
 pub use sides::SPECTATOR_SIDE;
 pub use team::{MAX_SKILL_POINTS, MAX_STAT_VALUE, Team};
 

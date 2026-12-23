@@ -1,3 +1,5 @@
+use core::fmt;
+
 use playdqmj1_sim::{BattlePrng, BattleState, PrngState};
 use sha2::{Digest, Sha256};
 
@@ -5,11 +7,21 @@ use crate::error::ProtoError;
 
 pub const SEED_LEN: usize = 32;
 pub const COMMITMENT_LEN: usize = 32;
+pub const DIGEST_KEY_LEN: usize = 32;
 pub const TURN_DIGEST_LEN: usize = 8;
 
 const COMMITMENT_DOMAIN: &[u8] = b"playdqmj1-seed-v2";
 const TURN_DOMAIN: &[u8] = b"playdqmj1-turn-v2";
 const DIGEST_DOMAIN: &[u8] = b"playdqmj1-digest-v2";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct DigestKey(pub [u8; DIGEST_KEY_LEN]);
+
+impl fmt::Debug for DigestKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("DigestKey(..)")
+    }
+}
 
 pub fn seed_commitment(match_id: u64, seed: &[u8; SEED_LEN]) -> [u8; COMMITMENT_LEN] {
     let mut h = Sha256::new();
@@ -49,14 +61,14 @@ pub fn seed_turn(state: &mut BattleState, match_id: u64, seed: &[u8; SEED_LEN]) 
 }
 
 pub fn turn_digest(
-    seed: &[u8; SEED_LEN],
+    key: &DigestKey,
     match_id: u64,
     turn: u16,
     state_digest: u64,
 ) -> [u8; TURN_DIGEST_LEN] {
     let mut h = Sha256::new();
     h.update(DIGEST_DOMAIN);
-    h.update(seed);
+    h.update(key.0);
     h.update(match_id.to_le_bytes());
     h.update(turn.to_le_bytes());
     h.update(state_digest.to_le_bytes());

@@ -162,14 +162,25 @@ pub enum LogEvent {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Secret {
+    Event { owner: u8 },
+    Detail { owner: u8 },
+}
+
 impl LogEvent {
-    pub const fn secret_of(self) -> Option<u8> {
+    pub const fn secret_of(self) -> Option<Secret> {
         match self {
             Self::MpChanged {
                 target,
                 source: ChangeSource::Cost | ChangeSource::Trait,
                 ..
-            } => Some(target),
+            } => Some(Secret::Event { owner: target }),
+            Self::Healed { target, .. }
+            | Self::MpChanged {
+                target, delta: 0.., ..
+            } => Some(Secret::Detail { owner: target }),
+            Self::ItemUsed { actor, .. } => Some(Secret::Detail { owner: actor }),
             _ => None,
         }
     }

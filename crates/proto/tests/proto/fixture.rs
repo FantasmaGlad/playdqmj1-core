@@ -294,7 +294,7 @@ pub fn started(your_side: u8, board: &Board) -> Result<MatchStarted, ProtoError>
     })
 }
 
-pub const LOG: [LogEvent; 22] = [
+pub const LOG: [LogEvent; 25] = [
     LogEvent::ActionStarted {
         actor: 0,
         target: 4,
@@ -339,6 +339,21 @@ pub const LOG: [LogEvent; 22] = [
         target: 1,
         delta: -4,
         source: ChangeSource::Cost,
+    },
+    LogEvent::MpChanged {
+        target: 5,
+        delta: -9,
+        source: ChangeSource::Cost,
+    },
+    LogEvent::Healed {
+        target: 5,
+        amount: 87,
+        source: ChangeSource::Trait,
+    },
+    LogEvent::MpChanged {
+        target: 6,
+        delta: 119,
+        source: ChangeSource::Action,
     },
     LogEvent::Reflected { from: 4, onto: 0 },
     LogEvent::EffectGained {
@@ -503,7 +518,7 @@ fn match_messages() -> TestResult<Vec<ServerMessage<'static>>> {
         ServerMessage::TurnResolved(resolved(&player_board()?, &LOG)?),
         ServerMessage::TurnResolved(TurnResolved {
             next_deadline_ms: None,
-            ..resolved(&spectator_board()?, &[])?
+            ..resolved(&spectator_board()?, &LOG)?
         }),
         ServerMessage::MatchEnded(ENDED),
         ServerMessage::MatchEnded(CANCELLED),

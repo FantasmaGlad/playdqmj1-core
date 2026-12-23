@@ -6,6 +6,7 @@ use playdqmj1_sim::{
 use crate::codec::{Reader, Writer};
 use crate::error::ProtoError;
 use crate::orders::{read_action, write_action};
+use crate::shown::ShownEvent;
 use crate::sides::{check_item_slot, check_side, check_slot, winner_code, winner_from_code};
 
 pub const MAX_CHANCE_BP: u16 = 10_000;
@@ -31,6 +32,9 @@ const REVIVED: u8 = 15;
 const LEFT: u8 = 16;
 const TURN_ENDED: u8 = 17;
 const BATTLE_ENDED: u8 = 18;
+const HEALED_UNSAID: u8 = 19;
+const MP_RESTORED_UNSAID: u8 = 20;
+const ITEM_USED_UNSAID: u8 = 21;
 
 const TAG_SHIFT: u8 = 3;
 const SUBJECT_MASK: u8 = (1 << TAG_SHIFT) - 1;
@@ -46,7 +50,23 @@ const fn flag(set: bool) -> u8 {
     if set { FLAG } else { 0 }
 }
 
-pub(crate) fn write_event(w: &mut Writer<'_>, event: LogEvent) -> Result<(), ProtoError> {
+pub(crate) fn write_event(w: &mut Writer<'_>, event: ShownEvent) -> Result<(), ProtoError> {
+    let (tag, slot, code) = match event {
+        ShownEvent::Told(event) => return write_told(w, event),
+        ShownEvent::Healed { target, source } => {
+            (HEALED_UNSAID, check_slot(target)?, source.as_u8())
+        }
+        ShownEvent::MpRestored { target, source } => {
+            (MP_RESTORED_UNSAID, check_slot(target)?, source.as_u8())
+        }
+        ShownEvent::ItemUsed { actor, item_id } => {
+            (ITEM_USED_UNSAID, check_item_slot(actor)?, item_id)
+        }
+    };
+    w.write_slice(&[(tag << TAG_SHIFT) | slot, code])
+}
+
+fn write_told(w: &mut Writer<'_>, event: LogEvent) -> Result<(), ProtoError> {
     let (tag, subject) = event_head(event)?;
     w.write_u8((tag << TAG_SHIFT) | subject)?;
     write_event_body(w, event)
@@ -129,10 +149,28 @@ fn write_amount(w: &mut Writer<'_>, amount: [u8; 2], code: u8) -> Result<(), Pro
     w.write_u8(code)
 }
 
-pub(crate) fn read_event(r: &mut Reader<'_>) -> Result<LogEvent, ProtoError> {
+pub(crate) fn read_event(r: &mut Reader<'_>) -> Result<ShownEvent, ProtoError> {
     let head = r.read_u8()?;
     let subject = head & SUBJECT_MASK;
     match head >> TAG_SHIFT {
+        HEALED_UNSAID => Ok(ShownEvent::Healed {
+            target: check_slot(subject)?,
+            source: read_code(r, ChangeSource::from_raw)?,
+        }),
+        MP_RESTORED_UNSAID => Ok(ShownEvent::MpRestored {
+            target: check_slot(subject)?,
+            source: read_code(r, ChangeSource::from_raw)?,
+        }),
+        ITEM_USED_UNSAID => Ok(ShownEvent::ItemUsed {
+            actor: check_item_slot(subject)?,
+            item_id: r.read_u8()?,
+        }),
+        tag => read_told(r, tag, subject).map(ShownEvent::Told),
+    }
+}
+
+fn read_told(r: &mut Reader<'_>, tag: u8, subject: u8) -> Result<LogEvent, ProtoError> {
+    match tag {
         SIDE_EFFECT_CHANGED => {
             let packed = r.read_u8()?;
             Ok(LogEvent::SideEffectChanged {

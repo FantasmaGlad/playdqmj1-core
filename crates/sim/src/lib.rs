@@ -47,7 +47,7 @@ pub use fighter::MAX_TENSION;
 pub use prng::{AnsiLcg, BattlePrng, PrngState};
 pub use report::{
     BattleLog, BattleOrder, ChangeSource, LogEvent, LossCause, LostCause, MAX_LOG_EVENTS,
-    MissCause, SideEffect,
+    MissCause, Secret, SideEffect,
 };
 pub use roster::{
     FighterStats, MemberFault, MonsterOrigin, RosterError, RosterRules, RosterTables,
