@@ -34,6 +34,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "sequence_commands"
+path = "fuzz_targets/sequence_commands.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "save_slot"
 path = "fuzz_targets/save_slot.rs"
 test = false
