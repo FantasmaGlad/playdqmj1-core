@@ -6,9 +6,7 @@ use playdqmj1_formats::tables::monster::{
     BTL_ENMY_MAGIC, BattleEnemyTable, ENMY_KIND_MAGIC, MonsterSpeciesTable,
 };
 use playdqmj1_formats::tables::pattern::{MSTR_PTN_MAGIC, MasterPatternTable};
-use playdqmj1_sim::cast::{
-    BattleCast, BattleKind, CastError, DrawnTeam, Gender, LINKED_BATTLE_MUSIC, OpeningAilment,
-};
+use playdqmj1_sim::cast::{BattleCast, BattleKind, CastError, DrawnTeam, Gender, OpeningAilment};
 
 type Fault = Box<dyn std::error::Error>;
 
@@ -186,7 +184,6 @@ fn each_kind_of_battle_has_its_music() -> Result<(), Fault> {
         let team = DrawnTeam::new(&sheets)?;
         assert_eq!(KINDS.map(|kind| kind.music(&team)), expected, "{sheets:?}");
     }
-    assert_eq!(LINKED_BATTLE_MUSIC, 56);
     Ok(())
 }
 

@@ -2,6 +2,7 @@ use crate::error::FormatError;
 use crate::text::glyph::GLYPH_COUNT;
 
 pub const TEXT_END: u8 = 0xFF;
+pub(crate) const INSERT: u8 = 0xD0;
 
 const MAX_ARGUMENTS: usize = 2;
 
@@ -20,7 +21,6 @@ impl TextCommand {
     pub const NAME: u8 = 0xF0;
     pub const DELAY: u8 = 0xFA;
     pub const AWAIT_KEY: u8 = 0xFB;
-    pub const INSTANT: u8 = 0xFC;
     pub const CLEAR: u8 = 0xFD;
 
     pub const fn code(&self) -> u8 {
@@ -43,7 +43,7 @@ pub enum TextToken {
 
 pub(super) const fn argument_count(code: u8) -> usize {
     match code {
-        0xD0 | 0xE0 | 0xE5..=0xE7 | 0xF0 | 0xF9 => 1,
+        INSERT | 0xE0 | 0xE5..=0xE7 | 0xF0 | 0xF9 => 1,
         0xE8 | 0xF4 | 0xFA => 2,
         _ => 0,
     }
@@ -78,7 +78,7 @@ impl<'a> TextTokens<'a> {
         let mut arguments = [0; MAX_ARGUMENTS];
         arguments[..count].copy_from_slice(given);
         Ok(match code {
-            0xD0 => TextToken::Insert(arguments[0]),
+            INSERT => TextToken::Insert(arguments[0]),
             0xF5 => TextToken::PlayerName,
             0xFE => TextToken::LineBreak,
             _ => TextToken::Command(TextCommand { code, arguments }),

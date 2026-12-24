@@ -1,6 +1,5 @@
-use crate::text::token::argument_count;
+use crate::text::token::{INSERT, argument_count};
 
-const INSERT: u8 = 0xD0;
 const MAX_BRANCHES: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

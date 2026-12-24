@@ -7,8 +7,6 @@ use crate::skill::GROUP_WEAPONS;
 use crate::spec::MAX_KNOWN_SKILLS;
 use crate::state::{StatKind, side_of};
 
-const RESISTANT_TIER: u8 = 5;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Share {
     Tenth,
@@ -131,7 +129,7 @@ impl Engine<'_, '_> {
             Fact::Knows(skills) => knows_one_of(fighter, skills),
             Fact::Ignores(skills) => !knows_one_of(fighter, skills),
             Fact::TierUnder(tier) => fighter.resistance(query.skill.element) < tier,
-            Fact::Unaffected => fighter.resistance(query.skill.element) >= RESISTANT_TIER,
+            Fact::Unaffected => fighter.resists(query.skill.element),
             Fact::Unsealed => !self.state.sides[side_of(slot)].sealed,
             Fact::SideTouched => {
                 let side = &self.state.sides[side_of(slot)];
