@@ -1,8 +1,7 @@
 use crate::error::FormatError;
 use crate::interface::image::{TILE_BYTES, TileImage};
-use crate::text::GLYPH_COUNT;
+use crate::text::{GLYPH_COUNT, INSERT};
 
-const INSERT: u8 = 0xD0;
 const INSERT_WIDTH: u8 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -6,6 +6,8 @@ use crate::state::{RESISTANCE_COUNT, StatKind};
 
 pub const MAX_TENSION: u8 = 4;
 pub(crate) const MAX_ATTRIBUTE: u16 = 999;
+const RESISTANT_TIER: u8 = 5;
+const BREATH_ELEMENTS: [u8; 2] = [11, 12];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[repr(u8)]
@@ -143,6 +145,14 @@ impl Fighter {
             .get(usize::from(element))
             .copied()
             .unwrap_or(0)
+    }
+
+    pub fn resists(&self, element: u8) -> bool {
+        self.resistance(element) >= RESISTANT_TIER
+    }
+
+    pub fn breath_tiers(&self) -> [i32; 2] {
+        BREATH_ELEMENTS.map(|element| i32::from(self.resistance(element)))
     }
 
     pub fn missing_hp(&self) -> i32 {

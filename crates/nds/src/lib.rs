@@ -23,7 +23,7 @@ pub use fpk::{FpkArchive, FpkEntry};
 pub use header::{BinarySection, Header, TableRange};
 pub use index::{HEADER_READ_LEN, RomIndex, RomLayout, RomTables};
 pub use nitrofs::{FatEntry, NitroEntry, NitroFs, NitroIndex};
-pub use overlay::{OverlayEntry, parse_overlay_entries, parse_overlay_table};
+pub use overlay::{OverlayEntry, parse_overlay_entries};
 pub use pack::SubPack;
 pub use region::{
     Arm9Table, BattleTables, Language, OverlayTable, REGION_PROFILES, Region, RegionProfile,

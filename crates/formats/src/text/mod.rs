@@ -12,6 +12,7 @@ use crate::error::FormatError;
 pub use glyph::{GLYPH_COUNT, decode_char, encode_char};
 pub use insert::TextInsert;
 pub use section::{MAX_SECTIONS, MessageSections};
+pub(crate) use token::INSERT;
 pub use token::{TEXT_END, TextCommand, TextToken, TextTokens};
 
 pub const MAX_MESSAGES: usize = 16_384;
