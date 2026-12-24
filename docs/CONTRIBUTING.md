@@ -25,7 +25,11 @@ cargo deny check
 
 `test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh), given the folder `fuzz/corpus`, runs the inputs that `cargo fuzz` kept again in WebAssembly.
 
-A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event.
+A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event. New lines may be added, but a line that changes or leaves needs a new `PROTO_VERSION`. A change to [observed.txt](../crates/sim/tests/battle/observed.txt), the course of the test battles, needs a new `RULES_VERSION` and its line in [versions.txt](../crates/sim/tests/battle/versions.txt). `frozen.sh` compares both with an earlier commit:
+
+```bash
+.github/scripts/frozen.sh origin/main
+```
 
 The remaining tests need a European ROM and a Japanese ROM of your own, and the teams that the original game accepts. A checkout of [playdqmj1-reverse](https://github.com/FantasmaGlad/playdqmj1-reverse) beside this one writes these teams. The paths of the ROMs and of the teams are absolute:
 
@@ -40,7 +44,7 @@ cargo test --workspace --locked --release -- --include-ignored
 
 ## Consumers
 
-The repositories of [consumers.json](../.github/consumers.json) are compiled and tested against each pull request, here in an empty folder:
+The repositories of [consumers.json](../.github/consumers.json) are compiled and tested against each pull request and each commit of `main`, here in an empty folder:
 
 ```bash
 .github/scripts/consumers.sh /tmp/consumers
