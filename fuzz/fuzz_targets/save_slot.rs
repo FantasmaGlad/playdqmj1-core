@@ -23,8 +23,9 @@ fn check_round_trip(bytes: &[u8], slot: &SaveSlot) {
     refreshed.refresh_checksum();
     assert_eq!(&refreshed, slot);
     let time = slot.header.play_time();
-    let bits = u32::from(time.hours) << 12 | u32::from(time.minutes) << 6 | u32::from(time.seconds);
-    assert_eq!(bits, slot.header.play_time_bits & 0x3_FFFF);
+    let clock = u32::from(time.minutes) << 12 | u32::from(time.seconds) << 6;
+    let bits = u32::from(time.hours) << 18 | clock | u32::from(time.frames);
+    assert_eq!(bits, slot.header.play_time_bits);
     black_box(decode_save_text(&slot.payload[..64]));
 }
 

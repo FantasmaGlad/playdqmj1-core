@@ -9,11 +9,12 @@ pub const SAVE_VERSION: u32 = 0x0001_0200;
 pub const SAVE_SLOT_SIZE: usize = 0xA644;
 pub const SAVE_SLOT_SIZE_U32: u32 = 0xA644;
 pub const SAVE_FLASH_SIZE: usize = 0x40000;
-pub const SAVE_SECTOR_STRIDE: usize = 0x10000;
-const SLOT_ALIGNMENT: usize = 0x100;
+const FLASH_PAGE_SIZE: usize = 0x100;
+pub const SAVE_SLOT_STRIDE: usize = SAVE_SLOT_SIZE.next_multiple_of(FLASH_PAGE_SIZE);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlayTime {
+    pub frames: u8,
     pub seconds: u8,
     pub minutes: u8,
     pub hours: u16,
@@ -72,9 +73,10 @@ impl SaveHeader {
 
     pub fn play_time(&self) -> PlayTime {
         PlayTime {
-            seconds: (self.play_time_bits & 0x3F) as u8,
-            minutes: ((self.play_time_bits >> 6) & 0x3F) as u8,
-            hours: ((self.play_time_bits >> 12) & 0x3F) as u16,
+            frames: (self.play_time_bits & 0x3F) as u8,
+            seconds: ((self.play_time_bits >> 6) & 0x3F) as u8,
+            minutes: ((self.play_time_bits >> 12) & 0x3F) as u8,
+            hours: (self.play_time_bits >> 18) as u16,
         }
     }
 }
@@ -225,12 +227,12 @@ impl SaveImage {
         let mut found = Vec::new();
         let mut offset = 0usize;
         while offset + SAVE_SLOT_SIZE <= self.raw.len() {
-            let mut advance = SLOT_ALIGNMENT;
+            let mut advance = FLASH_PAGE_SIZE;
             if self.raw[offset..offset + 4] == SAVE_MAGIC
                 && let Ok(slot) = SaveSlot::parse(&self.raw[offset..offset + SAVE_SLOT_SIZE])
             {
                 found.push((offset, slot));
-                advance = SAVE_SLOT_SIZE.next_multiple_of(SLOT_ALIGNMENT);
+                advance = SAVE_SLOT_STRIDE;
             }
             offset += advance;
         }

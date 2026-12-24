@@ -115,16 +115,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Install the packages that the consumer needs
-        if: github.event_name != 'push' && matrix.packages != ''
         env:
           PACKAGES: ${{ matrix.packages }}
         run: |
           set -euo pipefail
           read -ra packages <<< "$PACKAGES"
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq "${packages[@]}"
+          if [ "${#packages[@]}" != 0 ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "${packages[@]}"
+          fi
       - name: Check the consumer against this revision
-        if: github.event_name != 'push'
         env:
           REPOSITORY: ${{ matrix.repository }}
         run: .github/scripts/consumers.sh "$RUNNER_TEMP/consumers" "$REPOSITORY"
@@ -204,6 +204,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Check workflow syntax and security
         run: |
           set -euo pipefail
@@ -227,6 +228,10 @@ jobs:
         run: .github/scripts/mirror-test.sh
       - name: Test the check of the consumers
         run: .github/scripts/consumers-test.sh
+      - name: Test the check of the frozen frames and rules
+        run: .github/scripts/frozen-test.sh
+      - name: Check the frozen frames and rules
+        run: .github/scripts/frozen.sh HEAD^
 
   codeql:
     name: CodeQL (${{ matrix.language }})

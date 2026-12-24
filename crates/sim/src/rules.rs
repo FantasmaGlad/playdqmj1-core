@@ -40,6 +40,8 @@ pub(crate) struct Item {
     pub use_up_chance: u8,
 }
 
+pub const RULES_VERSION: u16 = 2;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BattleRules<'a> {
     damage: DamageTable<'a>,
