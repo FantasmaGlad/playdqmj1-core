@@ -1,12 +1,12 @@
 use playdqmj1_save::{
-    SAVE_FLASH_SIZE, SAVE_SECTOR_STRIDE, SAVE_SLOT_SIZE, SaveError, SaveImage, SaveSlot,
+    PlayTime, SAVE_FLASH_SIZE, SAVE_SLOT_SIZE, SAVE_SLOT_STRIDE, SaveError, SaveImage, SaveSlot,
     compute_slot_checksum,
 };
 
 #[test]
 fn round_trips_save_slot_and_flash_image() -> Result<(), SaveError> {
     let mut slot = SaveSlot::empty();
-    slot.header.play_time_bits = 0x2D | (0x20 << 6) | (0x0C << 12);
+    slot.header.play_time_bits = 0x4900;
     slot.payload[0..4].copy_from_slice(&0x1234_5678u32.to_le_bytes());
     slot.payload[4..8].copy_from_slice(&0x0000_0001u32.to_le_bytes());
     slot.refresh_checksum();
@@ -16,20 +16,50 @@ fn round_trips_save_slot_and_flash_image() -> Result<(), SaveError> {
     assert_eq!(encoded.len(), SAVE_SLOT_SIZE);
     let parsed = SaveSlot::parse(&encoded)?;
     assert_eq!(parsed, slot);
-    let pt = parsed.header.play_time();
-    assert_eq!((pt.hours, pt.minutes, pt.seconds), (12, 32, 45));
 
     let mut image = SaveImage::blank_flash();
     assert_eq!(image.as_bytes().len(), SAVE_FLASH_SIZE);
     image.write_slot_at(0, &slot)?;
-    image.write_slot_at(SAVE_SECTOR_STRIDE, &slot)?;
+    image.write_slot_at(SAVE_SLOT_STRIDE, &slot)?;
     let reloaded = SaveImage::parse(image.as_bytes())?;
     let valid = reloaded.find_valid_slots();
     assert_eq!(valid.len(), 2);
     assert_eq!(valid[0].0, 0);
-    assert_eq!(valid[1].0, SAVE_SECTOR_STRIDE);
+    assert_eq!(valid[1].0, SAVE_SLOT_STRIDE);
     assert_eq!(valid[0].1, slot);
     Ok(())
+}
+
+#[test]
+fn slots_follow_each_other_at_the_next_flash_page() -> Result<(), SaveError> {
+    assert_eq!(SAVE_SLOT_STRIDE, 0xA700);
+    let mut image = SaveImage::blank_flash();
+    let slots = SAVE_FLASH_SIZE / SAVE_SLOT_STRIDE;
+    for index in 0..slots {
+        image.write_slot_at(index * SAVE_SLOT_STRIDE, &SaveSlot::empty())?;
+    }
+    let offsets = [0, 0xA700, 0x14E00, 0x1F500, 0x29C00, 0x34300];
+    assert_eq!(slot_offsets(image.as_bytes())?, offsets);
+    Ok(())
+}
+
+#[test]
+fn the_play_time_counts_frames_then_seconds_minutes_and_hours() {
+    let read = |bits| {
+        let mut slot = SaveSlot::empty();
+        slot.header.play_time_bits = bits;
+        slot.header.play_time()
+    };
+    let time = |hours, minutes, seconds, frames| PlayTime {
+        frames,
+        seconds,
+        minutes,
+        hours,
+    };
+    assert_eq!(read(0x4900), time(0, 4, 36, 0));
+    let last = 9_999 << 18 | 0x3B << 12 | 0x3B << 6 | 0x3B;
+    assert_eq!(read(last), time(9_999, 59, 59, 59));
+    assert_eq!(read(u32::MAX), time(0x3FFF, 63, 63, 63));
 }
 
 #[test]
