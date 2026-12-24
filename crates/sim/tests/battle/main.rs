@@ -10,5 +10,6 @@ mod rules;
 mod scenes;
 mod scouting;
 mod script;
+mod versions;
 mod views;
 mod walks;

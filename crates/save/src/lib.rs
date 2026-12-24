@@ -12,6 +12,6 @@ pub use checksum::{
 pub use error::SaveError;
 pub use playdqmj1_formats::decode_string as decode_save_text;
 pub use slot::{
-    PlayTime, SAVE_FLASH_SIZE, SAVE_MAGIC, SAVE_SECTOR_STRIDE, SAVE_SLOT_SIZE, SAVE_VERSION,
+    PlayTime, SAVE_FLASH_SIZE, SAVE_MAGIC, SAVE_SLOT_SIZE, SAVE_SLOT_STRIDE, SAVE_VERSION,
     SaveHeader, SaveImage, SaveSlot,
 };
