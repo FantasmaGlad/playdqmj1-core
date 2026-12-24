@@ -16,10 +16,8 @@ use crate::spec::Traits;
 use crate::state::{StatKind, side_of};
 
 const MAX_KEYS: usize = 4;
-const RESISTANT_TIER: u8 = 5;
 const LOWEST_STAGE: i8 = -2;
 const HIGHEST_STAGE: i8 = 2;
-const BREATH_ELEMENTS: [u8; 2] = [11, 12];
 const DRAIN_MARGIN: i32 = 5;
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -250,11 +248,11 @@ impl Engine<'_, '_> {
 
     fn meets_need(&self, need: Need, candidate: &Candidate<'_>) -> Result<bool, SimError> {
         let fighter = self.fighter(candidate.slot);
-        let tier = fighter.resistance(candidate.skill.element);
+        let resists = fighter.resists(candidate.skill.element);
         let stage = |stat| fighter.stages.get(stat).level;
         Ok(match need {
-            Need::Affected => tier < RESISTANT_TIER,
-            Need::Unaffected => tier >= RESISTANT_TIER,
+            Need::Affected => !resists,
+            Need::Unaffected => resists,
             Need::Soft => is_soft(fighter),
             Need::Mana => fighter.mp != 0,
             Need::Raisable(stat) => stage(stat) < HIGHEST_STAGE,
@@ -299,8 +297,8 @@ impl Engine<'_, '_> {
         let fighter = self.fighter(candidate.slot);
         let raw = i32::from(fighter.hp) - candidate.outlook.most;
         let twice_defense = Gauge::Defense.of(fighter) * 2;
-        let breaths = BREATH_ELEMENTS.map(|element| i32::from(fighter.resistance(element)));
-        let (mildest, worst) = (breaths[0].min(breaths[1]), breaths[0].max(breaths[1]));
+        let [first, second] = fighter.breath_tiers();
+        let (mildest, worst) = (first.min(second), first.max(second));
         Ok(match term {
             Term::Of(gauge) => gauge.of(fighter),
             Term::Twice(first, second) => first.of(fighter) * 2 + second.of(fighter),

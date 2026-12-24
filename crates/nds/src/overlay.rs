@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 
-use crate::error::{NdsError, read_u32_le, slice_range};
+use crate::error::{NdsError, read_u32_le};
 use crate::header::TableRange;
 use crate::nitrofs::NitroIndex;
 use crate::region::OverlayTable;
@@ -57,18 +57,6 @@ impl OverlayTable {
             _ => Err(outside),
         }
     }
-}
-
-pub fn parse_overlay_table(
-    rom: &[u8],
-    range: TableRange,
-    fat_count: usize,
-) -> Result<Vec<OverlayEntry>, NdsError> {
-    if range.size == 0 {
-        return Ok(Vec::new());
-    }
-    let table = slice_range(rom, "overlay", range.offset as usize, range.size as usize)?;
-    parse_overlay_entries(table, fat_count)
 }
 
 pub fn parse_overlay_entries(

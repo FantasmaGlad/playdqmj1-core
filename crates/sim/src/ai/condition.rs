@@ -13,7 +13,6 @@ use crate::skill::Skill;
 use crate::state::{BattleMode, side_of};
 
 const SLIP_CHANCE: u32 = 10;
-const BREATH_ELEMENTS: [u8; 2] = [11, 12];
 const RESISTED_ELEMENTS: core::ops::RangeInclusive<u8> = 1..=30;
 const BREATH_SKILLS: core::ops::RangeInclusive<u8> = 72..=79;
 const BREATHLESS_SKILLS: [u8; 12] = [75, 79, 102, 103, 125, 128, 131, 134, 137, 140, 143, 146];
@@ -222,12 +221,7 @@ impl Engine<'_, '_> {
     fn resists(&self, condition: Condition, query: &Query) -> bool {
         let (allies, foes) = (self.allies_of(query.slot), self.foes_of(query.slot));
         let tier = |slot: u8, element: u8| i32::from(self.fighter(slot).resistance(element));
-        let breaths = |slot| {
-            BREATH_ELEMENTS
-                .map(|element| tier(slot, element))
-                .iter()
-                .sum()
-        };
+        let breaths = |slot| self.fighter(slot).breath_tiers().iter().sum();
         let total = |slots: Slots, value: &dyn Fn(u8) -> i32| slots.iter().map(value).sum::<i32>();
         let mean = |slots: Slots, value: &dyn Fn(u8) -> i32| {
             let count = i32::try_from(slots.as_slice().len()).unwrap_or(0);
