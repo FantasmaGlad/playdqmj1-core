@@ -254,20 +254,20 @@ check_reach() {
   write_list "$(entry remote null "$testing")" "$client"
   check "a download that fails is neither a break nor a success" 3 \
     "playdqmj1-remote: cargo cannot download what it needs, nothing is proved" "not to accept the break" "playdqmj1-client: passes"
-  write_list "$(entry studio null "$testing" false)" "$client"
+  write_list "$(entry music null "$testing" false)" "$client"
   check "an optional repository that cannot be read is an error" 3 \
-    "playdqmj1-studio: the repository cannot be read, nothing is proved" "playdqmj1-client: passes"
-  git init --quiet --initial-branch main "$origin/playdqmj1-studio"
-  check "an optional repository without main is skipped" 0 "playdqmj1-studio: has no main branch yet, nothing to check"
-  write_list "$(entry studio null "$testing")" "$client"
-  check "a required repository without main is an error" 3 "playdqmj1-studio: it has no main branch, nothing is proved"
-  consumer studio '#[test] fn studio() { assert_eq!(playdqmj1_core::server(), 1); }'
-  publish studio
+    "playdqmj1-music: the repository cannot be read, nothing is proved" "playdqmj1-client: passes"
+  git init --quiet --initial-branch main "$origin/playdqmj1-music"
+  check "an optional repository without main is skipped" 0 "playdqmj1-music: has no main branch yet, nothing to check"
+  write_list "$(entry music null "$testing")" "$client"
+  check "a required repository without main is an error" 3 "playdqmj1-music: it has no main branch, nothing is proved"
+  consumer music '#[test] fn music() { assert_eq!(playdqmj1_core::server(), 1); }'
+  publish music
   write_library 0.1.0 "$changed"
-  write_list "$(entry studio null "$testing" false)"
-  check "an optional repository with main is checked" 1 "playdqmj1-studio: fails against this revision"
+  write_list "$(entry music null "$testing" false)"
+  check "an optional repository with main is checked" 1 "playdqmj1-music: fails against this revision"
   write_library 0.1.0 "$intact"
-  write_list "$(entry studio null "$testing" '"no"')"
+  write_list "$(entry music null "$testing" '"no"')"
   check "a list that does not say whether a repository is required is refused" 2 "consumers.json is malformed"
   consumer twice 'pub use playdqmj1_core::server;'
   publish twice
