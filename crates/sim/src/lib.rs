@@ -58,7 +58,7 @@ pub use roster::{
     FighterStats, MemberFault, MonsterOrigin, RosterError, RosterRules, RosterTables,
     SKILL_GROUP_COUNT, SkillGroup, TeamMember, TeamRefusal,
 };
-pub use rules::BattleRules;
+pub use rules::{BattleRules, RULES_VERSION};
 pub use scout::{
     SCOUT_MAX_BP, ScoutOdds, ScoutResult, ScoutTarget, apply_scout_curve,
     eval_scout_contribution_bp, resolve_scout_attempt, roll_scout_success,
