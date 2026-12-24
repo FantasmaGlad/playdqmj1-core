@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+shopt -s inherit_errexit
 
 if [ "$#" -ne 1 ]; then
   echo "usage: frozen.sh <commit before the change>" >&2
   exit 2
 fi
 
-base=$(git rev-parse --verify "$1^{commit}")
+base=$(git merge-base "$1" HEAD)
 cd "$(git rev-parse --show-toplevel)"
 FRAMES=(crates/proto/tests/proto/vectors.txt crates/proto/tests/proto/tags.txt)
 RULES=crates/sim/tests/battle/versions.txt
@@ -25,23 +26,23 @@ protocol() {
   echo "$version"
 }
 
-lost_lines() {
-  local removed
+changes() {
+  local counts
   git cat-file -e "HEAD:$1" || { echo "ERROR: $1 is missing" >&2; exit 2; }
-  removed=$(git diff --no-ext-diff --no-renames --numstat "$base" HEAD -- "$1" | cut -f 2)
-  echo "${removed:-0}"
+  counts=$(git diff --no-ext-diff --no-renames --numstat "$base" HEAD -- "$1")
+  cut -f 1,2 <<< "${counts:-0	0}"
 }
 
 before=$(protocol "$base")
 after=$(protocol HEAD)
 [ "$after" -ge "$before" ] || fail "PROTO_VERSION goes back from $before to $after"
 for file in "${FRAMES[@]}"; do
-  lost=$(lost_lines "$file")
-  if [ "$lost" != 0 ] && [ "$after" = "$before" ]; then
-    fail "$file changes or removes $lost lines while PROTO_VERSION stays $after"
+  counts=$(changes "$file")
+  if [ "$counts" != "0	0" ] && [ "$after" = "$before" ]; then
+    fail "$file changes (${counts/	/ lines added, } removed) while PROTO_VERSION stays $after"
   fi
 done
-lost=$(lost_lines "$RULES")
+lost=$(changes "$RULES" | cut -f 2)
 [ "$lost" = 0 ] || fail "$RULES changes or removes $lost lines, a new version of the rules adds one"
 [ "$failures" = 0 ] || exit 1
 echo "OK: frames and rules since $base"

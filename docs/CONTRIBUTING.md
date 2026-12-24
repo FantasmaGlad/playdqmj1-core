@@ -25,7 +25,7 @@ cargo deny check
 
 `test-wasm.sh` needs Node.js. A reader of files or messages also has a fuzz target in `fuzz/`. [replay.sh](../fuzz/replay/replay.sh), given the folder `fuzz/corpus`, runs the inputs that `cargo fuzz` kept again in WebAssembly.
 
-A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event. New lines may be added, but a line that changes or leaves needs a new `PROTO_VERSION`. A change to [observed.txt](../crates/sim/tests/battle/observed.txt), the course of the test battles, needs a new `RULES_VERSION` and its line in [versions.txt](../crates/sim/tests/battle/versions.txt). `frozen.sh` compares both with an earlier commit:
+A change to a message of the protocol updates [vectors.txt](../crates/proto/tests/proto/vectors.txt), one frame of each message, and [tags.txt](../crates/proto/tests/proto/tags.txt), the tag of each event. Any line added, changed or removed needs a new `PROTO_VERSION`: a client refuses a message that it does not know. A change to [observed.txt](../crates/sim/tests/battle/observed.txt), the course of the test battles, needs a new `RULES_VERSION` and its line in [versions.txt](../crates/sim/tests/battle/versions.txt). A rule that no test battle reaches changes neither: add a battle that shows it. `frozen.sh` compares both with the commit where the branch starts:
 
 ```bash
 .github/scripts/frozen.sh origin/main

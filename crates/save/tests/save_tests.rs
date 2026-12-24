@@ -40,6 +40,10 @@ fn slots_follow_each_other_at_the_next_flash_page() -> Result<(), SaveError> {
     }
     let offsets = [0, 0xA700, 0x14E00, 0x1F500, 0x29C00, 0x34300];
     assert_eq!(slot_offsets(image.as_bytes())?, offsets);
+
+    let mut played = SaveImage::blank_flash();
+    played.write_slot_at(SAVE_SLOT_STRIDE, &SaveSlot::empty())?;
+    assert_eq!(slot_offsets(played.as_bytes())?, [0xA700]);
     Ok(())
 }
 
