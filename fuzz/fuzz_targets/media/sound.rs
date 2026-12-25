@@ -1,10 +1,10 @@
 use super::container::{Damage, Seeds, header, len_u16, len_u32, sized_block};
 use playdqmj1_core::formats::audio::DATA_MAGIC;
 use playdqmj1_core::formats::audio::sbnk::{
-    DRUM_SET_KIND, Instrument, KEY_SPLIT_KIND, KEY_SPLIT_REGIONS, SBNK_MAGIC, Sbnk,
+    DRUM_SET_KIND, Instrument, InstrumentBank, KEY_SPLIT_KIND, KEY_SPLIT_REGIONS, SBNK_MAGIC, Sbnk,
 };
 use playdqmj1_core::formats::audio::sseq::{SSEQ_MAGIC, Sseq};
-use playdqmj1_core::formats::audio::swar::{SWAR_MAGIC, Swar};
+use playdqmj1_core::formats::audio::swar::{SWAR_MAGIC, Swar, Swav};
 use playdqmj1_core::formats::audio::wave::{ADPCM_HEADER_LEN, decode_wave};
 
 const TABLE_START: usize = 60;
@@ -71,6 +71,51 @@ fn check_instrument(parsed: &Instrument, body: &[u8], patches: usize) {
     );
 }
 
+fn rewrite_bank(bank: &Sbnk<'_>) -> bool {
+    let records = bank.instruments().iter();
+    let read: Vec<_> = records
+        .map(|record| record.and_then(|r| r.instrument().ok()))
+        .collect();
+    let bank = InstrumentBank {
+        version: bank.version,
+        instruments: &read,
+    };
+    let Ok(bytes) = bank.to_bytes() else {
+        return false;
+    };
+    let Ok(written) = Sbnk::parse(&bytes) else {
+        panic!("a bank that was written is not read: {bank:?}");
+    };
+    assert_eq!(written.version, bank.version);
+    let records = written.instruments().iter();
+    let again: Result<Vec<_>, _> = records
+        .map(|record| record.map(|r| r.instrument()).transpose())
+        .collect();
+    assert_eq!(again.as_ref(), Ok(&read));
+    true
+}
+
+fn is_playable(patch: &[u8]) -> bool {
+    match patch[0] {
+        1 => u16::from_le_bytes([patch[4], patch[5]]) < 4,
+        0 | 2 | 3 | 5 => true,
+        _ => false,
+    }
+}
+
+fn is_writable((kind, body, _): &(u8, Vec<u8>, usize)) -> bool {
+    let start = match *kind {
+        DRUM_SET_KIND => 2,
+        KEY_SPLIT_KIND => KEY_SPLIT_REGIONS,
+        kind => return is_playable(&[&[kind, 0][..], body].concat()),
+    };
+    body[start..]
+        .as_chunks::<12>()
+        .0
+        .iter()
+        .all(|patch| is_playable(patch))
+}
+
 pub fn fuzz_bank(damage: Damage<'_>, mut seeds: Seeds<'_>) {
     let built: Vec<_> = (0..seeds.count(4))
         .map(|_| instrument(&mut seeds))
@@ -98,7 +143,11 @@ pub fn fuzz_bank(damage: Damage<'_>, mut seeds: Seeds<'_>) {
         }
         other => panic!("a complete bank was misread: {other:?}"),
     }
+    if let Ok(bank) = Sbnk::parse(&bytes) {
+        assert_eq!(rewrite_bank(&bank), built.iter().all(is_writable));
+    }
     if let Ok(bank) = Sbnk::parse(&damage.apply(bytes)) {
+        rewrite_bank(&bank);
         for instrument in bank.instruments().iter().flatten().map(|r| r.instrument()) {
             let _ = instrument.map(|i| i.resolve(seeds.byte()).copied());
         }
@@ -114,6 +163,28 @@ fn wave(seeds: &mut Seeds<'_>) -> Vec<u8> {
     out.extend_from_slice(&samples);
     out[14] = samples[2] % 89;
     out
+}
+
+fn rewrite_waves(archive: &Swar<'_>) -> bool {
+    let Ok(bytes) = archive.to_bytes() else {
+        return false;
+    };
+    assert_eq!(Swar::parse(&bytes).as_ref(), Ok(archive));
+    archive
+        .waves()
+        .iter()
+        .for_each(|wave| assert!(decode_wave(wave).is_ok()));
+    true
+}
+
+fn with_its_length<'a>(wave: &Swav<'a>) -> Swav<'a> {
+    let words = u32::try_from(wave.samples.len() / 4).unwrap_or(u32::MAX);
+    let loop_start = 1 + u32::from(wave.loop_start) % (words - 1).max(1);
+    Swav {
+        loop_start: u16::try_from(loop_start).unwrap_or(u16::MAX),
+        non_loop_len: words.saturating_sub(loop_start),
+        ..*wave
+    }
 }
 
 pub fn fuzz_waves(damage: Damage<'_>, mut seeds: Seeds<'_>) {
@@ -142,7 +213,13 @@ pub fn fuzz_waves(damage: Damage<'_>, mut seeds: Seeds<'_>) {
         }
         Err(err) => panic!("a complete wave archive was refused: {err}"),
     }
+    if let Ok(archive) = Swar::parse(&bytes) {
+        let waves = archive.waves().iter().map(with_its_length).collect();
+        let playable = built.iter().all(|wave| wave.len() >= 12 + 16);
+        assert_eq!(rewrite_waves(&Swar::new(archive.version, waves)), playable);
+    }
     if let Ok(archive) = Swar::parse(&damage.apply(bytes)) {
+        rewrite_waves(&archive);
         for swav in archive.waves() {
             let _ = decode_wave(swav);
         }

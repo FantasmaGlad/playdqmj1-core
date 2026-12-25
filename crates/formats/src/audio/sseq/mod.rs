@@ -10,13 +10,11 @@ pub use script::Script;
 
 use alloc::vec::Vec;
 
-use crate::audio::DATA_MAGIC;
+use crate::audio::{DATA_MAGIC, FileLen, data_file, word};
 use crate::error::{FormatError, read_u32_le};
-use crate::nitro::{NITRO_BOM, NITRO_HEADER_LEN, NitroHeader};
+use crate::nitro::{NITRO_HEADER_LEN, NitroHeader};
 
 pub const SSEQ_MAGIC: [u8; 4] = *b"SSEQ";
-const HEADER_SIZE: u16 = 16;
-const BLOCK_COUNT: u16 = 1;
 const BYTECODE_AT: usize = NITRO_HEADER_LEN + 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,27 +58,17 @@ impl<'a> Sseq<'a> {
         self.bytecode
     }
 
+    pub fn encoded_len(&self) -> Result<usize, FormatError> {
+        self.file_len().map(FileLen::get)
+    }
+
+    fn file_len(&self) -> Result<FileLen, FormatError> {
+        FileLen::new("SSEQ", BYTECODE_AT.saturating_add(self.bytecode.len()))
+    }
+
     pub fn to_bytes(&self) -> Result<Vec<u8>, FormatError> {
-        let total = BYTECODE_AT + self.bytecode.len();
-        let word = |value: usize| {
-            u32::try_from(value)
-                .map(u32::to_le_bytes)
-                .map_err(|_| FormatError::InvalidBlock {
-                    format: "SSEQ",
-                    offset: BYTECODE_AT,
-                    size: self.bytecode.len(),
-                })
-        };
-        let mut out = Vec::with_capacity(total);
-        out.extend(SSEQ_MAGIC);
-        out.extend(NITRO_BOM.to_le_bytes());
-        out.extend(self.version.to_le_bytes());
-        out.extend(word(total)?);
-        out.extend(HEADER_SIZE.to_le_bytes());
-        out.extend(BLOCK_COUNT.to_le_bytes());
-        out.extend(DATA_MAGIC);
-        out.extend(word(total - NITRO_HEADER_LEN)?);
-        out.extend(word(BYTECODE_AT)?);
+        let mut out = data_file(SSEQ_MAGIC, self.version, "SSEQ", self.file_len()?)?;
+        out.extend(word("SSEQ", BYTECODE_AT)?);
         out.extend(self.bytecode);
         Ok(out)
     }

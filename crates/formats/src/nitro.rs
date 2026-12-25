@@ -35,6 +35,17 @@ impl NitroHeader {
         })
     }
 
+    pub(crate) fn to_bytes(self) -> [u8; NITRO_HEADER_LEN] {
+        let mut out = [0; NITRO_HEADER_LEN];
+        out[..4].copy_from_slice(&self.magic);
+        out[4..6].copy_from_slice(&NITRO_BOM.to_le_bytes());
+        out[6..8].copy_from_slice(&self.version.to_le_bytes());
+        out[8..12].copy_from_slice(&self.file_size.to_le_bytes());
+        out[12..14].copy_from_slice(&self.header_size.to_le_bytes());
+        out[14..].copy_from_slice(&self.block_count.to_le_bytes());
+        out
+    }
+
     pub(crate) fn first_block<'a>(
         &self,
         data: &'a [u8],
