@@ -3,8 +3,8 @@ use alloc::vec::Vec;
 use core::ops::Range;
 
 use crate::audio::{
-    BankInfo, FAT_MAGIC, INFO_MAGIC, MAX_SDAT_RECORDS, SDAT_HEADER_LEN, SDAT_MAGIC, SYMB_MAGIC,
-    SdatFatEntry, SeqInfo, StrmInfo, WaveArcInfo, record_table,
+    BankInfo, FAT_MAGIC, INFO_MAGIC, MAX_SDAT_RECORDS, PlayerInfo, SDAT_HEADER_LEN, SDAT_MAGIC,
+    SYMB_MAGIC, SdatFatEntry, SeqInfo, StrmInfo, WaveArcInfo, record_table,
 };
 use crate::error::{FormatError, check_magic, read_u16_le, read_u32_le};
 use crate::nitro::NitroHeader;
@@ -16,6 +16,7 @@ pub struct SdatIndex {
     sequences: Vec<Option<SeqInfo>>,
     banks: Vec<Option<BankInfo>>,
     wave_archives: Vec<Option<WaveArcInfo>>,
+    players: Result<Vec<Option<PlayerInfo>>, FormatError>,
     streams: Vec<Option<StrmInfo>>,
     sequence_symbols: Vec<Option<String>>,
 }
@@ -56,6 +57,8 @@ impl SdatIndex {
                 file_id: read_u16_le(rec, 0)?,
             })
         })?;
+        let players = read_u32_le(info, 24)
+            .and_then(|list| parse_info_list(info, list as usize, decode_player));
         let streams = parse_info_list(info, read_u32_le(info, 36)? as usize, decode_stream)?;
 
         Ok(Self {
@@ -64,6 +67,7 @@ impl SdatIndex {
             sequences,
             banks,
             wave_archives,
+            players,
             streams,
             sequence_symbols,
         })
@@ -87,6 +91,10 @@ impl SdatIndex {
 
     pub fn wave_archives(&self) -> &[Option<WaveArcInfo>] {
         &self.wave_archives
+    }
+
+    pub fn players(&self) -> Result<&[Option<PlayerInfo>], FormatError> {
+        self.players.as_deref().map_err(Clone::clone)
     }
 
     pub fn streams(&self) -> &[Option<StrmInfo>] {
@@ -138,6 +146,14 @@ fn decode_bank(rec: &[u8]) -> Result<BankInfo, FormatError> {
             read_u16_le(rec, 8)?,
             read_u16_le(rec, 10)?,
         ],
+    })
+}
+
+fn decode_player(rec: &[u8]) -> Result<PlayerInfo, FormatError> {
+    Ok(PlayerInfo {
+        sequences: read_u16_le(rec, 0)?,
+        voices: read_u16_le(rec, 2)?,
+        heap: read_u32_le(rec, 4)?,
     })
 }
 

@@ -67,7 +67,7 @@ pub fn decode_wave(swav: &Swav<'_>) -> Result<PcmWave, FormatError> {
     })
 }
 
-pub fn decode_ima_adpcm(data: &[u8]) -> Result<Vec<i16>, FormatError> {
+pub(crate) fn split_adpcm(data: &[u8]) -> Result<(i16, u8, &[u8]), FormatError> {
     let [p0, p1, step, _, payload @ ..] = data else {
         return Err(FormatError::Truncated {
             expected: ADPCM_HEADER_LEN,
@@ -81,8 +81,13 @@ pub fn decode_ima_adpcm(data: &[u8]) -> Result<Vec<i16>, FormatError> {
             size: usize::from(*step),
         });
     }
-    let mut predictor = i32::from(i16::from_le_bytes([*p0, *p1]));
-    let mut index = usize::from(*step);
+    Ok((i16::from_le_bytes([*p0, *p1]), *step, payload))
+}
+
+pub fn decode_ima_adpcm(data: &[u8]) -> Result<Vec<i16>, FormatError> {
+    let (first, step, payload) = split_adpcm(data)?;
+    let mut predictor = i32::from(first);
+    let mut index = usize::from(step);
     let mut out = Vec::with_capacity(payload.len() * 2);
     for &byte in payload {
         for nibble in [byte & 0x0F, byte >> 4] {

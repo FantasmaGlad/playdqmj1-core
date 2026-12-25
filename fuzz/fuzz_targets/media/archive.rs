@@ -1,17 +1,17 @@
 use super::container::{Damage, Seeds, header, len_u32, put, sized_block};
 use playdqmj1_core::formats::FormatError;
 use playdqmj1_core::formats::audio::{
-    BankInfo, FAT_MAGIC, INFO_MAGIC, SDAT_HEADER_LEN, SDAT_MAGIC, SYMB_MAGIC, Sdat, SdatIndex,
-    SeqInfo, StrmInfo, WaveArcInfo,
+    BankInfo, FAT_MAGIC, INFO_MAGIC, PlayerInfo, SDAT_HEADER_LEN, SDAT_MAGIC, SYMB_MAGIC, Sdat,
+    SdatIndex, SeqInfo, StrmInfo, WaveArcInfo,
 };
 
-const LIST_POINTERS: [usize; 4] = [8, 16, 20, 36];
+const LIST_POINTERS: [usize; 5] = [8, 16, 20, 24, 36];
 const RECORD_LEN: usize = 12;
 
 struct Archive {
     symbols: Vec<Option<String>>,
     symb: Vec<u8>,
-    lists: [Vec<Option<Vec<u8>>>; 4],
+    lists: [Vec<Option<Vec<u8>>>; 5],
     files: Vec<Vec<u8>>,
 }
 
@@ -43,7 +43,7 @@ fn build_symbols(seeds: &mut Seeds<'_>) -> (Vec<Option<String>>, Vec<u8>) {
 impl Archive {
     fn build(seeds: &mut Seeds<'_>) -> Self {
         let (symbols, symb) = build_symbols(seeds);
-        let lists = [(); 4].map(|()| {
+        let lists = [(); 5].map(|()| {
             (0..seeds.byte() % 4)
                 .map(|_| (seeds.byte() & 7 != 0).then(|| seeds.take(RECORD_LEN)))
                 .collect()
@@ -106,10 +106,11 @@ impl Archive {
             assert_eq!(sdat.file_data(file_id), Ok(&file[..]));
         }
         assert_eq!(sdat.fat().len(), self.files.len());
-        let [sequences, banks, waves, streams] = &self.lists;
+        let [sequences, banks, waves, players, streams] = &self.lists;
         assert_eq!(sdat.sequences(), decode(sequences, sequence));
         assert_eq!(sdat.banks(), decode(banks, bank));
         assert_eq!(sdat.wave_archives(), decode(waves, wave_archive));
+        assert_eq!(sdat.players(), Ok(&decode(players, player)[..]));
         assert_eq!(sdat.streams(), decode(streams, stream));
     }
 }
@@ -143,6 +144,14 @@ fn bank(r: &[u8]) -> BankInfo {
 fn wave_archive(r: &[u8]) -> WaveArcInfo {
     WaveArcInfo {
         file_id: half(r, 0),
+    }
+}
+
+fn player(r: &[u8]) -> PlayerInfo {
+    PlayerInfo {
+        sequences: half(r, 0),
+        voices: half(r, 2),
+        heap: u32::from_le_bytes([r[4], r[5], r[6], r[7]]),
     }
 }
 
