@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Dragon Quest Monsters Joker (Nintendo DS), its file formats and battle rules, with the network protocol of PlayDQMJ1, as Rust libraries.
+  Dragon Quest Monsters Joker (DQMJ1, Nintendo DS), its file formats and battle rules, with the network protocol of PlayDQMJ1, as Rust libraries.
 </p>
 
 <p align="center">
