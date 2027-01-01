@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Dragon Quest Monsters Joker (Nintendo DS), ses formats de fichiers et ses règles de combat, avec le protocole réseau de PlayDQMJ1, en bibliothèques Rust.
+  Dragon Quest Monsters Joker (DQMJ1, Nintendo DS), ses formats de fichiers et ses règles de combat, avec le protocole réseau de PlayDQMJ1, en bibliothèques Rust.
 </p>
 
 <p align="center">
