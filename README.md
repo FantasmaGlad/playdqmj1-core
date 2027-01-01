@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/cover.png" width="240" alt="Cover art of Dragon Quest Monsters: Joker">
+  <img src="docs/cover.png" width="240" alt="Cover art of Dragon Quest Monsters Joker">
 </p>
 
 <h1 align="center">playdqmj1-core</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Game formats, deterministic battles and network protocol of PlayDQMJ1, as Rust libraries.
+  Dragon Quest Monsters Joker (Nintendo DS), its file formats and battle rules, with the network protocol of PlayDQMJ1, as Rust libraries.
 </p>
 
 <p align="center">
@@ -49,4 +49,4 @@ Read the [contributing guide](docs/CONTRIBUTING.md) and the [code of conduct](do
 
 ## License
 
-MIT: [LICENSE](LICENSE). It covers neither the cover art nor the game Dragon Quest Monsters: Joker: all rights to both, and to the music, belong to ARMOR PROJECT, BIRD STUDIO, SQUARE ENIX and SUGIYAMA KOBO. PlayDQMJ1 is an unofficial fan project, not affiliated with SQUARE ENIX. The logos belong to their owners.
+MIT: [LICENSE](LICENSE). It covers neither the cover art nor the game Dragon Quest Monsters Joker. All rights to both, and to the music, belong to ARMOR PROJECT, BIRD STUDIO, SQUARE ENIX and SUGIYAMA KOBO. PlayDQMJ1 is an unofficial fan project, not affiliated with SQUARE ENIX. The logos belong to their owners.
